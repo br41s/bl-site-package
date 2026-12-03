@@ -37,14 +37,24 @@ const EMPTY_LISTING = /^\/productos\/(marca|categoria)\/([a-z0-9-]+)(?:\/(?:inde
 
 // `findNames(kind)` → the raw brand names when kind is "marca", the raw
 // category names when it is "categoria".
-export function emptyListingHandler({ findNames }) {
+export function emptyListingHandler({ findNames, ttlMs = 60_000, now = Date.now }) {
+  // Reading and slugging every name takes ~15 ms on a 20,000-product catalogue,
+  // synchronously, and anyone can request made-up slugs: keep each set a minute.
+  const cache = new Map();
+  function slugsOf(kind) {
+    const hit = cache.get(kind);
+    if (hit && now() < hit.until) return hit.slugs;
+    // The names are raw (with accents and capitals), the URL is a slug.
+    const slugs = new Set(findNames(kind).map((name) => toSlug(name)));
+    cache.set(kind, { slugs, until: now() + ttlMs });
+    return slugs;
+  }
   return function emptyListing(req, res, next) {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     const listing = req.path.match(EMPTY_LISTING);
     if (!listing) return next();
     const [, kind, slug] = listing;
-    // The names are raw (with accents and capitals), the URL is a slug.
-    if (!findNames(kind).some((name) => toSlug(name) === slug)) return next();
+    if (!slugsOf(kind).has(slug)) return next();
     res.redirect(302, SHOP);
   };
 }

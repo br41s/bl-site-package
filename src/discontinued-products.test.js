@@ -136,6 +136,20 @@ describe("empty brand and category pages", () => {
     assert.deepEqual(calls, []);
   });
 
+  test("the names are read once per kind until the cache expires", async () => {
+    let clock = 0;
+    let reads = 0;
+    const handler = emptyListingHandler({ findNames: () => (reads++, ["Sprintjet"]), now: () => clock });
+    const hit = () =>
+      handler({ method: "GET", path: "/productos/marca/nada/" }, {}, () => {});
+    hit();
+    hit();
+    assert.equal(reads, 1);
+    clock = 60_000;
+    hit();
+    assert.equal(reads, 2);
+  });
+
   test("paths that are not a brand or category page never ask for the names", async () => {
     const { get, calls } = await serveEmptyListings();
     for (const path of ["/productos/", "/productos/123-algo", "/servicios"]) {
