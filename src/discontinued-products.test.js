@@ -1,7 +1,7 @@
 import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import { discontinuedProductHandler } from "./discontinued-products.js";
+import { discontinuedProductHandler, emptyListingHandler } from "./discontinued-products.js";
 
 const CATEGORIES = new Map([
   ["123-bolsa", "Plastificadoras"],
@@ -35,6 +35,35 @@ async function expectRedirect(get, path, target) {
   const res = await get(path);
   assert.equal(res.status, 302, path);
   assert.equal(res.headers.get("location"), target, path);
+}
+
+// The raw names a client's catalogue carries, as findNames returns them.
+const NAMES = {
+  marca: ["Sprintjet", "Art & Design"],
+  categoria: ["Papelería", "Agendas escolares"],
+};
+
+// The relevant slice of src/server.js for the empty listings: the handler,
+// then the catch-all. `calls` records every findNames invocation.
+async function serveEmptyListings() {
+  const calls = [];
+  const app = express();
+  app.use(
+    emptyListingHandler({
+      findNames: (kind) => {
+        calls.push(kind);
+        return NAMES[kind] || [];
+      },
+    }),
+  );
+  app.use((req, res) => res.status(404).end());
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, () => resolve(s));
+  });
+  servers.push(server);
+  const get = (path, init) =>
+    fetch(`http://127.0.0.1:${server.address().port}${path}`, { redirect: "manual", ...init });
+  return { get, calls };
 }
 
 describe("discontinued product pages", () => {
@@ -75,5 +104,43 @@ describe("discontinued product pages", () => {
   test("the query string is dropped", async () => {
     const get = await serve();
     await expectRedirect(get, "/productos/123-bolsa?utm=1", "/productos/categoria/plastificadoras/");
+  });
+});
+
+describe("empty brand and category pages", () => {
+  test("a brand that still has rows goes to the shop, in every URL shape", async () => {
+    const { get } = await serveEmptyListings();
+    const paths = [
+      "/productos/marca/sprintjet",
+      "/productos/marca/sprintjet/",
+      "/productos/marca/sprintjet/index.html",
+      "/productos/marca/art-design/",
+    ];
+    for (const path of paths) await expectRedirect(get, path, "/productos/");
+  });
+
+  test("a category whose name has accents goes to the shop", async () => {
+    const { get } = await serveEmptyListings();
+    await expectRedirect(get, "/productos/categoria/papeleria/", "/productos/");
+    await expectRedirect(get, "/productos/categoria/agendas-escolares/", "/productos/");
+  });
+
+  test("an unknown slug stays a 404", async () => {
+    const { get } = await serveEmptyListings();
+    assert.equal((await get("/productos/marca/desconocida/")).status, 404);
+  });
+
+  test("non-GET requests are left alone", async () => {
+    const { get, calls } = await serveEmptyListings();
+    assert.equal((await get("/productos/marca/sprintjet/", { method: "POST" })).status, 404);
+    assert.deepEqual(calls, []);
+  });
+
+  test("paths that are not a brand or category page never ask for the names", async () => {
+    const { get, calls } = await serveEmptyListings();
+    for (const path of ["/productos/", "/productos/123-algo", "/servicios"]) {
+      assert.equal((await get(path)).status, 404, path);
+    }
+    assert.deepEqual(calls, []);
   });
 });

@@ -306,6 +306,11 @@ crawled them while absent and Search Console failed the 404 validation on 229 of
 `/productos/categoria/<slug>/` if that page is built, else `/productos/`. A slug with no
 row stays a 404. The cause, a sync that drops those blocks intermittently, is not fixed here.
 
+**The same holds for brand and category pages** (`emptyListingHandler`, same file): one
+that lost its last active product is no longer built (`/productos/marca/sprintjet/` failed
+the next validation, 2026-11-28). If any product row still carries a brand or category
+with that slug it answers a 302 to `/productos/`; an unknown slug stays a 404.
+
 ## B2B area (trade prices)
 
 Opt-in per deploy (`b2b_enabled`, default off; panel → Profesionales). The

@@ -25,3 +25,26 @@ export function discontinuedProductHandler({ findCategory, categoryBuilt }) {
     res.redirect(302, target);
   };
 }
+
+// A brand or category page is built only while it has at least one active
+// product (site/_data/productBrandGroups.js). When the last one leaves the feed
+// the page stops being built and its indexed URL — already crawled — starts
+// answering 404, which Search Console reports as an error. If any product row
+// still carries that brand or category (hidden, or dropped for one sync) the
+// shop is the useful answer; 302, not 301, because the products may return and
+// the page should win again.
+const EMPTY_LISTING = /^\/productos\/(marca|categoria)\/([a-z0-9-]+)(?:\/(?:index\.html)?)?$/;
+
+// `findNames(kind)` → the raw brand names when kind is "marca", the raw
+// category names when it is "categoria".
+export function emptyListingHandler({ findNames }) {
+  return function emptyListing(req, res, next) {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    const listing = req.path.match(EMPTY_LISTING);
+    if (!listing) return next();
+    const [, kind, slug] = listing;
+    // The names are raw (with accents and capitals), the URL is a slug.
+    if (!findNames(kind).some((name) => toSlug(name) === slug)) return next();
+    res.redirect(302, SHOP);
+  };
+}
