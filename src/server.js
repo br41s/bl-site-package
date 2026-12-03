@@ -16,7 +16,7 @@ import productContentRouter from "./api/product-content.js";
 import redirectsRouter, { findLiveRedirect, resolvesOnDisk } from "./api/redirects.js";
 import { legacyUrlHandler } from "./legacy-urls.js";
 import { cleanUrlHandler } from "./clean-urls.js";
-import { discontinuedProductHandler } from "./discontinued-products.js";
+import { discontinuedProductHandler, emptyListingHandler } from "./discontinued-products.js";
 import reservationsRouter from "./api/reservations.js";
 import addressRouter from "./api/address.js";
 import moneiRouter from "./api/monei.js";
@@ -180,6 +180,22 @@ app.use(
       return row ? row.category || "" : undefined;
     },
     categoryBuilt: (slug) => resolvesOnDisk(`/productos/categoria/${slug}`),
+  }),
+);
+
+// Same place, same reason: a brand or category page is built only while it has
+// a product, so the URL of one that emptied stops answering (see
+// src/discontinued-products.js).
+const brandNames = db.prepare(
+  "SELECT DISTINCT brand AS name FROM products WHERE brand IS NOT NULL AND brand != ''",
+);
+const categoryNames = db.prepare(
+  "SELECT DISTINCT category AS name FROM products WHERE category IS NOT NULL AND category != ''",
+);
+app.use(
+  emptyListingHandler({
+    findNames: (kind) =>
+      (kind === "marca" ? brandNames : categoryNames).all().map((row) => row.name),
   }),
 );
 

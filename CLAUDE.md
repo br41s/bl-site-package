@@ -306,6 +306,19 @@ crawled them while absent and Search Console failed the 404 validation on 229 of
 `/productos/categoria/<slug>/` if that page is built, else `/productos/`. A slug with no
 row stays a 404. The cause, a sync that drops those blocks intermittently, is not fixed here.
 
+**The same holds for brand and category pages** (`emptyListingHandler`, same file): one
+that lost its last active product is no longer built (`/productos/marca/sprintjet/` failed
+the next validation, 2026-11-28). If any product row still carries a brand or category
+with that slug it answers a 302 to `/productos/`; an unknown slug stays a 404. The slug
+sets are cached for a minute: building one costs ~15 ms of event loop on 20,000 products,
+and anyone can ask for a made-up brand. Hidden rows count on purpose (they are the point).
+
+**A feed link wrapped in stray quotes is repaired at build time**
+(`src/content/product-description.js`, the sanitizer for product descriptions): an href
+like `'https://www.hp.com/learn/ds/'`, sometimes after a `/`, is read as a path on this
+site and 404s. It is unwrapped in `transformTags`, before the scheme check, so a quoted
+`javascript:` URL is still rejected.
+
 ## B2B area (trade prices)
 
 Opt-in per deploy (`b2b_enabled`, default off; panel → Profesionales). The

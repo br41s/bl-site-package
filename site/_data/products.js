@@ -1,23 +1,7 @@
-import { marked } from "marked";
-import sanitizeHtml from "sanitize-html";
 import db from "../../src/db/database.js";
+import { formatDescription } from "../../src/content/product-description.js";
 import { buildGuideLinks } from "../../src/content/guide-links.js";
 import { enrichProduct } from "./lib/enrichProduct.js";
-
-marked.setOptions({ breaks: true });
-
-function formatDescription(text) {
-  if (!text) return "";
-  return sanitizeHtml(marked.parse(text), {
-    allowedTags: [
-      "p", "br", "h2", "h3", "h4", "ul", "ol", "li", "strong", "em",
-      "a", "table", "thead", "tbody", "tr", "td", "th", "blockquote",
-    ],
-    allowedAttributes: {
-      a: ["href", "rel", "target"],
-    },
-  });
-}
 
 // Groups a child table into a Map keyed by sku. Three queries for the whole
 // catalog rather than three per product — at ~14k products the per-product
