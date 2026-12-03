@@ -311,6 +311,12 @@ that lost its last active product is no longer built (`/productos/marca/sprintje
 the next validation, 2026-11-28). If any product row still carries a brand or category
 with that slug it answers a 302 to `/productos/`; an unknown slug stays a 404.
 
+**A feed link wrapped in stray quotes is repaired at build time**
+(`src/content/product-description.js`, the sanitizer for product descriptions): an href
+like `'https://www.hp.com/learn/ds/'`, sometimes after a `/`, is read as a path on this
+site and 404s. It is unwrapped in `transformTags`, before the scheme check, so a quoted
+`javascript:` URL is still rejected.
+
 ## B2B area (trade prices)
 
 Opt-in per deploy (`b2b_enabled`, default off; panel → Profesionales). The
