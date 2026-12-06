@@ -49,6 +49,7 @@ En el entorno de la app (variables de entorno):
 - [ ] Mi sitio web → Páginas → rellenar textos de las 5 páginas (o usar el agente)
 - [ ] Mi sitio web → Modelo IA → **Modelo de imágenes** → elegir el modelo FAL para las portadas del blog y las imágenes de página (por defecto FLUX 2 Klein, rápido y barato). Las imágenes se facturan a la cuenta FAL del cliente (BYOK), como el modelo de texto
 - [ ] Mi sitio web → Notificaciones → configurar email del cliente
+  - Si la instancia corre en el servidor Netcup (Coolify), el puerto **no** puede ser 587 ni 465: ese servidor los bloquea de salida (2026-12-06). Usa `2525` con Brevo (`smtp-relay.brevo.com`) o `2587` con Resend (`smtp.resend.com`). Gmail no tiene puerto alternativo: no sirve desde ese servidor.
 - [ ] Mi sitio web → Datos legales → rellenar razón social, NIF/CIF, domicilio, email legal, Registro Mercantil, entregas y envíos, y arbitraje de consumo (del formulario, sección 1a). Estos datos los tecleas tú o el cliente — el agente de chat no puede escribirlos, a propósito
 - [ ] Blog → crear 2-3 artículos iniciales con el agente
 - [ ] Verificar que la web pública muestra el contenido correctamente, incluidas `/aviso-legal`, `/privacidad`, `/cookies` y, si hay catálogo, `/condiciones` (con datos legales, o con el texto genérico si el cliente aún no los tiene)

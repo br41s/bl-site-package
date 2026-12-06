@@ -42,6 +42,9 @@ export async function sendMail({ from, to, bcc, subject, text, html }, settings 
     port: settings.port,
     secure: settings.port === 465,
     auth: { user: settings.user, pass: settings.pass },
+    // A blocked port must fail in seconds, not hang for nodemailer's default
+    // 2 minutes: the Netcup server drops outbound 587 and 465 (2026-12-06).
+    connectionTimeout: 10_000,
   });
 
   await transporter.sendMail({ from, to, subject, text, html, bcc });
