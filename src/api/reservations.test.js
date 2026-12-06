@@ -12,6 +12,7 @@ process.env.BL_SITE_DISABLE_REBUILD = "1";
 
 const express = (await import("express")).default;
 const nodemailer = (await import("nodemailer")).default;
+const jwt = (await import("jsonwebtoken")).default;
 const db = (await import("../db/database.js")).default;
 const b2bRouter = (await import("./b2b.js")).default;
 const { hashPassword } = await import("./b2b.js");
@@ -23,6 +24,11 @@ let sent;
 
 before(async () => {
   const app = express();
+  // The file makes more checkout requests than the route's limiter allows from
+  // one address per minute. Behind a trusted proxy (the real deploy) req.ip is
+  // the forwarded client, so the test-mode cases below can present themselves
+  // as distinct clients instead of sharing the bucket the earlier tests fill.
+  app.set("trust proxy", true);
   app.use(express.json());
   app.use("/api/b2b", b2bRouter);
   app.use("/api/reservations", reservationsRouter);
@@ -183,5 +189,64 @@ describe("terms acceptance", () => {
     assert.equal(status, 201);
     const row = db.prepare("SELECT terms_accepted_at FROM reservations WHERE id = ?").get(body.id);
     assert.ok(row.terms_accepted_at, "terms_accepted_at should be set");
+  });
+});
+
+describe("Test mode", () => {
+  const token = jwt.sign({ role: "admin" }, process.env.JWT_SECRET);
+  const authHeaders = (ip) => ({ Authorization: `Bearer ${token}`, "X-Forwarded-For": ip });
+  const reservationCount = () => db.prepare("SELECT COUNT(*) AS n FROM reservations").get().n;
+  const itemCount = () => db.prepare("SELECT COUNT(*) AS n FROM reservation_items").get().n;
+
+  test("proves the order without keeping it and mails only the owner", async () => {
+    const { status, body } = await reserve(authHeaders("203.0.113.10"), { accept_terms: true, test: true });
+
+    assert.equal(status, 200);
+    assert.equal(body.success, true);
+    assert.equal(body.test, true);
+    assert.equal(body.persisted, true);
+    assert.equal(body.total_cents, 2420);
+    assert.deepEqual(body.owner_email, { sent: true, error: null });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, "tienda@example.com");
+    assert.match(sent[0].subject, /^TEST: el sistema de pedidos funciona/);
+    assert.ok(!sent.some((m) => m.to === "ana@cliente.es"));
+    assert.equal(reservationCount(), 0);
+    assert.equal(itemCount(), 0);
+  });
+
+  test("refuses a card test order before it can reach MONEI", async () => {
+    const { status, body } = await reserve(authHeaders("203.0.113.11"), {
+      accept_terms: true,
+      test: true,
+      payment_method: "card",
+    });
+
+    assert.equal(status, 400);
+    assert.equal(body.error, "test_mode_no_card");
+    assert.equal(sent.length, 0);
+    assert.equal(reservationCount(), 0);
+  });
+
+  test("rejects test mode without a panel session", async () => {
+    const { status, body } = await reserve({ "X-Forwarded-For": "203.0.113.12" }, { accept_terms: true, test: true });
+
+    assert.equal(status, 401);
+    assert.equal(body.error, "test_mode_requires_auth");
+    assert.equal(reservationCount(), 0);
+    assert.equal(itemCount(), 0);
+  });
+
+  test("a test order does not consume the next real reservation number", async () => {
+    db.prepare("DELETE FROM sqlite_sequence WHERE name IN ('reservations', 'reservation_items')").run();
+
+    const headers = authHeaders("203.0.113.13");
+    const testOrder = await reserve(headers, { accept_terms: true, test: true });
+    assert.equal(testOrder.body.test, true);
+    assert.equal(testOrder.body.persisted, true);
+
+    const real = await reserve(headers);
+    assert.equal(real.status, 201);
+    assert.equal(real.body.id, 1);
   });
 });

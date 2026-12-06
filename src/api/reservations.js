@@ -2,7 +2,7 @@ import { Router } from "express";
 import db, { getConfig } from "../db/database.js";
 import { describeReservation, sendReservationMails } from "../mail/reservation-mails.js";
 import { createMoneiPayment, isMoneiConfigured } from "./monei.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, verifyRequestToken } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { resolveB2bAccount, b2bPricing, b2bUnitPriceCents, vatCentsByRate, B2B_VAT_RATE } from "./b2b.js";
 import { parseShippingZones, formatShippingAddress } from "../shipping.js";
@@ -18,6 +18,10 @@ const reservationLimiter = rateLimit({ windowMs: 60 * 1000, max: 10 });
 // arrive and confirms it. Not a sale yet, so "Lo más vendido" ignores it
 // (SOLD_STATUSES in site/_data/shopBlocks.js).
 const VALID_STATUSES = ["awaiting_payment", "pending", "confirmed", "ready_for_pickup", "completed", "cancelled"];
+
+// Thrown inside the test-mode transaction so better-sqlite3 rolls back the
+// reservation (and its items). Catching only this lets a real DB error through.
+const TEST_ROLLBACK = Symbol("test-rollback");
 
 // How the customer pays, shown on the checkout screen and in their email.
 // A B2B account pays the way it has agreed with the business, so it never
@@ -86,6 +90,13 @@ router.post("/", reservationLimiter, asyncHandler(async (req, res) => {
   const postal_code = addressField(req.body.postal_code, 12);
   const city = addressField(req.body.city, 80);
   const items = Array.isArray(req.body.items) ? req.body.items : [];
+
+  // Strict boolean only: a string "true" is an ordinary public order. Test mode
+  // is the maintenance agent's, so it needs a valid panel session.
+  const isTest = req.body.test === true;
+  if (isTest && !verifyRequestToken(req)) {
+    return res.status(401).json({ error: "test_mode_requires_auth" });
+  }
 
   if (!customer_name || !customer_email || items.length === 0) {
     return res
@@ -171,6 +182,10 @@ router.post("/", reservationLimiter, asyncHandler(async (req, res) => {
   // instead of a reservation waiting for a payment its customer was never sent to.
   // Card is for retail only; a B2B account keeps paying the way it has agreed.
   const wantsCard = req.body.payment_method === "card";
+  // A test order never reaches MONEI: no payment, no awaiting_payment row.
+  if (isTest && wantsCard) {
+    return res.status(400).json({ error: "test_mode_no_card" });
+  }
   if (wantsCard && (b2bAccount || !isMoneiConfigured())) {
     return res.status(400).json({ error: "El pago con tarjeta no está disponible. Recarga la página." });
   }
@@ -211,7 +226,24 @@ router.post("/", reservationLimiter, asyncHandler(async (req, res) => {
     return result.lastInsertRowid;
   });
 
-  const reservationId = insertReservation();
+  // Test mode proves both writes without keeping them: the outer savepoint is
+  // rolled back, so nothing reaches reservations / reservation_items and the
+  // AUTOINCREMENT counter rolls back with it.
+  let reservationId = null;
+  let persisted = false;
+  if (isTest) {
+    try {
+      db.transaction(() => {
+        reservationId = insertReservation();
+        throw TEST_ROLLBACK;
+      })();
+    } catch (err) {
+      if (err !== TEST_ROLLBACK) throw err;
+    }
+    persisted = Number.isInteger(reservationId) && reservationId > 0;
+  } else {
+    reservationId = insertReservation();
+  }
 
   // A card order is created unpaid, then handed to MONEI's payment page. The
   // emails wait for MONEI's callback (src/api/monei.js), so an abandoned payment
@@ -249,7 +281,7 @@ router.post("/", reservationLimiter, asyncHandler(async (req, res) => {
     }
   }
 
-  if (payment?.method === "transfer") payment.reference = `Reserva ${reservationId}`;
+  if (payment?.method === "transfer") payment.reference = isTest ? "TEST" : `Reserva ${reservationId}`;
 
   const { itemsList, totals } = describeReservation({
     items: resolvedItems,
@@ -259,6 +291,31 @@ router.post("/", reservationLimiter, asyncHandler(async (req, res) => {
     zone_label: zone ? zone.label : null,
     shipping_cents,
   });
+
+  if (isTest) {
+    const { owner } = await sendReservationMails({
+      reservationId: "TEST",
+      customer_name,
+      customer_email,
+      customer_phone,
+      notes,
+      itemsList,
+      totals,
+      payment,
+      b2bAccount,
+      shipping_address,
+      test: true,
+    });
+    return res.json({
+      success: true,
+      test: true,
+      persisted,
+      total_cents,
+      shipping_cents,
+      owner_email: owner,
+    });
+  }
+
   await sendReservationMails({
     reservationId,
     customer_name,

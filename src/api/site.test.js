@@ -17,6 +17,7 @@ process.env.BL_SITE_DISABLE_REBUILD = "1";
 
 const express = (await import("express")).default;
 const jwt = (await import("jsonwebtoken")).default;
+const nodemailer = (await import("nodemailer")).default;
 const db = (await import("../db/database.js")).default;
 const siteRouter = (await import("./site.js")).default;
 const { _resetLastContactEmail, recordContactEmailResult } = await import(
@@ -107,9 +108,15 @@ describe("GET /api/site/status", () => {
       "notify_email_configured",
       "posts",
       "smtp_configured",
+      "test_mode",
       "turnstile_configured",
       "version",
     ]);
+  });
+
+  test("advertises the maintenance test mode", async () => {
+    const body = await (await call("GET", "/api/site/status", { token: TOKEN })).json();
+    assert.equal(body.test_mode, true);
   });
 
   test("mail booleans are false on an unconfigured instance", async () => {
@@ -352,6 +359,63 @@ describe("GET /api/site/models — upstream deadline", () => {
     assert.deepEqual(body.models, []);
 
     stub.restore();
+  });
+});
+
+describe("POST /api/site/notify — operator copy", () => {
+  let sent;
+  let transportMock;
+
+  before(() => {
+    // Captures what src/mail/mailer.js would send, instead of opening SMTP.
+    transportMock = mock.method(nodemailer, "createTransport", () => ({
+      sendMail: async (message) => {
+        sent.push(message);
+      },
+    }));
+  });
+
+  after(() => transportMock?.mock.restore());
+
+  beforeEach(() => {
+    sent = [];
+    configureSmtp();
+  });
+
+  test("bccs the operator when OPERATOR_EMAIL is set", async () => {
+    const previous = process.env.OPERATOR_EMAIL;
+    process.env.OPERATOR_EMAIL = " ops@biglobster.example ";
+    try {
+      const res = await call("POST", "/api/site/notify", {
+        token: TOKEN,
+        body: { subject: "Informe", body_markdown: "# Todo bien", operator_copy: true },
+      });
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { success: true, operator_copied: true });
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].bcc, "ops@biglobster.example");
+    } finally {
+      if (previous === undefined) delete process.env.OPERATOR_EMAIL;
+      else process.env.OPERATOR_EMAIL = previous;
+    }
+  });
+
+  test("adds no blind copy without OPERATOR_EMAIL", async () => {
+    const previous = process.env.OPERATOR_EMAIL;
+    delete process.env.OPERATOR_EMAIL;
+    try {
+      const res = await call("POST", "/api/site/notify", {
+        token: TOKEN,
+        body: { subject: "Informe", body_markdown: "# Todo bien", operator_copy: true },
+      });
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { success: true, operator_copied: false });
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].bcc, undefined);
+    } finally {
+      if (previous === undefined) delete process.env.OPERATOR_EMAIL;
+      else process.env.OPERATOR_EMAIL = previous;
+    }
   });
 });
 

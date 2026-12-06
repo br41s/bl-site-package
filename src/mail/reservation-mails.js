@@ -53,11 +53,19 @@ export async function sendReservationMails({
   payment,
   b2bAccount,
   shipping_address,
+  test = false,
 }) {
   const settings = getMailSettings();
 
+  // Outcome of the owner send, returned to the caller. The test mode reports it
+  // in its JSON answer; the real path ignores it, as before.
+  let owner = { sent: false, error: null };
+
   const notifyOwner = async () => {
-    if (!isSmtpConfigured(settings) || !isNotifyEmailConfigured(settings)) return;
+    if (!isSmtpConfigured(settings) || !isNotifyEmailConfigured(settings)) {
+      owner = { sent: false, error: "smtp_not_configured" };
+      return;
+    }
     try {
       const b2bLine = b2bAccount
         ? `Cuenta de empresa: ${b2bAccount.company_name}${b2bAccount.tax_id ? ` (${b2bAccount.tax_id})` : ""} — precios profesionales aplicados\n`
@@ -70,17 +78,27 @@ export async function sendReservationMails({
             ? "Pago: forma de pago habitual de la empresa\n"
             : "";
       const addressLine = shipping_address ? `Dirección de envío: ${shipping_address}\n` : "";
+      const companyName = getConfig("company_name") || "Web";
+      const subject = test
+        ? `TEST: el sistema de pedidos funciona — ${companyName}`
+        : `Nueva reserva #${reservationId}${b2bAccount ? ` (empresa: ${b2bAccount.company_name})` : ""}`;
+      const testIntro = test
+        ? "Prueba automática diaria del mantenimiento de BigLobster: tu web ha validado, calculado y registrado este pedido de prueba correctamente. No se ha guardado, no se cobra y no se envía nada al cliente.\nNo requiere respuesta. Puedes filtrar estos correos por el asunto «TEST:».\n\n"
+        : "";
       await sendMail(
         {
           from: `"${customer_name}" <${settings.user}>`,
           to: settings.notifyEmail,
-          subject: `Nueva reserva #${reservationId}${b2bAccount ? ` (empresa: ${b2bAccount.company_name})` : ""}`,
-          text: `${b2bLine}${paymentLine}Cliente: ${customer_name}\nEmail: ${customer_email}\nTeléfono: ${customer_phone}\n${addressLine}\nProductos:\n${itemsList}\n\n${totals}\n\nNotas: ${notes}`,
+          subject,
+          text: `${testIntro}${b2bLine}${paymentLine}Cliente: ${customer_name}\nEmail: ${customer_email}\nTeléfono: ${customer_phone}\n${addressLine}\nProductos:\n${itemsList}\n\n${totals}\n\nNotas: ${notes}`,
         },
         settings,
       );
+      owner = { sent: true, error: null };
     } catch (err) {
       console.error("Error enviando email de notificación de reserva:", err.message);
+      // Error class only: SMTP rejections routinely echo the username back.
+      owner = { sent: false, error: err.code || err.name || "send_failed" };
     }
   };
 
@@ -105,5 +123,12 @@ export async function sendReservationMails({
     }
   };
 
+  // A test order notifies the owner only: never the "customer".
+  if (test) {
+    await notifyOwner();
+    return { owner };
+  }
+
   await Promise.all([notifyOwner(), notifyCustomer()]);
+  return { owner };
 }

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import db, { getConfig } from "../db/database.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, verifyRequestToken } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import {
   getMailSettings,
@@ -22,6 +22,10 @@ const contactLimiter = rateLimit({ windowMs: 60 * 1000, max: 10 });
 const MAX_NAME = 200;
 const MAX_EMAIL = 200;
 const MAX_MESSAGE = 5000;
+
+// Thrown inside the test-mode transaction so better-sqlite3 rolls it back.
+// Catching only this keeps a real DB error propagating to asyncHandler.
+const TEST_ROLLBACK = Symbol("test-rollback");
 
 function escapeHtml(str) {
   return String(str)
@@ -60,6 +64,14 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
   const message =
     typeof req.body.message === "string" ? req.body.message.trim() : "";
 
+  // Test mode is requested only by a strict boolean. A string "true" is a
+  // normal public submission (Turnstile and spam gate included), so a bot that
+  // guesses the flag still gets the public path.
+  const isTest = req.body.test === true;
+  if (isTest && !verifyRequestToken(req)) {
+    return res.status(401).json({ error: "test_mode_requires_auth" });
+  }
+
   if (!name || !email || !message) {
     return res
       .status(400)
@@ -76,8 +88,9 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
 
   // Turnstile is opt-in (see src/turnstile.js): an instance with no keys
   // configured skips this block entirely, so the form keeps working exactly
-  // as before on a deploy that hasn't set it up.
-  if (isTurnstileConfigured()) {
+  // as before on a deploy that hasn't set it up. The maintenance agent holds a
+  // panel session, so its test request skips the widget too.
+  if (!isTest && isTurnstileConfigured()) {
     const turnstileToken =
       typeof req.body.turnstile_token === "string" ? req.body.turnstile_token : "";
     const verified = await verifyTurnstileToken(turnstileToken);
@@ -88,7 +101,7 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
     }
   }
 
-  const reason = spamReason({ name, message, raw: req.body });
+  const reason = isTest ? "" : spamReason({ name, message, raw: req.body });
   if (reason) {
     // Same response as a real submission: an error would tell the bot what to
     // change. Not stored either, so the panel inbox stays clean.
@@ -99,11 +112,61 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
     return res.json({ success: true });
   }
 
-  db.prepare(
-    "INSERT INTO contact_messages (name, email, message) VALUES (?, ?, ?)",
-  ).run(name, email, message);
+  const insertMessage = () =>
+    db.prepare(
+      "INSERT INTO contact_messages (name, email, message) VALUES (?, ?, ?)",
+    ).run(name, email, message);
+
+  // Test mode proves the write without keeping it: the row goes in and the
+  // transaction is rolled back, so no lead is invented and the AUTOINCREMENT
+  // counter rolls back with it.
+  let persisted = true;
+  if (isTest) {
+    try {
+      db.transaction(() => {
+        persisted = insertMessage().changes === 1;
+        throw TEST_ROLLBACK;
+      })();
+    } catch (err) {
+      if (err !== TEST_ROLLBACK) throw err;
+    }
+  } else {
+    insertMessage();
+  }
 
   const settings = getMailSettings();
+
+  if (isTest) {
+    let owner_email = { sent: false, error: null };
+    if (isSmtpConfigured(settings) && isNotifyEmailConfigured(settings)) {
+      const companyName = getConfig("company_name") || "Web";
+      const testIntro =
+        "Prueba automática diaria del mantenimiento de BigLobster: el formulario de contacto de tu web ha recibido, guardado y enviado este mensaje correctamente.";
+      const testHint =
+        "No requiere respuesta. Puedes filtrar estos correos por el asunto «TEST:».";
+      try {
+        await sendMail(
+          {
+            from: `"${name}" <${settings.user}>`,
+            to: settings.notifyEmail,
+            subject: `TEST: el formulario funciona — ${companyName}`,
+            text: `${testIntro}\n${testHint}\n\nNombre: ${name}\nEmail: ${email}\n\nMensaje:\n${message}`,
+            html: `<p>${escapeHtml(testIntro)}</p><p>${escapeHtml(testHint)}</p><hr><p><strong>Nombre:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><hr><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
+          },
+          settings,
+        );
+        owner_email = { sent: true, error: null };
+      } catch (err) {
+        // Error class only: SMTP rejections routinely echo the username back.
+        owner_email = { sent: false, error: err.code || err.name || "send_failed" };
+      }
+    } else {
+      owner_email = { sent: false, error: "smtp_not_configured" };
+    }
+    // No visitor copy and no recordContactEmailResult / recordVisitorEmailResult:
+    // a test must not overwrite the real leads' status shown in /api/site/status.
+    return res.json({ success: true, test: true, persisted, owner_email });
+  }
 
   if (isSmtpConfigured(settings) && isNotifyEmailConfigured(settings)) {
     try {
