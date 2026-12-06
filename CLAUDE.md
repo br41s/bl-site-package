@@ -600,3 +600,30 @@ Customer-facing content and docs are in **Spanish**. Match the surrounding langu
 posts. A green smoke test there proves a deploy boots and serves its setup wizard; it
 proves nothing about authenticated routes or the catalogue. Verify catalogue work against
 a local instance seeded from a real feed.
+
+## Daily maintenance test mode
+
+`POST /api/contact` and `POST /api/reservations` accept `test: true` (strict boolean; the
+string `"true"` is an ordinary public request), which runs only with a valid panel JWT in
+the header — otherwise `401 { "error": "test_mode_requires_auth" }` and nothing happens.
+The caller is hermes-sandbox's `tools/bl_site_health_tool.py`, once each morning.
+
+- Contact: same validation, but Turnstile and the spam gate are skipped, the insert runs
+  inside a transaction that is rolled back (no `contact_messages` row, the AUTOINCREMENT
+  counter does not move), and only the owner is mailed, subject
+  `TEST: el formulario funciona — <empresa>`. The visitor gets nothing and the
+  last-contact/last-visitor e-mail status is not touched. Answer:
+  `{ success, test: true, persisted, owner_email: { sent, error } }`.
+- Orders: full validation, pricing, shipping zone and address, then the reservation and its
+  items are inserted in a savepoint that is rolled back. `payment_method: "card"` answers
+  `400 { "error": "test_mode_no_card" }` and never reaches MONEI. The owner gets
+  `TEST: el sistema de pedidos funciona — <empresa>`, the customer gets no mail, and a
+  transfer's reference is `TEST`. Answer:
+  `{ success, test: true, persisted, total_cents, shipping_cents, owner_email }`.
+- `owner_email.error` is the error class (`err.code || err.name || "send_failed"`), never
+  the SMTP message, or `smtp_not_configured`.
+- `POST /api/site/notify` takes `operator_copy: true`: with `OPERATOR_EMAIL` set (env only)
+  it adds that address as `bcc` and answers `operator_copied: true`; the recipient still
+  comes from config, never from the request.
+- `GET /api/site/status` reports `test_mode: true`, so the agent can tell an instance that
+  supports this from an older one.

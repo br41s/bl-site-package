@@ -8,6 +8,8 @@ process.env.DB_PATH = join(mkdtempSync(join(tmpdir(), "bl-site-contact-")), "app
 process.env.JWT_SECRET = "test-secret-for-contact";
 
 const express = (await import("express")).default;
+const nodemailer = (await import("nodemailer")).default;
+const jwt = (await import("jsonwebtoken")).default;
 const db = (await import("../db/database.js")).default;
 const contactRouter = (await import("./contact.js")).default;
 
@@ -38,10 +40,10 @@ beforeEach(() => {
   db.prepare("DELETE FROM contact_messages").run();
 });
 
-function post(body) {
+function post(body, headers = {}) {
   return fetch(baseUrl + "/api/contact", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -128,5 +130,123 @@ describe("DELETE /api/contact/:id — erasure from the panel", () => {
   test("404 for a message that does not exist, 400 for a bad id", async () => {
     assert.equal((await del(999999)).status, 404);
     assert.equal((await del("abc")).status, 400);
+  });
+});
+
+describe("POST /api/contact — test mode", () => {
+  let sent;
+  let authHeader;
+  let transportMock;
+
+  before(() => {
+    authHeader = `Bearer ${jwt.sign({ role: "admin" }, process.env.JWT_SECRET)}`;
+    // Captures what src/mail/mailer.js would send, instead of opening SMTP.
+    transportMock = mock.method(nodemailer, "createTransport", () => ({
+      sendMail: async (message) => {
+        sent.push(message);
+      },
+    }));
+  });
+
+  after(() => transportMock?.mock.restore());
+
+  beforeEach(() => {
+    sent = [];
+    setRawConfig("smtp_host", "smtp.example.com");
+    setRawConfig("smtp_user", "web@example.com");
+    setRawConfig("smtp_pass", "secret");
+    setRawConfig("notify_email", "owner@example.com");
+    setRawConfig("company_name", "Papelería Test");
+  });
+
+  const count = () =>
+    db.prepare("SELECT COUNT(*) AS n FROM contact_messages").get().n;
+
+  test("proves the write and mails only the owner", async () => {
+    setRawConfig("turnstile_site_key", "site-key");
+    setRawConfig("turnstile_secret_key", "secret-key");
+    const realFetch = globalThis.fetch;
+    const cloudflareCalls = [];
+    const fetchMock = mock.method(globalThis, "fetch", async (url, opts) => {
+      if (typeof url === "string" && url.includes("challenges.cloudflare.com")) {
+        cloudflareCalls.push(url);
+        return { json: async () => ({ success: false }) };
+      }
+      return realFetch(url, opts);
+    });
+
+    try {
+      const res = await post({ ...VALID_BODY, test: true }, { Authorization: authHeader });
+      const body = await res.json();
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(body, {
+        success: true,
+        test: true,
+        persisted: true,
+        owner_email: { sent: true, error: null },
+      });
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].to, "owner@example.com");
+      assert.match(sent[0].subject, /^TEST: el formulario funciona/);
+      assert.ok(!sent.some((m) => m.to === VALID_BODY.email));
+      assert.equal(count(), 0);
+      assert.deepEqual(cloudflareCalls, []);
+    } finally {
+      fetchMock.mock.restore();
+    }
+  });
+
+  test("rejects test mode without a panel session", async () => {
+    const res = await post({ ...VALID_BODY, test: true });
+    assert.equal(res.status, 401);
+    assert.equal((await res.json()).error, "test_mode_requires_auth");
+    assert.equal(count(), 0);
+    assert.equal(sent.length, 0);
+  });
+
+  test("rejects a token signed by another secret", async () => {
+    const other = jwt.sign({ role: "admin" }, "another-secret");
+    const res = await post(
+      { ...VALID_BODY, test: true },
+      { Authorization: `Bearer ${other}` },
+    );
+    assert.equal(res.status, 401);
+    assert.equal(count(), 0);
+    assert.equal(sent.length, 0);
+  });
+
+  test("reports smtp_not_configured instead of failing", async () => {
+    db.prepare("DELETE FROM config WHERE key LIKE 'smtp_%'").run();
+
+    const res = await post({ ...VALID_BODY, test: true }, { Authorization: authHeader });
+    const body = await res.json();
+
+    assert.equal(res.status, 200);
+    assert.equal(body.persisted, true);
+    assert.deepEqual(body.owner_email, { sent: false, error: "smtp_not_configured" });
+    assert.equal(sent.length, 0);
+  });
+
+  test('a string "true" is not test mode (strict boolean)', async () => {
+    const res = await post({ ...VALID_BODY, test: "true" });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).success, true);
+    assert.equal(count(), 1);
+    assert.ok(sent.every((m) => !m.subject.startsWith("TEST:")));
+  });
+
+  test("skips the spam gate for an authenticated test", async () => {
+    const res = await post(
+      { ...VALID_BODY, test: true, website: "http://spam.example" },
+      { Authorization: authHeader },
+    );
+    const body = await res.json();
+
+    assert.equal(res.status, 200);
+    assert.equal(body.persisted, true);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].subject, /^TEST:/);
+    assert.equal(count(), 0);
   });
 });

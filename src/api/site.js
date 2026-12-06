@@ -289,6 +289,9 @@ router.get("/status", requireAuth, (req, res) => {
 
   res.json({
     version: APP_VERSION,
+    // Tells the maintenance agent this instance supports the test mode
+    // (test:true on the contact form and the checkout).
+    test_mode: true,
     built_at: build.at,
     last_build_ok: build.ok,
     smtp_configured: isSmtpConfigured(settings),
@@ -357,11 +360,18 @@ router.post("/notify", requireAuth, notifyLimiter, asyncHandler(async (req, res)
     });
   }
 
+  // Optional blind copy for BigLobster's maintenance agent. The address is
+  // env-only, never read from the request: a stolen panel token cannot aim the
+  // copy at a third party.
+  const operatorEmail = (process.env.OPERATOR_EMAIL || "").trim();
+  const operatorCopied = req.body?.operator_copy === true && operatorEmail !== "";
+
   try {
     await sendMail(
       {
         from: `"${getConfig("company_name") || "Web"}" <${settings.user}>`,
         to: settings.notifyEmail,
+        ...(operatorCopied ? { bcc: operatorEmail } : {}),
         subject,
         // Plain text keeps the markdown source readable in any client; the
         // HTML part goes through the site's own markdown pipeline, so this
@@ -371,7 +381,7 @@ router.post("/notify", requireAuth, notifyLimiter, asyncHandler(async (req, res)
       },
       settings,
     );
-    res.json({ success: true });
+    res.json({ success: true, operator_copied: operatorCopied });
   } catch (err) {
     // Unlike the contact form, this failure is surfaced: the caller is a
     // monitoring agent whose whole job is to notice it.

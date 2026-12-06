@@ -36,7 +36,7 @@ export function isNotifyEmailConfigured(settings = getMailSettings()) {
 // the contact form swallows it (a visitor must not see the client's SMTP
 // problems), the notify endpoint surfaces it (its caller is a monitoring
 // agent that exists to find exactly this).
-export async function sendMail({ from, to, subject, text, html }, settings = getMailSettings()) {
+export async function sendMail({ from, to, bcc, subject, text, html }, settings = getMailSettings()) {
   const transporter = nodemailer.createTransport({
     host: settings.host,
     port: settings.port,
@@ -44,7 +44,7 @@ export async function sendMail({ from, to, subject, text, html }, settings = get
     auth: { user: settings.user, pass: settings.pass },
   });
 
-  await transporter.sendMail({ from, to, subject, text, html });
+  await transporter.sendMail({ from, to, subject, text, html, bcc });
 }
 
 // Outcome of the most recent contact-form notification attempt.
