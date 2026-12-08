@@ -29,6 +29,7 @@ import { startLiderpapelScheduler } from "./sync/liderpapel/scheduler.js";
 import { startUploadsCleanupScheduler } from "./media/cleanup-uploads.js";
 import { startRetentionScheduler } from "./privacy/retention.js";
 import { apiErrorHandler } from "./middleware/async-handler.js";
+import { mountSiteAccess } from "./middleware/site-access.js";
 import { notFoundHandler } from "./not-found.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -84,6 +85,11 @@ app.use((req, res, next) => {
   }
   next();
 });
+
+// Opt-in HTTP Basic Auth for the public site (SITE_ACCESS_USER + SITE_ACCESS_PASSWORD);
+// /api/* and the panel keep their own login. Off when unset:
+// see src/middleware/site-access.js.
+mountSiteAccess(app);
 
 // Belt-and-suspenders: nothing under /data is ever served over HTTP, even if a
 // future static mount or a symlink would otherwise expose it. 404 (not 403) so
