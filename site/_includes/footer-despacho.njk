@@ -1,0 +1,81 @@
+{#-
+  Footer of the Despacho layout: dark navy ground, four columns, gold rule,
+  bottom bar with the mandatory AI transparency notice and Biglobster credit.
+-#}
+{%- set fStreet = site.biz_street | trim -%}
+{%- set fCity = site.biz_city | trim -%}
+{%- set fPostal = site.biz_postal_code | trim -%}
+{%- set fPhone = site.biz_phone | trim -%}
+{%- set fHours = site.biz_hours | trim -%}
+<footer class="site-footer d-footer">
+  <div class="site-footer-inner d-footer-grid">
+    <div class="d-footer-brand">
+      <a href="{{ site.paths.index }}" class="site-nav-brand d-footer-brand-link">
+        {%- if site.logo_ext -%}
+        <img src="/uploads/logo.{{ site.logo_ext }}" alt="{{ site.company_name }}" class="site-logo-img">
+        {%- else -%}
+        <span class="d-footer-name">{{ site.company_name or site.t.company_fallback }}</span>
+        {%- endif -%}
+      </a>
+      {%- if fStreet or fCity or fHours or fPhone %}
+      <p class="d-footer-meta">
+        {%- if fStreet or fCity %}{{ fStreet }}{% if fStreet and (fPostal or fCity) %}, {% endif %}{{ fPostal }}{% if fPostal and fCity %} {% endif %}{{ fCity }}<br>{% endif -%}
+        {%- if fHours %}{{ fHours }}<br>{% endif -%}
+        {%- if fPhone %}<a href="tel:{{ fPhone | replace(' ', '') }}">{{ fPhone }}</a>{% endif -%}
+      </p>
+      {%- endif %}
+    </div>
+    <div>
+      <p class="d-footer-title">{{ site.t.footer_nav }}</p>
+      <ul class="d-footer-list">
+        <li><a href="{{ site.paths.index }}">{{ site.t.nav_home }}</a></li>
+        {%- if site.paths.quienes %}
+        <li><a href="{{ site.paths.quienes }}">{{ site.t.nav_about }}</a></li>
+        {%- endif %}
+        {%- if site.paths.servicios %}
+        <li><a href="{{ site.paths.servicios }}">{{ site.t.nav_services }}</a></li>
+        {%- endif %}
+        {%- if site.paths.contacto %}
+        <li><a href="{{ site.paths.contacto }}">{{ site.t.nav_contact }}</a></li>
+        {%- endif %}
+        <li><a href="{{ site.paths.blog }}">{{ site.t.nav_blog }}</a></li>
+        {%- if site.lang == "es" or products.length %}
+        <li><a href="/productos">{{ site.t.nav_catalogue }}</a></li>
+        {%- endif %}
+        {%- if site.b2b_enabled == "1" and site.lang == i18n.default %}
+        <li><a href="/profesionales">{{ site.t.nav_b2b }}</a></li>
+        {%- endif %}
+      </ul>
+    </div>
+    <div>
+      <p class="d-footer-title">{{ site.t.footer_legal }}</p>
+      <ul class="d-footer-list">
+        <li><a href="{{ site.paths.aviso_legal }}">{{ site.t.legal_notice }}</a></li>
+        {%- if products.length and site.lang == i18n.default %}
+        <li><a href="/condiciones">{{ site.t.legal_terms }}</a></li>
+        {%- endif %}
+        <li><a href="{{ site.paths.privacidad }}">{{ site.t.legal_privacy }}</a></li>
+        <li><a href="{{ site.paths.cookies }}">{{ site.t.legal_cookies }}</a></li>
+        <li><a href="{{ site.paths.uso_ia }}">{{ site.t.legal_ai }}</a></li>
+      </ul>
+    </div>
+    {%- if site.biz_instagram or site.biz_facebook %}
+    <div>
+      <p class="d-footer-title">{{ site.t.footer_follow }}</p>
+      <div class="d-footer-socials">
+        {%- if site.biz_instagram %}
+        <a href="{{ site.biz_instagram }}" class="d-footer-social" aria-label="Instagram" target="_blank" rel="noopener noreferrer">{% set icon = "instagram" %}{% set iconSize = 18 %}{% include "icon.njk" %}</a>
+        {%- endif %}
+        {%- if site.biz_facebook %}
+        <a href="{{ site.biz_facebook }}" class="d-footer-social" aria-label="Facebook" target="_blank" rel="noopener noreferrer">{% set icon = "facebook" %}{% set iconSize = 18 %}{% include "icon.njk" %}</a>
+        {%- endif %}
+      </div>
+    </div>
+    {%- endif %}
+  </div>
+  <div class="site-footer-inner d-footer-bottom">
+    <span>{% if site.company_name %}© {{ site.year }} {{ site.company_name }}{% endif %}</span>
+    <p class="d-footer-ai">{{ site.t.footer_ai_notice }} <a href="{{ site.paths.uso_ia }}">{{ site.t.footer_ai_more }}</a>.</p>
+    <p class="d-footer-credit">{{ site.t.footer_credit }} <a href="https://biglobster.top/" target="_blank" rel="noopener noreferrer">Biglobster</a></p>
+  </div>
+</footer>
