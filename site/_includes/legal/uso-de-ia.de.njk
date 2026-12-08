@@ -15,11 +15,11 @@
 
     <h2>2. Wo KI auf dieser Website eingesetzt wird</h2>
     <ul>
-      <li><strong>Texte von Seiten und Blogbeiträgen.</strong> Sie werden mit Unterstützung eines Sprachmodells verfasst{% if site.ai_model %} ({{ site.ai_model }}){% endif %} auf Grundlage der Vorgaben und Daten, die das Unternehmen bereitstellt.</li>
+      <li><strong>Texte von Seiten und Blogbeiträgen.</strong> Sie werden auf Grundlage der Vorgaben und Daten, die das Unternehmen bereitstellt, mit Unterstützung eines Sprachmodells{% if site.ai_model %} ({{ site.ai_model }}){% endif %} verfasst.</li>
       {%- if products.length %}
-      <li><strong>Produktblätter.</strong> Einige Produkttitel und -beschreibungen werden von einem KI-Assistenten auf Grundlage der technischen Daten des Herstellers oder Vertriebspartners verfasst. Diese Daten, der Preis und die Verfügbarkeit werden nicht von der KI erzeugt.</li>
+      <li><strong>Produktdatenblätter.</strong> Einige Produkttitel und -beschreibungen werden von einem KI-Assistenten auf Grundlage der technischen Daten des Herstellers oder Vertriebspartners verfasst. Diese Daten, der Preis und die Verfügbarkeit werden nicht von der KI erzeugt.</li>
       {%- endif %}
-      <li><strong>Illustrative Bilder.</strong> Einige Bilder auf dieser Website sind künstlich erzeugt{% if site.image_model %} mit {{ site.image_model }}{% endif %}. Sie stellen keine realen Personen, Orte oder Ereignisse dar und dürfen nicht als dokumentarische Fotografien verstanden werden.</li>
+      <li><strong>Illustrative Bilder.</strong> Einige Bilder auf dieser Website sind{% if site.image_model %} mit {{ site.image_model }}{% endif %} künstlich erzeugt. Sie stellen keine realen Personen, Orte oder Ereignisse dar und dürfen nicht als dokumentarische Fotografien verstanden werden.</li>
       {%- if site.whatsapp_bot_enabled == "1" %}
       <li><strong>Unterhaltungen über WhatsApp{% if site.chat_widget_url and site.chat_widget_token %} und über den Webchat{% endif %}.</strong> Die Unterhaltungen werden durch ein System künstlicher Intelligenz (OpenRouter) verarbeitet, das automatische Antworten auf Grundlage der auf dieser Website veröffentlichten Informationen erzeugt. Das KI-System stellt sich zu Beginn der Unterhaltung selbst vor und leitet die Anfrage automatisch an eine Person weiter, um Fragen zu beantworten, die es nicht sicher lösen kann, oder um Kauf- oder Reservierungsanfragen zu bearbeiten.</li>
       {%- endif %}
@@ -29,11 +29,11 @@
     <h2>3. Menschliche Aufsicht</h2>
     <p>Die KI unterstützt beim Verfassen und bei der Bilderzeugung; sie entscheidet nichts eigenständig.</p>
     <ul>
-      <li>Die Personen im Unternehmen entscheiden, was jeder Assistent schreiben darf, prüfen das Veröffentlichte und korrigieren oder entfernen es, wenn es nötig ist. Einige Inhalte können vor dieser Prüfung veröffentlicht werden.</li>
+      <li>Die Mitarbeitenden des Unternehmens entscheiden, was jeder Assistent schreiben darf, prüfen das Veröffentlichte und korrigieren oder entfernen es, wenn es nötig ist. Einige Inhalte können vor dieser Prüfung veröffentlicht werden.</li>
       <li>Preise, Verfügbarkeit, technische Produktdaten und Handelsbedingungen werden vom Unternehmen festgelegt oder stammen aus dem Katalog seines Anbieters, niemals von der KI.</li>
       <li>Bestellungen und Reklamationen werden von einer Person bearbeitet.</li>
     </ul>
-    <p>Es werden keine ausschließlich automatisierten Entscheidungen getroffen, die Ihnen gegenüber rechtliche Wirkung entfalten oder Sie in ähnlicher Weise erheblich beeinträchtigen, im Sinne von Artikel 22 der Verordnung (EU) 2016/679. Die Verarbeitung personenbezogener Daten richtet sich nach der <a href="{{ site.paths.privacidad }}">Datenschutzerklärung</a>.</p>
+    <p>Es werden keine ausschließlich automatisierten Entscheidungen getroffen, die gegenüber Personen rechtliche Wirkung entfalten oder sie in ähnlicher Weise erheblich beeinträchtigen, im Sinne von Artikel 22 der Verordnung (EU) 2016/679. Die Verarbeitung personenbezogener Daten richtet sich nach der <a href="{{ site.paths.privacidad }}">Datenschutzerklärung</a>.</p>
 
     <h2>4. Was wir nicht tun</h2>
     <ul>

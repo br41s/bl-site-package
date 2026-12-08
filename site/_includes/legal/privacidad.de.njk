@@ -3,7 +3,7 @@
     src/privacy/retention.js enforces (site.retention), the data lists match
     the tables in src/db/database.js. Change the code, change this page. -#}
 {%- set titular = site.legal_name or site.company_name or "Der Inhaber dieser Website" %}
-{%- set contacto %}{% if site.legal_email %}<a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %}das <a href="{{ site.paths.contacto }}">Kontaktformular</a>{% endif %}{% endset %}
+{%- set contacto %}{% if site.legal_email %}an <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %}über das <a href="{{ site.paths.contacto }}">Kontaktformular</a>{% endif %}{% endset %}
 {%- set whatsapp = site.whatsapp_bot_enabled == "1" %}
 {%- set chat = site.chat_widget_url and site.chat_widget_token %}
 {%- set turnstile = site.turnstile_site_key %}
@@ -14,7 +14,7 @@
   <div class="site-page-desc legal-doc reveal">
 
     <h2>1. Verantwortlicher für die Verarbeitung</h2>
-    <p>{{ titular }}{% if site.legal_id %}, mit NIF/Steuer-ID {{ site.legal_id }}{% endif %}{% if site.legal_address %}, mit Anschrift in {{ site.legal_address }}{% endif %}. Bei Fragen zu Ihren Daten schreiben Sie uns an {{ contacto | safe }}.</p>
+    <p>{{ titular }}{% if site.legal_id %}, mit NIF/Steuer-ID {{ site.legal_id }}{% endif %}{% if site.legal_address %}, Anschrift: {{ site.legal_address }}{% endif %}. Bei Fragen zu Ihren Daten schreiben Sie uns {{ contacto | safe }}.</p>
 
     <h2>2. Welche Daten wir verarbeiten, zu welchem Zweck und wie lange</h2>
 
@@ -42,7 +42,7 @@
       <li><strong>Daten:</strong> Firmenname, NIF/Steuer-ID, Kontaktperson, E-Mail-Adresse, Telefon, Datum Ihres letzten Zugriffs und Ihr Passwort, das wir nur in irreversibel verschlüsselter Form speichern (niemand, auch wir nicht, kann es lesen).</li>
       <li><strong>Zweck:</strong> Ihnen Zugang zu Ihren Geschäftskundenpreisen zu geben und Ihre Bestellungen zu verwalten.</li>
       <li><strong>Rechtsgrundlage:</strong> die Geschäftsbeziehung mit Ihrem Unternehmen (Art. 6 Abs. 1 lit. b DSGVO/RGPD).</li>
-      <li><strong>Speicherdauer:</strong> solange das Konto aktiv ist. Bei Löschung des Kontos wird es gelöscht; Bestellungen, die Sie getätigt haben, werden gemäß dem vorstehenden Abschnitt aufbewahrt.</li>
+      <li><strong>Speicherdauer:</strong> solange das Konto aktiv ist. Wird das Konto geschlossen, wird es gelöscht; Bestellungen, die Sie getätigt haben, werden gemäß dem vorstehenden Abschnitt aufbewahrt.</li>
     </ul>
     {%- endif %}
 
@@ -69,7 +69,7 @@
     <h3>Sicherheit der Website</h3>
     <ul>
       <li>Um den massenhaften Versand von Formularen zu bremsen, merkt sich der Server Ihre IP-Adresse nur im Arbeitsspeicher und für wenige Minuten; er speichert sie nicht.</li>
-      <li>Wenn der Spamfilter eine Nachricht aus dem Kontaktformular verwirft, wird diese Nachricht nicht gespeichert, aber die darin enthaltene E-Mail-Adresse wird im technischen Protokoll des Servers vermerkt, um eine irrtümlich verworfene rechtmäßige Nachricht auffinden zu können.</li>
+      <li>Wenn der Spamfilter eine Nachricht aus dem Kontaktformular verwirft, wird diese Nachricht nicht gespeichert, aber die darin enthaltene E-Mail-Adresse wird im technischen Protokoll des Servers vermerkt, um eine irrtümlich verworfene echte Nachricht auffinden zu können.</li>
       {%- if turnstile %}
       <li>Das Kontaktformular verwendet Cloudflare Turnstile, um zu prüfen, ob es von einer Person abgesendet wird (siehe Abschnitt 4).</li>
       {%- endif %}
@@ -87,7 +87,7 @@
       <li><strong>Unser E-Mail-Anbieter</strong>, der E-Mails sendet und empfängt, als Auftragsverarbeiter.</li>
       {%- if products.length %}
       <li><strong>Transportunternehmen</strong>, wenn Ihre Bestellung versendet wird: nur Name, Lieferadresse und Telefonnummer.</li>
-      <li><strong>Der öffentliche Adressdienst CartoCiudad (Instituto Geográfico Nacional de España)</strong> bei einer Bestellung: Wenn Sie Ihre Adresse in der Bestellung eingeben, wird der von Ihnen eingegebene Text über unseren Server an dessen Vorschlagsdienst abgefragt, um Ihnen Adressen zur Auswahl anzubieten. Er erhält weder Ihre IP-Adresse noch Ihren Namen noch die Daten Ihrer Bestellung.</li>
+      <li><strong>Der öffentliche Adressdienst CartoCiudad (Instituto Geográfico Nacional de España)</strong> bei einer Bestellung: Wenn Sie Ihre Adresse in der Bestellung eingeben, wird der von Ihnen eingegebene Text über unseren Server in dessen Vorschlagsdienst abgefragt, um Ihnen Adressen zur Auswahl anzubieten. Er erhält weder Ihre IP-Adresse noch Ihren Namen noch die Daten Ihrer Bestellung.</li>
       <li><strong>Banken</strong> bei der Abwicklung von Zahlungen und Rückerstattungen.</li>
       {%- if site.card_payments %}
       <li><strong>MONEI</strong>, unser Zahlungsdienstleister, wenn Sie mit Karte bezahlen: Wir übermitteln den Betrag, die Bestellnummer, Ihren Namen und Ihre E-Mail-Adresse, und Sie geben die Kartendaten direkt auf dessen Zahlungsseite ein. MONEI verarbeitet die Zahlungsdaten gemäß seiner eigenen Datenschutzerklärung.</li>
@@ -98,7 +98,7 @@
       <li><strong>Cloudflare, Inc.</strong> (Vereinigte Staaten), das den Dienst Turnstile im Kontaktformular bereitstellt und technische Daten Ihres Browsers und Ihrer Verbindung erhält.</li>
       {%- endif %}
       {%- if whatsapp %}
-      <li><strong>Meta Platforms</strong> (WhatsApp Business), über die Nachrichten eingehen und ausgehend versendet werden; eine Plattform zur Gesprächsverwaltung; und <strong>OpenRouter, Inc.</strong> (Vereinigte Staaten), die den Zugang zum KI-Modell bereitstellt, das die automatischen Antworten erzeugt. Sie handeln als Auftragsverarbeiter.</li>
+      <li><strong>Meta Platforms</strong> (WhatsApp Business), über die die Nachrichten ein- und ausgehen; eine Plattform zur Gesprächsverwaltung; und <strong>OpenRouter, Inc.</strong> (Vereinigte Staaten), die den Zugang zum KI-Modell bereitstellt, das die automatischen Antworten erzeugt. Sie handeln als Auftragsverarbeiter.</li>
       {%- endif %}
       {%- if chat %}
       <li><strong>Unser Anbieter für Hosting und technische Wartung</strong>, der die Gesprächsplattform des Webchats auf Servern in der Europäischen Union betreibt{% if not whatsapp %}; und, wenn die Unterhaltung von einem KI-Assistenten geführt wird, <strong>OpenRouter, Inc.</strong> (Vereinigte Staaten), die den Zugang zum Modell bereitstellt, das die automatischen Antworten erzeugt{% endif %}. Sie handeln als Auftragsverarbeiter.</li>
@@ -119,8 +119,8 @@
     <p>Wir treffen keine ausschließlich auf einer automatisierten Verarbeitung beruhenden Entscheidungen, die Ihnen gegenüber rechtliche Wirkung entfalten oder Sie in ähnlicher Weise erheblich beeinträchtigen, und wir erstellen keine Profile.</p>
 
     <h2>7. Ihre Rechte</h2>
-    <p>Sie können jederzeit von uns verlangen, auf Ihre Daten <strong>zuzugreifen</strong>, sie zu <strong>berichtigen</strong>, zu <strong>löschen</strong>, ihrer Verarbeitung zu <strong>widersprechen</strong>, sie <strong>einzuschränken</strong> oder sie in einem Format zu erhalten, das Sie an einen anderen Verantwortlichen übertragen können (<strong>Datenübertragbarkeit</strong>). Schreiben Sie uns an {{ contacto | safe }} und geben Sie an, welches Recht Sie ausüben möchten; wir werden Sie nur dann bitten, Ihre Identität nachzuweisen, wenn wir begründete Zweifel daran haben. Wir antworten innerhalb eines Monats.</p>
-    <p>Wenn Sie der Meinung sind, dass wir Ihrem Anliegen nicht ordnungsgemäß nachgekommen sind, können Sie sich bei der <strong>Agencia Española de Protección de Datos (AEPD)</strong> beschweren (<a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer">www.aepd.es</a>).</p>
+    <p>Sie können jederzeit von uns verlangen, <strong>Auskunft</strong> über Ihre Daten zu erhalten, sie zu <strong>berichtigen</strong>, zu <strong>löschen</strong>, ihrer Verarbeitung zu <strong>widersprechen</strong>, sie <strong>einzuschränken</strong> oder sie in einem Format zu erhalten, das Sie an einen anderen Verantwortlichen übertragen können (<strong>Datenübertragbarkeit</strong>). Schreiben Sie uns {{ contacto | safe }} und geben Sie an, welches Recht Sie ausüben möchten; wir werden Sie nur dann bitten, Ihre Identität nachzuweisen, wenn wir begründete Zweifel daran haben. Wir antworten innerhalb eines Monats.</p>
+    <p>Wenn Sie der Meinung sind, dass wir Ihrem Anliegen nicht ordnungsgemäß nachgekommen sind, können Sie sich bei der spanischen Datenschutz-Aufsichtsbehörde <strong>Agencia Española de Protección de Datos (AEPD)</strong> beschweren (<a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer">www.aepd.es</a>).</p>
 
     <h2>8. Minderjährige</h2>
     <p>Diese Website richtet sich nicht an Minderjährige unter 14 Jahren, und wir erheben deren Daten nicht wissentlich.</p>
