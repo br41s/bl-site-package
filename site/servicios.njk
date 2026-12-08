@@ -1,14 +1,18 @@
 ---
 layout: base.njk
 navActive: servicios
-permalink: "/servicios.html"
+pagination:
+  data: i18n.pages.servicios
+  size: 1
+  alias: language
+  addAllPagesToCollections: true
 ---
 {%- if not site.page_servicios_title %}
-<div class="construction-wrap"><div class="construction-icon">{% set icon = "sparkle" %}{% set iconSize = 48 %}{% include "icon.njk" %}</div><h1>Página en construcción</h1><p>Estamos preparando esta página. Vuelve pronto.</p><a href="/" class="site-btn">Volver al inicio</a></div>
+<div class="construction-wrap"><div class="construction-icon">{% set icon = "sparkle" %}{% set iconSize = 48 %}{% include "icon.njk" %}</div><h1>{{ site.t.construction_title }}</h1><p>{{ site.t.construction_text }}</p><a href="{{ site.paths.index }}" class="site-btn">{{ site.t.back_home }}</a></div>
 {%- else %}
 <main class="site-page"><div class="site-page-inner">
-  {%- if site.calida %}
-  <span class="c-chip reveal">Servicios</span>
+  {%- if site.shaped %}
+  <span class="c-chip reveal">{{ site.t.nav_services }}</span>
   {%- endif %}
   <h1 class="reveal">{{ site.page_servicios_title | accentWord | safe }}</h1>
   {%- if site.page_servicios_subtitle %}
@@ -19,13 +23,13 @@ permalink: "/servicios.html"
   {%- endif %}
   {%- if site.servicios_overview.length and site.servicios_blocks_data.ai %}
   <p class="svc-jump reveal">
-    <a class="site-btn" href="#{{ site.servicios_overview[0].id }}">Servicios de {{ site.company_name or "la empresa" }}</a>
-    <a class="site-btn site-btn-ghost" href="#svc-ai-title">Servicios de IA</a>
+    <a class="site-btn" href="#{{ site.servicios_overview[0].id }}">{{ site.t.services_of | replace("{company}", (site.company_name or site.t.services_company_fallback)) }}</a>
+    <a class="site-btn site-btn-ghost" href="#svc-ai-title">{{ site.t.services_ai }}</a>
   </p>
   {%- endif %}
   {%- include "servicios-blocks.njk" %}
   {%- if site.page_servicios_desc %}
-  {%- if site.calida and site.page_servicios_cards.cards.length %}
+  {%- if site.shaped and site.page_servicios_cards.cards.length %}
   {%- set sections = site.page_servicios_cards %}{% set cardFallback = "number" %}
   {% include "content-sections-calida.njk" %}
   {%- else %}

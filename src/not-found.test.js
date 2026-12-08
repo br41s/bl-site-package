@@ -1,6 +1,6 @@
 import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import express from "express";
@@ -61,5 +61,16 @@ describe("the 404 page", () => {
     const res = await get("/no-existe");
     assert.equal(res.status, 404);
     assert.deepEqual(await res.json(), { error: "Not found" });
+  });
+
+  test("a prefixed unknown path serves that language's 404 page", async () => {
+    const siteDir = dir("BUILT-ROOT");
+    mkdirSync(join(siteDir, "es"), { recursive: true });
+    writeFileSync(join(siteDir, "es", "404.html"), "<!doctype html><p>BUILT-ES</p>");
+    const get = await serve({ siteDir, webDir: dir("FALLBACK") });
+    const res = await get("/es/nope");
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get("content-type"), /text\/html/);
+    assert.ok((await res.text()).includes("BUILT-ES"));
   });
 });

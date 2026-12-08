@@ -1,21 +1,25 @@
 ---
 layout: base.njk
 navActive: contacto
-permalink: "/contacto.html"
+pagination:
+  data: i18n.pages.contacto
+  size: 1
+  alias: language
+  addAllPagesToCollections: true
 ---
 <main class="site-page"><div class="site-page-inner">
-  {%- if site.calida %}
-  <span class="c-chip reveal">Contacto</span>
+  {%- if site.shaped %}
+  <span class="c-chip reveal">{{ site.t.nav_contact }}</span>
   {%- endif %}
-  <h1 class="reveal">{{ (site.page_contacto_title or "Contacto") | accentWord | safe }}</h1>
-  <p class="site-page-subtitle reveal">{{ (site.page_contacto_subtitle or "Escríbenos y te responderemos lo antes posible.") | safe }}</p>
+  <h1 class="reveal">{{ (site.page_contacto_title or site.t.nav_contact) | accentWord | safe }}</h1>
+  <p class="site-page-subtitle reveal">{{ (site.page_contacto_subtitle or site.t.contact_subtitle_default) | safe }}</p>
   {%- if site.page_contacto_image %}
   <img src="{{ site.page_contacto_image }}" alt="{{ site.page_contacto_image_alt or site.page_contacto_title }}" class="site-page-image reveal" loading="lazy" decoding="async">
   {%- endif %}
   {%- if site.page_contacto_desc_html %}
   <div class="site-page-body reveal">{{ site.page_contacto_desc_html | safe }}</div>
   {%- else %}
-  <p class="site-page-desc reveal">Cuéntanos qué necesitas y te contactaremos con una propuesta clara.</p>
+  <p class="site-page-desc reveal">{{ site.t.contact_desc_default }}</p>
   {%- endif %}
   {%- set bizStreet = site.biz_street | trim -%}
   {%- set bizCity = site.biz_city | trim -%}
@@ -26,36 +30,36 @@ permalink: "/contacto.html"
   <div class="site-contact-info reveal">
     {%- if bizStreet or bizCity %}
     <p class="site-contact-info-item">
-      {%- if site.calida %}<span class="c-icon-circle">{% set icon = "pin" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>{% endif %}<span>
-      <strong>Dónde estamos</strong><br>
+      {%- if site.shaped %}<span class="c-icon-circle">{% set icon = "pin" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>{% endif %}<span>
+      <strong>{{ site.t.contact_where }}</strong><br>
       {{ bizStreet }}{% if bizStreet and (bizPostal or bizCity) %}, {% endif %}{{ bizPostal }}{% if bizPostal and bizCity %} {% endif %}{{ bizCity }}</span>
     </p>
     {%- endif %}
     {%- if bizPhone %}
     <p class="site-contact-info-item">
-      {%- if site.calida %}<span class="c-icon-circle">{% set icon = "phone" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>{% endif %}<span>
-      <strong>Teléfono</strong><br>
+      {%- if site.shaped %}<span class="c-icon-circle">{% set icon = "phone" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>{% endif %}<span>
+      <strong>{{ site.t.contact_phone }}</strong><br>
       <a href="tel:{{ bizPhone | replace(' ', '') }}">{{ bizPhone }}</a></span>
     </p>
     {%- endif %}
     {%- if bizHours %}
     <p class="site-contact-info-item">
-      {%- if site.calida %}<span class="c-icon-circle">{% set icon = "clock" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>{% endif %}<span>
-      <strong>Horario</strong><br>
+      {%- if site.shaped %}<span class="c-icon-circle">{% set icon = "clock" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>{% endif %}<span>
+      <strong>{{ site.t.contact_hours }}</strong><br>
       {{ bizHours }}</span>
     </p>
     {%- endif %}
   </div>
   {%- endif %}
   <form class="site-contact-form reveal" id="contact-form">
-    <input type="text" id="contact-name" placeholder="Nombre" required>
-    <input type="email" id="contact-email" placeholder="Email" required>
-    <textarea rows="5" id="contact-message" placeholder="Mensaje" required></textarea>
+    <input type="text" id="contact-name" placeholder="{{ site.t.form_name }}" required>
+    <input type="email" id="contact-email" placeholder="{{ site.t.form_email }}" required>
+    <textarea rows="5" id="contact-message" placeholder="{{ site.t.form_message }}" required></textarea>
     {%- if site.turnstile_site_key %}
     <div class="cf-turnstile" id="contact-turnstile" data-sitekey="{{ site.turnstile_site_key }}"></div>
     {%- endif %}
-    <p class="form-privacy-note"><strong>Responsable:</strong> {{ site.legal_name or site.company_name or "el titular de este sitio" }}<br>Usamos tus datos solo para responderte. Puedes acceder a ellos, rectificarlos, suprimirlos y ejercer tus demás derechos como explica la <a href="/privacidad">política de privacidad</a>.</p>
-    <button type="submit" class="site-btn" id="contact-submit">Enviar</button>
+    <p class="form-privacy-note"><strong>{{ site.t.form_controller }}</strong> {{ site.legal_name or site.company_name or site.t.form_controller_fallback }}<br>{{ site.t.form_privacy_note }} <a href="{{ site.paths.privacidad }}">{{ site.t.form_privacy_link }}</a>.</p>
+    <button type="submit" class="site-btn" id="contact-submit">{{ site.t.form_send }}</button>
     <p class="site-form-msg" id="contact-form-msg" aria-live="polite"></p>
   </form>
 </div></main>

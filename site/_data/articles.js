@@ -6,6 +6,7 @@ import { renderCatalogueLinks } from "../../src/content/guide-buttons.js";
 import { productSlugsIn, ctaProductSlug } from "../../src/content/guide-links.js";
 import { toSlug } from "../../src/sync/liderpapel/parse.js";
 import { enrichProduct } from "./lib/enrichProduct.js";
+import { prefixFor, resolveLanguages, SUPPORTED_LANGUAGES } from "../../src/i18n/languages.js";
 
 // The catalogue rows the published posts link to — only those, and including
 // products no longer sold, which is exactly what renderCatalogueLinks needs to
@@ -45,6 +46,10 @@ export default function () {
     ),
     logo_ext: getConfig("logo_ext") || "",
   };
+  const { default: defaultLang } = resolveLanguages({
+    siteLanguages: getConfig("site_languages") || "",
+    defaultLanguage: getConfig("default_language") || "",
+  });
 
   const rows = db
     .prepare(
@@ -94,12 +99,17 @@ export default function () {
 
   return rows.map((a) => {
     const cta = resolveCta(a);
+    const lang = a.lang || defaultLang;
+    const langMeta = SUPPORTED_LANGUAGES[lang] || SUPPORTED_LANGUAGES[defaultLang];
     return {
       ...a,
+      lang,
+      url: prefixFor(lang, defaultLang) + "/blog/" + a.slug,
       cta_url: cta.url,
       cta_label: cta.label,
       contentHtml: renderCatalogueLinks(formatContent(a.content, { catalogueImages }), lookup),
       dateEs: new Date(a.created_at).toLocaleDateString("es-ES"),
+      dateLocal: new Date(a.created_at).toLocaleDateString(langMeta.locale),
       // BlogPosting + (when the post has a FAQ section) FAQPage JSON-LD, emitted
       // per post in site/blog-post.njk. buildFaqLd returns null when no FAQ.
       article_ld: buildArticleLd(a, site),

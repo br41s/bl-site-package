@@ -8,6 +8,38 @@ var ICON_MOON =
 var ICON_SUN =
   '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/></svg>';
 
+var SITE_I18N = {
+  es: {
+    theme_light: "Cambiar a modo claro",
+    theme_dark: "Cambiar a modo oscuro",
+    toc_label: "Tabla de contenidos",
+    toc_title: "Contenido del artículo",
+    contact_error: "No se pudo enviar el mensaje.",
+    contact_sent: "Gracias. Hemos recibido tu mensaje.",
+  },
+  de: {
+    theme_light: "Zum hellen Modus wechseln",
+    theme_dark: "Zum dunklen Modus wechseln",
+    toc_label: "Inhaltsverzeichnis",
+    toc_title: "Inhalt des Artikels",
+    contact_error: "Die Nachricht konnte nicht gesendet werden.",
+    contact_sent: "Vielen Dank. Wir haben Ihre Nachricht erhalten.",
+  },
+  en: {
+    theme_light: "Switch to light mode",
+    theme_dark: "Switch to dark mode",
+    toc_label: "Table of contents",
+    toc_title: "Article contents",
+    contact_error: "The message could not be sent.",
+    contact_sent: "Thank you. We've received your message.",
+  },
+};
+function siteT(key) {
+  var lang = (document.documentElement.lang || "es").toLowerCase();
+  var dict = SITE_I18N[lang] || SITE_I18N.es;
+  return dict[key] || SITE_I18N.es[key] || "";
+}
+
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
   var b = document.getElementById("theme-toggle");
@@ -15,7 +47,7 @@ function setTheme(t) {
   b.innerHTML = t === "dark" ? ICON_SUN : ICON_MOON;
   b.setAttribute(
     "aria-label",
-    t === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+    t === "dark" ? siteT("theme_light") : siteT("theme_dark"),
   );
 }
 
@@ -70,11 +102,11 @@ function initTOC() {
 
   var toc = document.createElement("nav");
   toc.className = "site-post-toc";
-  toc.setAttribute("aria-label", "Tabla de contenidos");
+  toc.setAttribute("aria-label", siteT("toc_label"));
 
   var title = document.createElement("p");
   title.className = "site-post-toc-title";
-  title.textContent = "Contenido del art\u00edculo";
+  title.textContent = siteT("toc_title");
   toc.appendChild(title);
 
   var ol = document.createElement("ol");
@@ -152,7 +184,7 @@ function initContactForm() {
       .then(function (result) {
         if (!result.ok || !result.data.success) {
           msg.textContent =
-            result.data.error || "No se pudo enviar el mensaje.";
+            result.data.error || siteT("contact_error");
           msg.style.color = "var(--accent)";
           // A rejected or expired token can't be resubmitted as-is — reset
           // the widget so the visitor gets a fresh challenge on retry.
@@ -163,11 +195,11 @@ function initContactForm() {
         }
 
         form.reset();
-        msg.textContent = "Gracias. Hemos recibido tu mensaje.";
+        msg.textContent = siteT("contact_sent");
         msg.style.color = "var(--accent)";
       })
       .catch(function () {
-        msg.textContent = "No se pudo enviar el mensaje.";
+        msg.textContent = siteT("contact_error");
         msg.style.color = "var(--accent)";
         if (turnstileWidget && window.turnstile) {
           window.turnstile.reset(turnstileWidget);

@@ -1,10 +1,10 @@
 {%- set pageTitleMap = {
-  "index": site.page_index_title or site.company_name or "Inicio",
-  "quienes": site.page_quienes_title or "Quiénes somos",
-  "servicios": site.page_servicios_title or "Servicios",
-  "contacto": site.page_contacto_title or "Contacto",
-  "blog": site.page_blog_title or "Blog",
-  "productos": "Catálogo"
+  "index": site.page_index_title or site.company_name or site.t.nav_home,
+  "quienes": site.page_quienes_title or site.t.nav_about,
+  "servicios": site.page_servicios_title or site.t.nav_services,
+  "contacto": site.page_contacto_title or site.t.nav_contact,
+  "blog": site.page_blog_title or site.t.nav_blog,
+  "productos": site.t.nav_catalogue
 } -%}
 {%- set pageDescMap = {
   "index": site.page_index_desc or site.page_index_subtitle or "",
@@ -21,10 +21,10 @@
 {%- set fullTitle = (resolvedTitle + " | " + site.company_name) if (resolvedTitle and site.company_name and resolvedTitle != site.company_name) else (resolvedTitle or site.company_name) -%}
 {#- radius_style: in Cálida it is the card radius (DESIGN.md §2), in the
     original look the general one. The default of each is in its stylesheet. -#}
-{%- set radiusMap = ({"sharp": "12px", "rounded": "32px"} if site.calida else {"sharp": "4px", "rounded": "16px"}) -%}
-{%- set accentCss = site.accent_color or ("#1a7e6f" if site.calida else "") -%}
+{%- set radiusMap = site.layoutInfo.radius -%}
+{%- set accentCss = site.accent_color or site.layoutInfo.accent -%}
 <!DOCTYPE html>
-<html lang="es" data-style="{{ 'calida' if site.calida else 'clasico' }}"{% if site.theme_default %} data-theme-default="{{ site.theme_default }}"{% endif %}>
+<html lang="{{ site.lang }}" data-style="{{ site.layout }}"{% if site.theme_default %} data-theme-default="{{ site.theme_default }}"{% endif %}>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,6 +37,14 @@
   {%- set ogImage = (("/uploads/logo." + site.logo_ext) | absoluteUrl(site.site_url)) if (site.site_url and site.logo_ext) else "" -%}
   {%- if site.site_url %}
   <link rel="canonical" href="{{ canonicalUrl }}">
+  {%- endif %}
+  {%- if i18n.multi and alternates and alternates.length > 1 and site.site_url %}
+  {%- for a in alternates %}
+  <link rel="alternate" hreflang="{{ a.hreflang }}" href="{{ a.url | absoluteUrl(site.site_url) }}">
+  {%- endfor %}
+  {%- for a in alternates %}{% if a.code == i18n.default %}
+  <link rel="alternate" hreflang="x-default" href="{{ a.url | absoluteUrl(site.site_url) }}">
+  {%- endif %}{% endfor %}
   {%- endif %}
   <meta property="og:title" content="{{ fullTitle }}">
   <meta property="og:description" content="{{ resolvedDesc }}">
@@ -67,10 +75,9 @@
   {%- endif %}
   <link rel="stylesheet" href="/fonts/fonts.css">
   <link rel="stylesheet" href="/style.css">
-  {%- if site.calida %}
-  <link rel="stylesheet" href="/fonts/fonts-calida.css">
-  <link rel="stylesheet" href="/style-calida.css">
-  {%- endif %}
+  {%- for href in site.layoutInfo.sheets %}
+  <link rel="stylesheet" href="{{ href }}">
+  {%- endfor %}
   {#- A sheet for one page only, named in its front matter (site/404.njk). -#}
   {%- if pageStylesheet %}
   <link rel="stylesheet" href="{{ pageStylesheet }}">
@@ -86,36 +93,47 @@
 </head>
 <body>
   <div id="site-root">
-    {%- if site.calida %}
-    {% include "nav-calida.njk" %}
+    {%- if site.shaped %}
+    {% include "nav-" + site.layout + ".njk" %}
     {%- else %}
     <nav class="site-nav">
       <div class="site-nav-inner">
-        <a href="/" class="site-nav-brand">
+        <a href="{{ site.paths.index }}" class="site-nav-brand">
           {%- if site.logo_ext -%}
           <img src="/uploads/logo.{{ site.logo_ext }}" alt="{{ site.company_name }}" class="site-logo-img">
           {%- else -%}
           <div class="site-logo-placeholder"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
-          <span>{{ site.company_name or "Mi empresa" }}</span>
+          <span>{{ site.company_name or site.t.company_fallback }}</span>
           {%- endif -%}
         </a>
         <div class="site-nav-actions">
-          <a href="/carrito" class="site-nav-icon-btn cart-icon-link" aria-label="Carrito">
+          {%- if i18n.multi %}{% include "lang-switch.njk" %}{% endif %}
+          {%- if site.lang == "es" or products.length %}
+          <a href="/carrito" class="site-nav-icon-btn cart-icon-link" aria-label="{{ site.t.nav_cart }}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
             <span id="cart-count-badge" class="cart-count-badge" hidden>0</span>
           </a>
-          <button id="theme-toggle" class="site-nav-icon-btn" aria-label="Cambiar tema"></button>
-          <button class="site-nav-toggle" aria-label="Menú" onclick="this.closest('nav').querySelector('.site-nav-links').classList.toggle('open')">
+          {%- endif %}
+          <button id="theme-toggle" class="site-nav-icon-btn" aria-label="{{ site.t.nav_theme }}"></button>
+          <button class="site-nav-toggle" aria-label="{{ site.t.nav_menu }}" onclick="this.closest('nav').querySelector('.site-nav-links').classList.toggle('open')">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
           </button>
         </div>
         <div class="site-nav-links">
-          <a href="/" class="site-nav-link{% if navActive == 'index' %} active{% endif %}">Inicio</a>
-          <a href="/quienes-somos" class="site-nav-link{% if navActive == 'quienes' %} active{% endif %}">Quiénes somos</a>
-          <a href="/servicios" class="site-nav-link{% if navActive == 'servicios' %} active{% endif %}">Servicios</a>
-          <a href="/contacto" class="site-nav-link{% if navActive == 'contacto' %} active{% endif %}">Contacto</a>
-          <a href="/blog" class="site-nav-link{% if navActive == 'blog' %} active{% endif %}">Blog</a>
-          <a href="/productos" class="site-nav-link{% if navActive == 'productos' %} active{% endif %}">Catálogo</a>
+          <a href="{{ site.paths.index }}" class="site-nav-link{% if navActive == 'index' %} active{% endif %}">{{ site.t.nav_home }}</a>
+          {%- if site.paths.quienes %}
+          <a href="{{ site.paths.quienes }}" class="site-nav-link{% if navActive == 'quienes' %} active{% endif %}">{{ site.t.nav_about }}</a>
+          {%- endif %}
+          {%- if site.paths.servicios %}
+          <a href="{{ site.paths.servicios }}" class="site-nav-link{% if navActive == 'servicios' %} active{% endif %}">{{ site.t.nav_services }}</a>
+          {%- endif %}
+          {%- if site.paths.contacto %}
+          <a href="{{ site.paths.contacto }}" class="site-nav-link{% if navActive == 'contacto' %} active{% endif %}">{{ site.t.nav_contact }}</a>
+          {%- endif %}
+          <a href="{{ site.paths.blog }}" class="site-nav-link{% if navActive == 'blog' %} active{% endif %}">{{ site.t.nav_blog }}</a>
+          {%- if site.lang == "es" or products.length %}
+          <a href="/productos" class="site-nav-link{% if navActive == 'productos' %} active{% endif %}">{{ site.t.nav_catalogue }}</a>
+          {%- endif %}
         </div>
       </div>
     </nav>
@@ -123,38 +141,46 @@
 
     {{ content | safe }}
 
-    {%- if site.calida %}
-    {% include "footer-calida.njk" %}
+    {%- if site.shaped %}
+    {% include "footer-" + site.layout + ".njk" %}
     {%- else %}
     <footer class="site-footer">
       <div class="site-footer-inner">
         <span>{% if site.company_name %}© {{ site.year }} {{ site.company_name }}{% endif %}</span>
         <div class="site-footer-links">
-          <a href="/quienes-somos">Quiénes somos</a>
-          <a href="/servicios">Servicios</a>
-          <a href="/contacto">Contacto</a>
-          <a href="/blog">Blog</a>
-          <a href="/productos">Catálogo</a>
-          {%- if site.b2b_enabled == "1" %}
-          <a href="/profesionales">Área de profesionales</a>
+          {%- if site.paths.quienes %}
+          <a href="{{ site.paths.quienes }}">{{ site.t.nav_about }}</a>
           {%- endif %}
-          <a href="/aviso-legal">Aviso legal</a>
-          {%- if products.length %}
-          <a href="/condiciones">Condiciones de venta</a>
+          {%- if site.paths.servicios %}
+          <a href="{{ site.paths.servicios }}">{{ site.t.nav_services }}</a>
           {%- endif %}
-          <a href="/privacidad">Privacidad</a>
-          <a href="/cookies">Cookies</a>
-          <a href="/uso-de-ia">Uso de IA</a>
+          {%- if site.paths.contacto %}
+          <a href="{{ site.paths.contacto }}">{{ site.t.nav_contact }}</a>
+          {%- endif %}
+          <a href="{{ site.paths.blog }}">{{ site.t.nav_blog }}</a>
+          {%- if site.lang == "es" or products.length %}
+          <a href="/productos">{{ site.t.nav_catalogue }}</a>
+          {%- endif %}
+          {%- if site.b2b_enabled == "1" and site.lang == i18n.default %}
+          <a href="/profesionales">{{ site.t.nav_b2b }}</a>
+          {%- endif %}
+          <a href="{{ site.paths.aviso_legal }}">{{ site.t.legal_notice }}</a>
+          {%- if products.length and site.lang == i18n.default %}
+          <a href="/condiciones">{{ site.t.legal_terms }}</a>
+          {%- endif %}
+          <a href="{{ site.paths.privacidad }}">{{ site.t.legal_privacy }}</a>
+          <a href="{{ site.paths.cookies }}">{{ site.t.legal_cookies }}</a>
+          <a href="{{ site.paths.uso_ia }}">{{ site.t.legal_ai }}</a>
         </div>
       </div>
       {# Transparencia del art. 50 del Reglamento (UE) 2024/1689, aplicable desde
          el 2 de agosto de 2026. La obligación es de quien publica el sitio, así
          que el aviso viaja en la plantilla y aparece en todas las páginas. #}
       <div class="site-footer-inner site-footer-ai">
-        <p>Parte de los contenidos de este sitio se generan con asistencia de inteligencia artificial. <a href="/uso-de-ia">Más información</a>.</p>
+        <p>{{ site.t.footer_ai_notice }} <a href="{{ site.paths.uso_ia }}">{{ site.t.footer_ai_more }}</a>.</p>
       </div>
       <div class="site-footer-inner site-footer-credit">
-        <p>Creado por <a href="https://biglobster.top/" target="_blank" rel="noopener noreferrer">Biglobster</a></p>
+        <p>{{ site.t.footer_credit }} <a href="https://biglobster.top/" target="_blank" rel="noopener noreferrer">Biglobster</a></p>
       </div>
     </footer>
     {%- endif %}
@@ -162,8 +188,8 @@
         (only the B2B session and preferences the visitor asks for — see
         site/cookies.njk). A banner implying otherwise would itself mislead. #}
     {%- if site.whatsapp_number %}
-    {%- set whatsappMsg = "Hola, vengo desde la página \"" + resolvedTitle + "\" y me interesa " + (site.company_name or "vuestra empresa") if (resolvedTitle and resolvedTitle != site.company_name) else ("Hola, me interesa " + (site.company_name or "vuestra empresa")) -%}
-    <a href="https://wa.me/{{ site.whatsapp_number }}?text={{ whatsappMsg | urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp" class="whatsapp-float"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>WhatsApp</a>
+    {%- set whatsappMsg = (site.t.whatsapp_from_page | replace("{page}", resolvedTitle) | replace("{company}", (site.company_name or site.t.whatsapp_company_fallback))) if (resolvedTitle and resolvedTitle != site.company_name) else (site.t.whatsapp_generic | replace("{company}", (site.company_name or site.t.whatsapp_company_fallback))) -%}
+    <a href="https://wa.me/{{ site.whatsapp_number }}?text={{ whatsappMsg | urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="{{ site.t.whatsapp_label }}" class="whatsapp-float"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>WhatsApp</a>
     {%- endif %}
   </div>
   <script src="/site.js"></script>
@@ -174,7 +200,7 @@
       header (src/csp.js) and the widget is disclosed on /cookies,
       /privacidad and /uso-de-ia. #}
   <script>
-    window.chatwootSettings = { position: "left", type: "standard", locale: "es", darkMode: "auto", launcherTitle: "Chat" };
+    window.chatwootSettings = { position: "left", type: "standard", locale: {{ site.lang | dump | safe }}, darkMode: "auto", launcherTitle: "Chat" };
     (function (d, t) {
       var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
       g.src = {{ site.chat_widget_url | dump | safe }} + "/packs/js/sdk.js";

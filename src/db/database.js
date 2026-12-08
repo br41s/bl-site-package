@@ -96,6 +96,11 @@ export const PUBLIC_CONFIG_KEYS = [
   // deploy keeps the empty value, and with it its look, until the admin
   // switches in the panel.
   "site_style",
+  // site_languages = comma-separated language codes in display order, e.g.
+  // "de,es,en", empty = one language; default_language = code of the
+  // language served without prefix, empty = "es".
+  "site_languages",
+  "default_language",
   // Cloudflare Turnstile site key — public by design, it's meant to be
   // embedded in the page. The paired secret key (turnstile_secret_key) is
   // deliberately NOT in this list; see src/turnstile.js.
@@ -205,6 +210,14 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL,
     updated_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS config_i18n (
+    key TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    value TEXT NOT NULL,
+    updated_at TEXT DEFAULT (datetime('now')),
+    PRIMARY KEY (key, lang)
   );
 
   CREATE TABLE IF NOT EXISTS chat_history (
@@ -486,6 +499,8 @@ ensureColumn("articles", "image_alt", "TEXT");
 // authored by the content agent per post. No fixed taxonomy — clients span
 // too many sectors for one vocabulary to fit.
 ensureColumn("articles", "badges", "TEXT");
+ensureColumn("articles", "lang", "TEXT");            // NULL or '' = the default language
+ensureColumn("articles", "translation_of", "INTEGER"); // id of the post this one translates; NULL = original
 // Fingerprint of the article's own body, recomputed server-side on every
 // write and never accepted from a caller — the same split as
 // product_content's identifiers: the site owns the fact, the agent only
@@ -703,6 +718,46 @@ export function setConfig(key, value) {
   db.prepare(
     "INSERT OR REPLACE INTO config (key, value, updated_at) VALUES (?, ?, datetime('now'))",
   ).run(key, value);
+  scheduleRebuild();
+}
+
+export const TRANSLATABLE_CONFIG_KEYS = [
+  "sector",
+  "biz_hours",
+  "servicios_blocks",
+  "page_index_title",
+  "page_index_subtitle",
+  "page_index_desc",
+  "page_index_body",
+  "page_index_highlights",
+  "page_index_image_alt",
+  "page_quienes_title",
+  "page_quienes_subtitle",
+  "page_quienes_desc",
+  "page_quienes_image_alt",
+  "page_servicios_title",
+  "page_servicios_subtitle",
+  "page_servicios_desc",
+  "page_servicios_image_alt",
+  "page_contacto_title",
+  "page_contacto_subtitle",
+  "page_contacto_desc",
+  "page_contacto_image_alt",
+  "page_blog_title",
+  "page_blog_subtitle",
+];
+
+export function getConfigI18n(key, lang) {
+  const row = db
+    .prepare("SELECT value FROM config_i18n WHERE key = ? AND lang = ?")
+    .get(key, lang);
+  return row ? row.value : null;
+}
+
+export function setConfigI18n(key, lang, value) {
+  db.prepare(
+    "INSERT OR REPLACE INTO config_i18n (key, lang, value, updated_at) VALUES (?, ?, ?, datetime('now'))",
+  ).run(key, lang, value);
   scheduleRebuild();
 }
 
