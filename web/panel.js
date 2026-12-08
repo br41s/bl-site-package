@@ -1399,6 +1399,12 @@ document.addEventListener("DOMContentLoaded", function () {
           });
         var editingLang = isEditingNonDefaultLang() ? activeContentLang : "";
         if (editingLang) {
+          // The form also holds fields that are not per-language (the shop
+          // blocks); a translation sends only what the API says it accepts.
+          var translatable = (langConfigCache[editingLang] || {}).translatable_keys || [];
+          Object.keys(payload).forEach(function (key) {
+            if (translatable.indexOf(key) === -1) delete payload[key];
+          });
           payload.lang = editingLang;
         }
         try {

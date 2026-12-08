@@ -85,6 +85,9 @@ describe("GET /api/site/config lang", () => {
     // Non-translatable public key stays as the base config value.
     assert.equal(body.site_languages, "es,de");
     assert.equal(body.lang, "de");
+    // The panel filters a translation's payload with this list.
+    assert.ok(body.translatable_keys.includes("page_index_title"));
+    assert.ok(!body.translatable_keys.includes("shop_vendidos_title"));
   });
 
   test("config?lang=fr returns 400 when fr is not enabled", async () => {

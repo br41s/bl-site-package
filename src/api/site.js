@@ -129,6 +129,8 @@ router.get("/config", (req, res) => {
       config[k] = getConfigI18n(k, lang) ?? "";
     }
     config.lang = lang;
+    // What a translation may carry: the panel sends only these with `lang`.
+    config.translatable_keys = TRANSLATABLE_CONFIG_KEYS;
   }
   res.json(config);
 });
