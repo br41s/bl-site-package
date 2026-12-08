@@ -120,14 +120,14 @@
 {%- endif %}
 
 {%- if site.page_quienes_title %}
-<section class="site-page s-band s-band-a"><div class="site-page-inner s-about">
+<section class="site-page s-band s-band-a"><div class="site-page-inner s-about{% if not site.page_quienes_image %} s-about-solo{% endif %}">
+  {%- if site.page_quienes_image %}
   <div class="s-about-visual reveal">
-    {%- if site.page_quienes_image %}
     <div class="s-sticker-card s-sticker-card-alt">
       <img src="{{ site.page_quienes_image }}" alt="{{ site.page_quienes_image_alt or (site.page_quienes_title | plainTitle) }}" class="s-sticker-img" loading="lazy" decoding="async">
     </div>
-    {%- endif %}
   </div>
+  {%- endif %}
   <div class="s-about-copy reveal">
     <div class="s-section-head s-section-head-compact">
       <span class="s-num" aria-hidden="true">03</span>

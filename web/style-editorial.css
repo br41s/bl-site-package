@@ -79,7 +79,9 @@
   padding: 0;
 }
 [data-style="editorial"] .e-masthead .site-nav-inner {
-  max-width: var(--max-w);
+  /* The padding sits outside the content width, as in the sections below,
+     so the masthead rules line up with the hero and section edges. */
+  max-width: calc(var(--max-w) + 3rem);
   height: auto;
   padding: 0 1.5rem;
   display: block;

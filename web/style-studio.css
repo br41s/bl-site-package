@@ -286,6 +286,8 @@
 [data-style="studio"] .s-about {
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem; align-items: start;
 }
+[data-style="studio"] .s-about-solo { grid-template-columns: minmax(0, 1fr); }
+[data-style="studio"] .s-about-solo .s-about-copy { max-width: 46rem; }
 [data-style="studio"] .s-sticker-card-alt { transform: rotate(-2deg); }
 [data-style="studio"] .s-lead { font-size: 1.1rem; color: var(--text-secondary); margin: 0 0 1rem; }
 [data-style="studio"] .s-about-copy p { color: var(--text-secondary); }
