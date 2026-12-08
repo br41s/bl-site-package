@@ -128,7 +128,7 @@ on links: `guide-buy`):
 
 ## Site styles (`site_style`)
 
-Two looks, one content model. `DESIGN.md` is the spec and the reference.
+Five layouts, one content model. `DESIGN.md` is the spec and the reference (§2, §11).
 
 `.reveal` never hides anything inside `<main>`: a CSS guard in `web/style.css` keeps it
 visible. `<main>` is the hero or the whole page, so it holds the LCP element. Only the home
@@ -136,22 +136,30 @@ sections after the hero animate (biglobster.top, 2026-11-17: hidden heroes meant
 LCP).
 
 - `calida` — the designed look: Fraunces + Nunito, cream ground, surfaces tinted with
-  the accent, 24 px radii, blob hero. The setup wizard writes it on every new install.
+  the accent, 24 px radii, blob hero. The setup wizard's default on a new install.
+- `editorial`, `studio`, `despacho` — chosen in the wizard or the panel; each has its own
+  nav, footer and home partials and sheet (DESIGN.md §11).
 - `""` / `clasico` — the original look. Existing deploys have no value stored and keep
   it until the admin switches in panel → Mi sitio → Apariencia → Estilo, so a release
   never changes a live site's look.
 
 How it is wired, and what must stay true:
 
-- `base.njk` sets `data-style` on `<html>` and links `fonts-calida.css` and
-  `style-calida.css` **only** in Cálida. Every Cálida rule is scoped to
-  `[data-style="calida"]`; dark tokens need the double attribute
-  `[data-style="calida"][data-theme="dark"]`, or style.css's own dark block (same
-  specificity, earlier) loses to the light tokens. The accent and radius a client picked
-  still win: base.njk writes them inline after both sheets.
-- Cálida has its own nav, footer and home partials (`nav-calida.njk`,
-  `footer-calida.njk`, `home-calida.njk`); the Clásico markup in `base.njk` and
-  `index.njk` is untouched. Two mirrors to keep: the hero game block in
+- **One registry:** `LAYOUTS` in `src/content/layouts.js` (label, default accent, the two
+  radii `radius_style` maps to, the sheets to link). The `site_style` validator, the
+  wizard and the panel read it; an unknown value renders Clásico. `site.layout`,
+  `site.layoutInfo`, `site.shaped` (every layout but Clásico: gates the §5.8 transforms
+  below) and `site.calida` come from `src/i18n/build-site.js`.
+- `base.njk` sets `data-style` on `<html>`, links the layout's sheets and includes
+  `nav-<layout>.njk` / `footer-<layout>.njk`; `index.njk` includes `home-<layout>.njk`.
+  Every rule of a layout is scoped to `[data-style="<layout>"]`; dark tokens need the
+  double attribute `[data-style="<layout>"][data-theme="dark"]`, or style.css's own dark
+  block (same specificity, earlier) loses to the light tokens. The accent and radius a
+  client picked still win: base.njk writes them inline after the sheets.
+- Each layout has its own nav, footer and home partials; the Clásico markup in
+  `base.njk` and `index.njk` is untouched. Each has a build test
+  (`src/build/layout-<id>.test.js`; Cálida's is `calida-sections.test.js`), which is what
+  covers the four a single canary instance cannot run at once (RELEASE.md). Two mirrors to keep: the hero game block in
   `home-calida.njk` mirrors `index.njk`'s (hero-game.js finds it by class), and the post
   cards mirror `blog.njk`'s. The nav partial keeps the original ids and classes
   (`#theme-toggle`, `#cart-count-badge`, `.cart-icon-link`, `.site-nav-links`) because
@@ -188,6 +196,46 @@ How it is wired, and what must stay true:
   would otherwise answer with a 200. `web/404.html` is the fallback until a first
   build exists; `web/404.css` is the page's own sheet, linked through `base.njk`'s
   `pageStylesheet` front-matter key, so `style.css` did not change.
+
+## Languages (`site_languages`, `default_language`)
+
+Opt-in: es, de, en. **A deploy with neither key set is the single-language Spanish site
+of before, byte for byte** — `src/build/single-language-snapshot.test.js` builds a
+Shoroban-shaped fixture (`src/build/fixtures/shoroban-like.js`, invented data) and
+compares every page with a snapshot taken on main. A change that moves one of those
+pages fails `npm test`; regenerate with `UPDATE_SNAPSHOT=1` only when the change is
+meant to, and say so in the PR. Only the footer year and the sitemap's line order are
+normalised (Eleventy orders `collections.all` by each source file's creation time, which
+differs between checkouts of the same commit).
+
+- **URLs.** The default language lives at the root with today's slugs; the others under
+  `/<code>/` with translated slugs (`PAGE_SLUGS` in `src/i18n/languages.js`: `/de/ueber-uns`,
+  `/en/about-us`…). Only `/setup` writes `default_language`; changing it later would move
+  every URL, so the panel cannot.
+- **Storage.** The plain config keys are the default language. Translations live in
+  `config_i18n (key, lang, value)`, only for `TRANSLATABLE_CONFIG_KEYS`
+  (`src/db/database.js`); `POST /api/site/texts` with `lang` writes there and refuses any
+  other key. Posts carry `articles.lang` (NULL = default) and `translation_of` (the
+  original's id; one post per language per group, 409 otherwise).
+- **Nothing untranslated gets a URL.** A non-default language is built only once its
+  home title is translated; Quiénes somos / Servicios / Contacto only once their own
+  title is; a post only in its own language. No fallback to the default text, so a page
+  never mixes languages and hreflang never points at a page that does not exist.
+- **Per-page `site`.** Localized templates paginate over `i18n.pages.<key>` (with
+  `addAllPagesToCollections: true`, or their other languages drop out of the sitemap)
+  and an `eleventyComputed` `site` in their `.11tydata.js` swaps in
+  `sites[<lang>]` (`site/_data/sites.js`). The global `site` stays the default language,
+  which is what catalogue, cart and B2B pages read.
+- **Head and sitemap.** `<html lang>`, a canonical per language, reciprocal `hreflang`
+  plus `x-default` (the default language), and a `<url>` per language with its
+  alternates; all of it only when more than one language is live.
+- **UI strings** come from `src/i18n/strings/{es,de,en}.js` (`site.t.*`); the browser's
+  few strings from `SITE_I18N` in `web/site.js`, keyed by `<html lang>`.
+- **Spanish only, on purpose:** the catalogue, cart, B2B area, `/condiciones`, the hero
+  game and the panel. A translated page links the catalogue only when the site has one.
+- **Legal pages** are translated per language (`site/_includes/legal/<page>.<lang>.njk`,
+  same logic in every language); the German and English ones say the Spanish version
+  prevails when Spanish is live.
 
 ## Homepage game (`hero_game`)
 
@@ -478,6 +526,11 @@ under Spanish law; the company that builds and hosts the site is named nowhere
 on them (only as "proveedor de alojamiento y mantenimiento técnico"). Every fact
 comes from config (`legal_*`, `biz_phone`, `bank_iban`, `sales_shipping_text`,
 `legal_adr`), and each section renders only when its feature is on.
+
+Each page's body lives in `site/_includes/legal/<page>.{es,de,en}.njk`, with the same
+`{% if %}` / `{% for %}` logic in every language (`src/build/i18n-legal.test.js` counts
+them). **A fact changed in one changes in all three**; the Spanish text is the binding
+one. `/condiciones` stays Spanish only.
 
 The pages state what the code does, so a code change can make them false:
 

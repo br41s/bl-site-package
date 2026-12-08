@@ -1,7 +1,7 @@
 # DESIGN.md — the look of the base site
 
 Status: **slices 1 and 2 implemented** (slice 1 on branch `feat/estilo-calida`, slice 2
-stacked on it, both 2026-10-17); slice 3 of §9 is pending. Brais chose direction C, «Cálida», from the look-and-feel
+stacked on it, both 2026-10-17); slice 3 of §9, three more layouts, landed 2026-12-09 (§11). Brais chose direction C, «Cálida», from the look-and-feel
 board (https://claude.ai/artifact/MzSrwrJqE9FcPta3gnE77d, artboard "C · Cálida"). This
 file is what the implementation is checked against; where the code settled on
 something other than the first draft, the text below says so. Read it before touching
@@ -14,9 +14,12 @@ something other than the first draft, the text below says so. Read it before tou
 - **Every visual derives from data the package already has.** Company name, sector,
   city, phone, hours, logo, page texts and images, posts, social links. A section or
   ornament with no data behind it does not render. No lorem, no invented figures.
-- **One component set, styles are token bundles.** The same nav, hero, cards, chips,
-  bands and footer serve every style. `site_style` only swaps fonts, colours, radii and
-  shadows. That is what keeps A and B (editorial, studio) cheap later.
+- **One content model, one data path; each layout owns its structure.** Every layout
+  renders the same fields through the same `site` data, chips, cards and transforms
+  (§5.5, §5.8). What a layout may change is the structure around them: its own nav,
+  footer and home partials, and its own sheet. Until 2026-12-09 this line said styles
+  were only token bundles; three layouts that all looked like Cálida in other colours
+  would not have been a choice (§11).
 - **The content model does not change.** The one-shot creation stays one-shot: the
   wizard, the questionnaire and the agent fill the same fields as today. The only new
   field is optional (`page_index_highlights`, §5.2) and the page is complete without it.
@@ -28,12 +31,24 @@ something other than the first draft, the text below says so. Read it before tou
 
 | Value | Meaning |
 | --- | --- |
-| `calida` | This spec. Written by the setup wizard on every **new** install. |
+| `calida` | This spec. Written by the setup wizard on every **new** install unless another layout is chosen there. |
 | `clasico` or empty | Today's look: Inter + DM Serif Display, white ground, 8 px radius. Existing deploys keep it until the admin switches. |
+| `editorial` | Magazine look: masthead, typographic hero, numbered ruled sections (§11.1). |
+| `studio` | Bold graphic look: colour-block hero, marquee band, hard-shadow cards (§11.2). |
+| `despacho` | Sober professional look: utility bar, split hero with contact card, trust strip (§11.3). |
 
-- `<html data-style="calida">` is set by `base.njk`; every Cálida rule in `style.css`
-  hangs off `[data-style="calida"]`, so Clásico CSS is untouched by this work.
-- Panel → Mi sitio → Apariencia gets a first control **Estilo** (Cálida / Clásico). The
+- The five live in one registry, `LAYOUTS` in `src/content/layouts.js`: label, default
+  accent, the two radii `radius_style` maps to, and the sheets `base.njk` links. An
+  unknown or empty value is Clásico (`normalizeLayout`). Adding a layout is one entry
+  there plus `nav-<id>.njk`, `footer-<id>.njk`, `home-<id>.njk`, `web/style-<id>.css`
+  and a build test; the wizard and the panel read their options from the same list.
+
+- `<html data-style="<layout>">` is set by `base.njk`; every rule of a layout hangs off
+  `[data-style="<layout>"]`, so Clásico CSS is untouched by this work. Templates read
+  `site.layout` and `site.shaped` (true for every layout but Clásico, which gates the
+  §5.8 transforms); `site.calida` is kept for the Cálida-only branches.
+- Panel → Mi sitio → Apariencia gets a first control **Estilo** (the five layouts; the
+  setup wizard offers the same five). The
   existing controls keep working: `accent_color` is the client's brand colour in both
   styles; `radius_style` maps in Cálida to the card radius (`sharp` 12 px, default
   24 px, `rounded` 32 px); `theme_default`, `hero_density` and `hero_game` behave as
@@ -248,8 +263,10 @@ targets ≥ 44 px; decorative SVG `aria-hidden`; hero floating cards are real li
    transforms that turn the `###` blocks of Servicios and Quiénes somos into cards
    (services teaser on home, team cards) and the FAQ block of any page body into
    accordions with FAQPage data; the 404 page built in the site's style (§5.8).
-3. **More styles:** A «Editorial» and B «Studio» as token bundles plus the few
-   style-specific rules each needs (hairlines and numbering; marquee and stickers).
+3. **More layouts** (done 2026-12-09, with multi-language): «Editorial», «Studio» and
+   «Despacho», each with its own nav, footer and home partials and sheet (§11), not
+   token bundles: the first draft of this slice was, and would have looked like Cálida
+   recoloured.
 
 ## 10. Decisions taken in this spec (veto here, not in code review)
 
@@ -263,3 +280,64 @@ targets ≥ 44 px; decorative SVG `aria-hidden`; hero floating cards are real li
 - Slice 2 is Cálida-only, the page-level FAQPage data included, so a Clásico build
   stays byte-identical to the one before it. Emitting the data in both styles is a
   one-line change in `site/_data/site.js` (`page_faq_ld`), should it ever be wanted.
+- The layouts after Cálida change structure, not only tokens (§1). Interior and catalogue
+  pages stay one template and are restyled by each layout's sheet alone, so a fix to a
+  page body is made once.
+- Layouts share the §5.8 transforms (`site.shaped`), so a FAQ is an accordion and `###`
+  blocks are cards in every layout but Clásico.
+- One layout per site, so the canary instance cannot run all five at once
+  (`RELEASE.md`, «Funciones nuevas»): the per-layout build tests cover the other four.
+
+## 11. The layouts after Cálida
+
+All three keep every rule of §1 to §8 that is not about the look: nothing renders without
+its data, ids and classes that `site.js` and `cart.js` own stay, `.reveal` never hides the
+hero, motion stops under `prefers-reduced-motion`, fonts are the self-hosted ones already
+in `web/fonts/` (no new file, no new request). Each has dark tokens under
+`[data-style="<id>"][data-theme="dark"]`, and a build test, `src/build/layout-<id>.test.js`.
+
+### 11.1 Editorial (`editorial`)
+
+For consultancies, law firms, authors, cultural businesses. Paper ground, ink text, rust
+accent (`#9a3412`), radius 0 / 8 px. DM Serif Display for headings and numbers, Inter for
+body, small-caps labels.
+
+- **Nav:** a masthead, not sticky: a thin row with the sector · city eyebrow and the
+  actions, the wordmark centred, the links centred between a strong rule and a hairline.
+- **Hero:** no box and no shape: a very large serif headline, the subtitle as an italic
+  lede beside a "colophon" of text links.
+- **Sections:** numbered (01, 02…) and ruled; services as ruled rows, not boxes; posts as
+  a list led by the newest; the CTA as a pull quote.
+- **Footer:** the wordmark again over ruled columns.
+
+### 11.2 Studio (`studio`)
+
+For agencies, gyms, studios, shops, young brands. White ground, ink borders, vermilion
+accent (`#e4572e`) and a sticker yellow, radius 0 / 20 px. Inter in heavy uppercase for
+headings, with the accent word in italic Fraunces.
+
+- **Nav:** a sticky bar with an ink bottom border.
+- **Hero:** a full-bleed block in the accent colour, with the hero image as a tilted
+  sticker; without an image, a yellow disc with the company's initial.
+- **Marquee:** the highlights (`page_index_highlights`) run in an ink strip under the
+  hero; no highlights, no strip. It only scrolls under
+  `prefers-reduced-motion: no-preference`.
+- **Sections:** full-bleed bands that alternate ground; cards with a 2 px ink border and
+  a hard offset shadow; the CTA as a giant uppercase line on ink.
+- **Footer:** ink, with the company name set very large.
+
+### 11.3 Despacho (`despacho`)
+
+For asesorías, gestorías, finance and real-estate services, law firms, clinics. White and
+cool-grey grounds, navy accent (`#1e3a5f`), gold only for rules and the active underline,
+radius 4 / 14 px. DM Serif Display and Inter.
+
+- **Nav:** two bars: a navy utility bar (phone, hours, city, then the language switcher,
+  cart and theme) over the main bar.
+- **Hero:** split, text left and a contact card right (phone and hours, each only with its
+  data, then the contact button and WhatsApp when it is set).
+- **Trust strip:** a bordered row of the facts the site has (where, hours, phone), under
+  the hero.
+- **Sections:** services as a two-column list of "practice area" rows; posts as cards
+  with an accent top border; the CTA as a navy band.
+- **Footer:** dark navy, in columns.
