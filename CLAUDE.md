@@ -596,10 +596,34 @@ Customer-facing content and docs are in **Spanish**. Match the surrounding langu
 - On anything touching the catalogue, `scripts/smoke-test.sh <url>` — it now fails if the
   product count collapsed, which is the one failure every other check answers 200 through
 
-**The shared staging instance is unconfigured** — no panel password, no catalogue, no
-posts. A green smoke test there proves a deploy boots and serves its setup wizard; it
-proves nothing about authenticated routes or the catalogue. Verify catalogue work against
-a local instance seeded from a real feed.
+**The shared test instance (`cliente.biglobster.top`, the canary) has no catalogue.** It
+auto-deploys `main`, runs with `STAGING=true` and the access gate below, and its content is
+a fictitious business written by `scripts/seed-demo.mjs` (pages, posts, FAQ, images; dry
+run unless `--write`, idempotent, backup first). A green smoke test there proves nothing
+about the catalogue: no API creates products. Verify catalogue work against a local
+instance seeded from a real feed.
+
+## Access gate (`SITE_ACCESS_USER` / `SITE_ACCESS_PASSWORD`)
+
+Opt-in HTTP Basic Auth for the whole public site (`src/middleware/site-access.js`, mounted
+in `server.js` right after the security headers, so a 401 carries them and `X-Robots-Tag`).
+For the test instance and for showing a client's site before its DNS moves.
+
+- **Unset = nothing mounted.** `mountSiteAccess` mounts no middleware, and
+  `src/middleware/site-access.test.js` checks that the status, body and headers match an
+  app without it. Only one of the two set throws at boot, on purpose.
+- **`/api/*` and the panel stay outside** (`/panel`, `/panel.js`, `/style-panel.css`,
+  `/fonts/`): agents, `fleet-check.mjs`, the site's own fetches and the MONEI callback
+  use them. The one exception is `POST /api/setup/complete`, the unauthenticated first-run
+  takeover. The exemption is decided on the decoded, normalised path: `express.static`
+  resolves `..`, so `/api/../index.html` must be gated.
+- Constant-time compare on SHA-256 digests; only wrong credentials count, 10 per 15 min per
+  `clientIp(req)`, then 429 for every request from that key. Gated responses are
+  `Cache-Control: private, no-store`, so Cloudflare never serves one to a visitor without
+  the password.
+- `scripts/smoke-test.sh` and hermes' `bl_site_health` read the credentials from the
+  environment (hermes: `BL_SITE_ACCESS_USER` / `BL_SITE_ACCESS_PASSWORD` in the profile)
+  and send them to the site's own host only.
 
 ## Daily maintenance test mode
 

@@ -21,6 +21,56 @@ No es necesario cambiar ninguna variable de entorno para el dominio. El servidor
 
 ---
 
+# Sitio privado: usuario y contraseña (`SITE_ACCESS_USER` / `SITE_ACCESS_PASSWORD`)
+
+Para enseñar una web antes de cambiar el DNS, o para una instancia de pruebas que no
+debe ver nadie de fuera. **Apagado por defecto:** sin las dos variables, el sitio se
+sirve exactamente igual que antes (mismo HTML, mismas cabeceras).
+
+Con las dos puestas, el navegador pide usuario y contraseña (HTTP Basic Auth) para todo
+el sitio público: páginas, imágenes subidas, CSS, el wizard `/setup`.
+
+Quedan fuera, porque ya tienen su propio acceso:
+- `/api/*`: los agentes, `scripts/fleet-check.mjs`, los formularios y el carrito de la
+  propia web, y el aviso de pago de MONEI. **Excepción:** `POST /api/setup/complete` sí
+  pide la contraseña, porque mientras el sitio no está configurado quien lo llame primero
+  fija la contraseña del panel.
+- `/panel` y sus ficheros (`/panel.js`, `/style-panel.css`, `/fonts/`), que tienen su login.
+  Las imágenes subidas que enseña el panel sí están protegidas, así que el navegador
+  pedirá la contraseña una vez.
+
+Detalles:
+- Hacen falta las **dos** variables. Con solo una, la app no arranca (error en el log),
+  para que un despliegue a medias no quede abierto sin que nadie se entere.
+- Tras 10 intentos fallidos en 15 minutos desde una misma IP, esa IP recibe 429 durante el
+  resto de la ventana, también con la contraseña buena.
+- Las páginas protegidas salen con `Cache-Control: private, no-store`, para que
+  Cloudflare u otra caché compartida no las sirva a quien no tiene la contraseña.
+- **Esconde la web, no la convierte en secreta.** Lo que la propia web lee por la API
+  pública (textos de las páginas en `/api/site/config`, artículos publicados en
+  `/api/blog/posts`, productos) sigue respondiendo sin contraseña en JSON, para quien
+  conozca esas rutas. No lo enlaza nada y no se indexa, pero no pongas detrás de esta
+  protección nada que no pueda acabar publicado.
+- **No sustituye a `STAGING=true`**, que es la que pone `noindex` y cierra `robots.txt` y
+  el sitemap. En una instancia de pruebas van las dos.
+
+## Pasos
+
+1. En las variables de entorno de la app: `SITE_ACCESS_USER` y `SITE_ACCESS_PASSWORD`
+   (una contraseña larga y aleatoria, p. ej. `openssl rand -base64 24`). Si además es una
+   instancia de pruebas, `STAGING=true`.
+2. Reinicia o redespliega la app.
+3. Comprueba desde fuera:
+   - `https://<dominio>/` sin credenciales → pide usuario y contraseña (401).
+   - `https://<dominio>/robots.txt` con credenciales → `Disallow: /` si hay `STAGING=true`.
+   - `SITE_ACCESS_USER=... SITE_ACCESS_PASSWORD=... scripts/smoke-test.sh https://<dominio>` → verde.
+4. Pasa las credenciales a quien gestione Hermes (`BL_SITE_ACCESS_USER` /
+   `BL_SITE_ACCESS_PASSWORD` en el perfil del cliente), o la comprobación diaria del
+   sitio público del agente de mantenimiento verá 401 en todas las páginas.
+5. **En el go-live**, quita las dos variables (y `STAGING`) y reinicia.
+
+---
+
 # Protección anti-spam del panel y el contacto (Cloudflare Turnstile)
 
 **Obligatorio en toda alta nueva.** Hasta ahora Turnstile se activaba caso por caso, cuando

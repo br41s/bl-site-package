@@ -9,8 +9,16 @@ instancia de pruebas en Coolify **y** en el entorno de cada cliente. Por eso
 todo cambio pasa primero por pruebas antes de tocar a ningún cliente.
 
 **Nuestro entorno de pruebas** es la app `bl-site-package` de Coolify (proyecto
-`biglobster`), servida en `https://cliente.biglobster.top`. No auto-despliega: se
-redespliega a mano desde `main` (paso 5).
+`biglobster`), servida en `https://cliente.biglobster.top`. **Auto-despliega `main`**
+en cada push desde el 2026-12-04, cuando la app pasó a la fuente GitHub App
+`br41s-coolify` (antes, como «Public GitHub», no recibía webhooks y solo se
+desplegaba a mano). Es el canario: cada cambio llega ahí antes que a ningún cliente.
+
+**Está oculta y no se indexa.** Corre con `STAGING=true` (cabecera `noindex` y
+`robots.txt`/sitemap cerrados) y con la protección de acceso
+(`SITE_ACCESS_USER` / `SITE_ACCESS_PASSWORD`, ver `DEPLOY.md`). Su contenido es un
+negocio ficticio que escribe `scripts/seed-demo.mjs` (sección «Contenido de la
+instancia de pruebas», abajo).
 
 **Los entornos de cliente son distintos entre sí.** El primer cliente,
 Shoroban, corre sobre **Plesk/Passenger (Debian)** en `shoroban.com`
@@ -60,21 +68,29 @@ asumas que "cliente" == "Plesk": cada uno se verifica por separado.
 3. **Revisión** → corre `/review` sobre la rama (los cambios de nivel sistema
    son *advisory*: los revisa una persona antes de mergear).
 4. **Merge a `main`.**
-5. **Redespliega a mano** la app `bl-site-package` en Coolify, en nuestra instancia
-   de pruebas (`https://cliente.biglobster.top`). Un merge a `main` no la despliega
-   por sí solo: sin este paso, el smoke test comprobaría la versión anterior.
-6. **Smoke test** contra pruebas:
+5. **Espera al despliegue automático** de la app `bl-site-package` en Coolify
+   (instancia de pruebas, `https://cliente.biglobster.top`): el merge a `main` lo
+   lanza solo. Antes del smoke test, confirma que ya corre la versión nueva:
    ```bash
-   scripts/smoke-test.sh https://cliente.biglobster.top
+   FLEET_PASSWORD_BLCLIENTE=... node scripts/fleet-check.mjs
+   ```
+   Si sigue `DESACTUALIZADA` pasados unos minutos, el webhook no llegó:
+   redespliega a mano desde Coolify. Sin esta comprobación, el smoke test podría
+   estar mirando la versión anterior.
+6. **Smoke test** contra pruebas, con las credenciales de la protección de
+   acceso en el entorno (nunca como argumento):
+   ```bash
+   SITE_ACCESS_USER=... SITE_ACCESS_PASSWORD=... scripts/smoke-test.sh https://cliente.biglobster.top
    ```
    Debe salir en verde (exit 0). Si falla, **para**: no se toca a ningún
-   cliente hasta arreglarlo.
+   cliente hasta arreglarlo. Con las dos variables puestas, el script comprueba
+   además que `/` responde 401 sin credenciales: si sale 200, la protección
+   está apagada.
 
-   Ojo con lo que este paso comprueba de verdad: la instancia de pruebas está
-   **sin configurar** (sin contraseña de panel, sin catálogo, sin posts), así
-   que los checks demuestran que un despliegue arranca y sirve, no que las
-   rutas autenticadas ni el catálogo funcionen. Un fallo que solo aparezca con
-   datos reales pasa este paso sin despeinarse.
+   Ojo con lo que este paso comprueba de verdad: la instancia de pruebas tiene
+   páginas, blog e imágenes ficticias, pero **no tiene catálogo** (los productos
+   solo llegan por el feed de un distribuidor). Un fallo que solo aparezca con
+   el catálogo pasa este paso sin despeinarse.
 
    Contra el entorno de un cliente conviene fijar un suelo absoluto, porque el
    fichero de baseline es local a la máquina desde la que lo lances:
@@ -88,9 +104,8 @@ asumas que "cliente" == "Plesk": cada uno se verifica por separado.
    ```
    Shoroban no tiene staging propio: se retiró `prueba.shoroban.com` y la
    validación previa es el paso 6 contra la instancia de pruebas compartida.
-   Ojo con lo que eso deja fuera — pruebas está sin configurar y sin catálogo,
-   así que un fallo que solo aparezca con 14.000 productos o con el panel
-   autenticado llega directo a producción del cliente. Mira el diff con ojo
+   Ojo con lo que eso deja fuera — pruebas no tiene catálogo, así que un fallo
+   que solo aparezca con 14.000 productos llega directo a producción del cliente. Mira el diff con ojo
    crítico antes del paso 7.
 
 Regla de oro: **nunca** se despliega directamente a un cliente sin que el
@@ -182,6 +197,45 @@ roto (p. ej. el crash de ABI de `better-sqlite3`, que devuelve 500 en todo el
 sitio) también los hace fallar: el smoke test bloquea tanto una fuga de datos
 como un arranque caído.
 
+**Contra un sitio con protección de acceso** (`SITE_ACCESS_USER` /
+`SITE_ACCESS_PASSWORD` en el servidor, ver `DEPLOY.md`), pon las mismas dos
+variables en tu entorno antes de lanzarlo. El script las manda en una cabecera
+`Authorization` leída de un fichero temporal `0600`, nunca en la línea de comandos
+ni en la salida, y añade un check: `GET /` sin credenciales → **401**. Con solo una
+de las dos puestas, sale con código 2 sin hacer ninguna petición.
+
+---
+
+## Contenido de la instancia de pruebas (`scripts/seed-demo.mjs`)
+
+La instancia de pruebas muestra un negocio **ficticio** («Bicicletas Ondina (demo)»,
+en un pueblo inventado), para que cada superficie que la plataforma sabe pintar
+tenga algo que enseñar: páginas, tarjetas y FAQ de Cálida, bloques de Servicios,
+blog con portadas, juego de portada y legales. No usa marcas, personas, teléfonos
+ni correos reales: el teléfono es del rango que Ofcom reserva para ficción y el
+correo es de `example.com`. Las imágenes se dibujan en código (formas, sin caras).
+
+```bash
+FLEET_PASSWORD_BLCLIENTE=... SITE_ACCESS_USER=... SITE_ACCESS_PASSWORD=... \
+  node scripts/seed-demo.mjs https://cliente.biglobster.top            # solo enseña el plan
+FLEET_PASSWORD_BLCLIENTE=... SITE_ACCESS_USER=... SITE_ACCESS_PASSWORD=... \
+  node scripts/seed-demo.mjs https://cliente.biglobster.top --write    # escribe
+```
+
+- **Sin `--write` no escribe nada.** Con `--write`, primero guarda una copia de la
+  configuración pública y de los artículos en `.seed-backups/` (fuera de git).
+- **Es idempotente:** la segunda pasada no crea ni cambia nada. Los artículos se
+  identifican por título y solo se reescriben si cambian. Los que no son del
+  contenido demo se dejan como están.
+- En una instancia **sin configurar** completa el setup con la contraseña de
+  `FLEET_PASSWORD_BLCLIENTE` (la del manifest). Si ya está configurada con otro
+  nombre, avisa y no lo cambia: el nombre y el sector solo se cambian con el reset
+  del panel, que borra la configuración y los artículos.
+- **No hay catálogo ni B2B:** ninguna ruta de la API crea productos (solo llegan
+  por el feed del distribuidor) y una cuenta B2B manda un email al crearse.
+- El contenido vive en `scripts/seed-demo-content.mjs`, por idioma (`--lang`). Hoy
+  solo hay `es`; DE y EN se añaden con la misma forma cuando entre el multiidioma.
+
 ---
 
 ## Cuándo hace falta rebuild/restart (plantillas y código vs. contenido)
@@ -196,8 +250,8 @@ rebuild en caliente (`scheduleRebuild`). Consecuencia práctica al desplegar:
   Markdown de las páginas o un campo de config nuevo como `page_index_body`):
   **necesitan reiniciar la app.** El reinicio (a) carga el código nuevo y (b) regenera
   `_site/` con las plantillas nuevas. No hace falta un `npm run build` aparte.
-  - En **Coolify** el redespliegue a mano del paso 5 reconstruye la imagen y reinicia
-    el contenedor.
+  - En **Coolify** el despliegue del paso 5 (automático, o a mano si el webhook no
+    llega) reconstruye la imagen y reinicia el contenedor.
   - En **Plesk** es el `touch tmp/restart.txt` (o *Restart App*) del runbook de abajo,
     tras el `git pull`. Solo hace falta `npm ci` si cambiaron dependencias.
 
@@ -329,6 +383,8 @@ staging-first arriba. Pasos, en orden:
      no opcional.
    - `STAGING=true` en el subdominio de staging (`prueba.<dominio>`); en go-live,
      **quitarla** y poner `SITE_URL=https://<dominio>`.
+   - Para enseñar la web antes de cambiar el DNS, `SITE_ACCESS_USER` y
+     `SITE_ACCESS_PASSWORD` (ver `DEPLOY.md`); en go-live, **quitarlas**.
    - **NO** definir `OPENROUTER_API_KEY`: el código la prioriza sobre la key BYOK
      que el cliente introduce en `/setup`, así que definirla aquí ignora en
      silencio la del cliente.
