@@ -556,6 +556,18 @@
                       required
                     />
                   </div>
+                  <div id="article-lang-fields" hidden>
+                    <div class="form-group" style="margin-top: 1rem">
+                      <label for="article-lang-select">Idioma</label>
+                      <select id="article-lang-select" style="width: auto; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-base); color: var(--text-primary); cursor: pointer;"></select>
+                    </div>
+                    <div class="form-group" style="margin-top: 1rem">
+                      <label for="article-translation-of-select">Traducción de</label>
+                      <select id="article-translation-of-select" style="width: 100%; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-base); color: var(--text-primary); cursor: pointer;">
+                        <option value="">— Ninguno (original) —</option>
+                      </select>
+                    </div>
+                  </div>
                   <div class="form-group" style="margin-top: 1rem">
                     <label for="article-content-input">Contenido</label>
                     <textarea
@@ -779,6 +791,8 @@
 
             <!-- TAB: PÁGINAS -->
             <div class="misite-panel" id="misite-paginas" style="display: none">
+              <div id="page-lang-selector" class="page-lang-selector" hidden></div>
+              <div id="page-lang-notice" class="page-lang-notice" hidden></div>
               <div class="misite-pages-tabs">
                 <button class="misite-page-tab active" data-page="index">
                   Inicio
@@ -959,8 +973,11 @@
                   <div>
                     <label for="site-style-input">Estilo</label>
                     <select id="site-style-input">
-                      <option value="">Clásico</option>
                       <option value="calida">Cálida</option>
+                      <option value="">Clásico</option>
+                      <option value="editorial">Editorial</option>
+                      <option value="studio">Studio</option>
+                      <option value="despacho">Despacho</option>
                     </select>
                   </div>
                   <div>
@@ -1018,6 +1035,23 @@
                     id="save-appearance-msg"
                     style="font-size: 0.8125rem; display: none"
                   ></span>
+                </div>
+              </div>
+
+              <div class="misite-block" id="site-languages-block">
+                <h3>Idiomas</h3>
+                <p class="misite-hint">
+                  Elige en qué idiomas estará disponible la web. El idioma principal se marca abajo.
+                </p>
+                <div class="lang-config-list" id="site-languages-list">
+                  <label class="lang-config-option"><input type="checkbox" name="site-lang-config" value="es"> Español</label>
+                  <label class="lang-config-option"><input type="checkbox" name="site-lang-config" value="de"> Deutsch</label>
+                  <label class="lang-config-option"><input type="checkbox" name="site-lang-config" value="en"> English</label>
+                </div>
+                <p class="lang-config-note">El idioma principal se elige al instalar y no se puede cambiar aquí.</p>
+                <div style="margin-top: 1rem; display: flex; gap: 1rem; align-items: center;">
+                  <button class="btn-primary-sm" id="save-languages-btn">Guardar idiomas</button>
+                  <span id="save-languages-msg" style="font-size: 0.8125rem; display: none"></span>
                 </div>
               </div>
             </div>
