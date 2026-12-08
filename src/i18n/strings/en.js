@@ -21,6 +21,7 @@ export default {
   legal_privacy: "Privacy",
   legal_cookies: "Cookies",
   legal_ai: "AI use",
+  legal_translation_note: '<p class="legal-translation-note">This translation is provided for information. The <a href="{href}">Spanish version</a> is the legally binding one.</p>',
   footer_ai_notice: "Some of the content on this site is created with the assistance of artificial intelligence.",
   footer_ai_more: "Learn more",
   footer_credit: "Created by",

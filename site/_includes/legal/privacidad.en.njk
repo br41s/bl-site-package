@@ -1,0 +1,136 @@
+{#- Art. 13 RGPD. Each section renders only when the feature it describes is
+    on, and states what the code does: the retention periods are the ones
+    src/privacy/retention.js enforces (site.retention), the data lists match
+    the tables in src/db/database.js. Change the code, change this page. -#}
+{%- set titular = site.legal_name or site.company_name or "The owner of this website" %}
+{%- set contacto %}{% if site.legal_email %}<a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %}the <a href="{{ site.paths.contacto }}">contact form</a>{% endif %}{% endset %}
+{%- set whatsapp = site.whatsapp_bot_enabled == "1" %}
+{%- set chat = site.chat_widget_url and site.chat_widget_token %}
+{%- set turnstile = site.turnstile_site_key %}
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Privacy policy</h1>
+{{ i18n.pages.legal | legalNotice("en", "privacidad", i18n.default) | safe }}
+
+  <div class="site-page-desc legal-doc reveal">
+
+    <h2>1. Data controller</h2>
+    <p>{{ titular }}{% if site.legal_id %}, tax ID (NIF) {{ site.legal_id }}{% endif %}{% if site.legal_address %}, with address at {{ site.legal_address }}{% endif %}. For any question about your data, write to us at {{ contacto | safe }}.</p>
+
+    <h2>2. What data we process, for what purpose and for how long</h2>
+
+    <h3>Contact form</h3>
+    <ul>
+      <li><strong>Data:</strong> name, email address and the message you write to us.</li>
+      <li><strong>Purpose:</strong> to respond to your enquiry{% if site.mail_configured %} and to send you a copy of your message by email{% endif %}.</li>
+      <li><strong>Legal basis:</strong> your own request. If you ask about a product or an order, the application of pre-contractual measures (Art. 6(1)(b) GDPR/RGPD); otherwise, our legitimate interest in responding to you (Art. 6(1)(f) GDPR/RGPD).</li>
+      <li><strong>Retention period:</strong> {{ site.retention.contactMonths }} months from the time you write to us; after that the message is automatically deleted. Earlier, if you ask us to.</li>
+    </ul>
+
+    {%- if products.length %}
+    <h3>Orders</h3>
+    <ul>
+      <li><strong>Data:</strong> name, email address, phone number (optional), any notes you add, the products, quantities and amounts{% if site.b2b_enabled == "1" %} and, for business orders, the company name{% endif %}. If you request home delivery, also the address you give us for delivery.{% if site.card_payments %} If you pay by card, also the transaction number and the payment result; we do not receive card details.{% endif %}</li>
+      <li><strong>Purpose:</strong> to manage your order, payment, delivery, returns and warranty, and to comply with our accounting and tax obligations.</li>
+      <li><strong>Legal basis:</strong> performance of the purchase contract (Art. 6(1)(b) GDPR/RGPD) and compliance with legal obligations (Art. 6(1)(c) GDPR/RGPD).</li>
+      <li><strong>Retention period:</strong> {{ site.retention.orderYears }} years from the order, the retention period for commercial records (Art. 30 of the Código de Comercio); after that it is automatically deleted.</li>
+    </ul>
+    {%- endif %}
+
+    {%- if site.b2b_enabled == "1" %}
+    <h3>Trade account area</h3>
+    <ul>
+      <li><strong>Data:</strong> company name, tax ID (NIF), contact person, email address, phone number, the date of your last access and your password, which we store only in an irreversibly encrypted form (no one, not even us, can read it).</li>
+      <li><strong>Purpose:</strong> to give you access to your trade prices and to manage your orders.</li>
+      <li><strong>Legal basis:</strong> the commercial relationship with your company (Art. 6(1)(b) GDPR/RGPD).</li>
+      <li><strong>Retention period:</strong> while the account is active. When it is closed it is deleted; orders you placed are kept as described in the previous section.</li>
+    </ul>
+    {%- endif %}
+
+    {%- if whatsapp %}
+    <h3>WhatsApp conversations</h3>
+    <ul>
+      <li><strong>Data:</strong> your phone number, your WhatsApp profile name, the content of the conversation and any details you give us in it (for example, your name or what you need).</li>
+      <li><strong>Purpose:</strong> to respond to your enquiry. The first replies are generated an artificial intelligence assistant, which introduces itself as such and hands the conversation to a person when needed (see <a href="{{ site.paths.uso_ia }}">Use of AI</a>).</li>
+      <li><strong>Legal basis:</strong> your own request when you write to us (Art. 6(1)(b) or, if it does not relate to a purchase, 6(1)(f) GDPR/RGPD).</li>
+      <li><strong>Retention period:</strong> as long as necessary to handle your enquiry. You can ask us to delete the conversation at any time.</li>
+    </ul>
+    {%- endif %}
+
+    {%- if chat %}
+    <h3>Web chat</h3>
+    <ul>
+      <li><strong>Data:</strong> the content of the conversation, any details you give us in it (for example, your name, your email address or what you need), a conversation identifier stored in your browser, and technical data about your connection (IP address, browser, language, the page you write from).</li>
+      <li><strong>Purpose:</strong> to respond to your enquiry.{% if whatsapp %} The first replies are generated an artificial intelligence assistant, which introduces itself as such and hands the conversation to a person when needed (see <a href="{{ site.paths.uso_ia }}">Use of AI</a>).{% endif %}</li>
+      <li><strong>Legal basis:</strong> your own request when you write to us (Art. 6(1)(b) or, if it does not relate to a purchase, 6(1)(f) GDPR/RGPD).</li>
+      <li><strong>Retention period:</strong> as long as necessary to handle your enquiry, and at most 24 months. You can ask us to delete the conversation at any time.</li>
+    </ul>
+    {%- endif %}
+
+    <h3>Site security</h3>
+    <ul>
+      <li>To slow down mass form submissions, the server remembers your IP address only in memory and for a few minutes; it does not store it.</li>
+      <li>If the anti-spam filter discards a contact-form message, that message is not stored, but the email address it contained is recorded in the server's technical log, so that a legitimate message discarded by mistake can be located.</li>
+      {%- if turnstile %}
+      <li>The contact form uses Cloudflare Turnstile to check that it is submitted by a person (see section 4).</li>
+      {%- endif %}
+      <li>Like any web server, ours may log technical data for each visit (IP address, date and requested page) for a limited time, for its security and operation.</li>
+      <li><strong>Legal basis:</strong> our legitimate interest in protecting the site and its users (Art. 6(1)(f) GDPR/RGPD).</li>
+    </ul>
+
+    <h2>3. Required data</h2>
+    <p>The fields marked as required in each form are necessary to handle what you ask of us. Without them we will not be able to reply to you{% if products.length %} or manage your order{% endif %}.</p>
+
+    <h2>4. Who we share your data with</h2>
+    <p>We do not sell your data or use it for advertising. It is only accessed, to the extent necessary, by:</p>
+    <ul>
+      <li><strong>Our website hosting and technical maintenance provider</strong>, as a processor.</li>
+      <li><strong>Our email provider</strong>, which sends and receives emails, as a processor.</li>
+      {%- if products.length %}
+      <li><strong>Transport companies</strong>, if your order is shipped: only the delivery name, address and phone number.</li>
+      <li><strong>The public address service CartoCiudad (Instituto Geográfico Nacional de España)</strong>, when placing an order: when you type your address in the order, the text you enter is looked up in its suggestion service through our server, to offer you addresses to choose from. It does not receive your IP address, your name or your order details.</li>
+      <li><strong>Banks</strong>, in the handling of payments and refunds.</li>
+      {%- if site.card_payments %}
+      <li><strong>MONEI</strong>, our payment service provider, if you pay by card: we send the amount, the order number, your name and your email address, and you enter the card details directly on its payment page. MONEI processes payment data in accordance with its own privacy policy.</li>
+      {%- endif %}
+      {%- endif %}
+      <li><strong>Public authorities</strong> (for example, the Spanish Tax Agency), when the law requires it.</li>
+      {%- if turnstile %}
+      <li><strong>Cloudflare, Inc.</strong> (United States), which provides the Turnstile service on the contact form and receives technical data from your browser and your connection.</li>
+      {%- endif %}
+      {%- if whatsapp %}
+      <li><strong>Meta Platforms</strong> (WhatsApp Business), through which messages are sent and received; a conversation management platform; and <strong>OpenRouter, Inc.</strong> (United States), which provides access to the artificial intelligence model that generates automatic replies. They act as processors.</li>
+      {%- endif %}
+      {%- if chat %}
+      <li><strong>Our hosting and technical maintenance provider</strong>, which operates the web chat conversation platform on servers in the European Union{% if not whatsapp %}; and, if the conversation is handled by an artificial intelligence assistant, <strong>OpenRouter, Inc.</strong> (United States), which provides access to the model that generates automatic replies{% endif %}. They act as processors.</li>
+      {%- endif %}
+    </ul>
+    {%- if products.length %}
+    <p>Some product images are loaded from our catalogue provider's servers; when you view them, your browser connects to that server, which receives your IP address. We do not pass on any other data to it.</p>
+    {%- endif %}
+
+    <h2>5. International transfers</h2>
+    {%- if turnstile or whatsapp or chat %}
+    <p>The providers based in the United States listed in the previous section may process data outside the European Economic Area. They do so with the safeguards provided for in the GDPR: the EU-U.S. Data Privacy Framework when the company has adhered to it or, otherwise, the European Commission's standard contractual clauses.</p>
+    {%- else %}
+    <p>We do not make international transfers of your data. If any of our providers needed to process it outside the European Economic Area, it would do so with the safeguards provided for in the GDPR.</p>
+    {%- endif %}
+
+    <h2>6. Automated decisions</h2>
+    <p>We do not take decisions based solely on automated processing that produce legal effects concerning you or similarly significantly affect you, nor do we carry out profiling.</p>
+
+    <h2>7. Your rights</h2>
+    <p>You can ask us at any time to <strong>access</strong> your data, <strong>rectify</strong> it, <strong>erase</strong> it, <strong>object</strong> to its processing, <strong>restrict</strong> it or receive it in a format you can take to another controller (<strong>portability</strong>). Write to us at {{ contacto | safe }} stating which right you wish to exercise; we will only ask you to prove your identity if we have reasonable doubts about it. We will reply within one month.</p>
+    <p>If you believe we have not handled your request properly, you can lodge a complaint with the <strong>Spanish Data Protection Agency (Agencia Española de Protección de Datos, AEPD)</strong> (<a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer">www.aepd.es</a>).</p>
+
+    <h2>8. Minors</h2>
+    <p>This site is not aimed at children under 14 and we do not knowingly collect their data.</p>
+
+    <h2>9. Cookies</h2>
+    <p>What this site stores in your browser is explained in the <a href="{{ site.paths.cookies }}">Cookie policy</a>.</p>
+
+    <h2>10. Changes to this policy</h2>
+    <p>If we change the way we process your data, we will update this page and the date below.</p>
+
+    <p class="legal-updated">Last updated: {% if products.length %}16 November 2026{% elif site.card_payments %}12 November 2026{% else %}2 October 2026{% endif %}.</p>
+  </div>
+</div></main>

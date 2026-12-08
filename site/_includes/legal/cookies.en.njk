@@ -1,0 +1,61 @@
+{#- Lists every cookie and browser-storage key the public site writes. If code
+    adds one (web/site.js, web/cart.js, web/game/, src/api/b2b.js), it goes
+    here too — this page is the reason the site needs no consent banner. -#}
+{%- set titular = site.legal_name or site.company_name or "The owner of this website" %}
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Cookie policy</h1>
+{{ i18n.pages.legal | legalNotice("en", "cookies", i18n.default) | safe }}
+
+  <div class="site-page-desc legal-doc reveal">
+
+    <p><strong>In short:</strong> this site does not use analytics, advertising or third-party cookies. It only stores in your browser what is strictly necessary for the features you use yourself, such as the basket{% if site.b2b_enabled == "1" %} or the trade account area{% endif %}. That is why we do not ask you to accept cookies.</p>
+
+    <h2>1. What are they?</h2>
+    <p>Cookies are small files that a website stores in your browser. <em>Local storage</em> (<em>localStorage</em>) is a similar technique: data that the browser keeps on your device and that is not sent to any server on its own. The law treats both the same (Article 22.2 of the LSSI-CE).</p>
+
+    <h2>2. What we store</h2>
+    <ul>
+      {%- if site.b2b_enabled == "1" %}
+      <li><strong><code>bl_b2b</code></strong> — first-party, strictly necessary cookie. Keeps your session open in the trade account area. It lasts 30 days or until you sign out. It is only created if you sign in with a business account.</li>
+      <li><strong><code>bl_b2b_v1</code></strong> — local storage. Remembers that you have a trade session open, so we can show you your prices. It is deleted when you sign out.</li>
+      {%- endif %}
+      {%- if products.length %}
+      <li><strong><code>bl_cart_v1</code></strong> — local storage. Stores the products in your basket while you browse. It is deleted when you complete the order.</li>
+      {%- endif %}
+      <li><strong><code>bl-theme</code></strong> — local storage. Remembers whether you chose light or dark mode. It is only saved if you press the mode switch button.</li>
+      {%- if site.hero_game == "1" %}
+      <li><strong><code>bl-game-best</code></strong> — local storage. Saves your best score in the homepage mini-game. It is only saved if you play.</li>
+      {%- endif %}
+      {%- if site.chat_widget_url and site.chat_widget_token %}
+      <li><strong><code>cw_conversation</code></strong> — local storage, used by the web chat. Stores an identifier for your conversation so you can resume it if you return. It is only created if you open the chat and write.</li>
+      {%- endif %}
+    </ul>
+    <p>All of these are necessary to provide a service you request (the basket, your session, your mode preference), so the law does not require us to ask for your consent. None of them is used to track you across other sites or to build profiles.</p>
+
+    <h2>3. Content from other servers</h2>
+    <ul>
+      {%- if products.length %}
+      <li><strong>Product images.</strong> Some product photographs are loaded directly from our catalogue provider's servers. As with any image on the internet, your browser connects to that server, which receives your IP address and technical browser data, and is governed by its own policy. We do not pass on any other data to it.</li>
+      {%- endif %}
+      {%- if site.chat_widget_url and site.chat_widget_token %}
+      <li><strong>Web chat.</strong> The chat button and the conversation window are loaded from our hosting and technical maintenance provider's conversation platform, on servers in the European Union. When you open the chat, your browser connects to that server, which receives your IP address and technical browser data. No trackers or advertising are loaded.</li>
+      {%- endif %}
+      {%- if site.card_payments %}
+      <li><strong>Card payment.</strong> If you choose to pay by card, when you click "Buy now" you leave this website and go to our provider MONEI's payment page. That page belongs to MONEI and is governed by its own cookie and privacy policy; this website does not load anything from MONEI in your browser while you browse.</li>
+      {%- endif %}
+      {%- if site.turnstile_site_key %}
+      <li><strong>Contact form anti-spam check.</strong> The contact page loads Cloudflare Turnstile (Cloudflare, Inc.), which checks that the form is submitted by a person. To do this it analyses technical data from your browser and your connection. See the <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">Turnstile privacy policy</a>.</li>
+      {%- endif %}
+      <li>The typefaces and the rest of the site's resources are served from this same server.</li>
+    </ul>
+
+    <h2>4. How to delete them</h2>
+    <p>You can delete cookies and local storage at any time from your browser settings (usually under "Privacy" or "Site data"). If you do, your basket will be emptied and you will need to sign in again.</p>
+
+    <h2>5. Changes</h2>
+    <p>If in the future we use cookies that require your consent, we will ask for it before setting them and will update this page.</p>
+
+    <p><strong>Controller:</strong> {{ titular }}<br>More information in the <a href="{{ site.paths.privacidad }}">Privacy policy</a>.</p>
+    <p class="legal-updated">Last updated: {% if site.card_payments %}12 November 2026{% else %}2 October 2026{% endif %}.</p>
+  </div>
+</div></main>

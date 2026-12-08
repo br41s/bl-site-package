@@ -21,6 +21,8 @@ export default {
   legal_privacy: "Privacidad",
   legal_cookies: "Cookies",
   legal_ai: "Uso de IA",
+  // Never shown: the Spanish legal text is the original (see legalNotice).
+  legal_translation_note: '<p class="legal-translation-note">Esta es la versión original, jurídicamente vinculante.</p>',
   footer_ai_notice: "Parte de los contenidos de este sitio se generan con asistencia de inteligencia artificial.",
   footer_ai_more: "Más información",
   footer_credit: "Creado por",

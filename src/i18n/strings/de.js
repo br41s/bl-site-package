@@ -21,6 +21,7 @@ export default {
   legal_privacy: "Datenschutz",
   legal_cookies: "Cookies",
   legal_ai: "KI-Nutzung",
+  legal_translation_note: '<p class="legal-translation-note">Diese Übersetzung dient der Information. Rechtlich maßgeblich ist die <a href="{href}">spanische Fassung</a>.</p>',
   footer_ai_notice: "Teile der Inhalte dieser Website werden mit Unterstützung von künstlicher Intelligenz erstellt.",
   footer_ai_more: "Mehr erfahren",
   footer_credit: "Erstellt von",

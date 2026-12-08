@@ -8,6 +8,8 @@
 
 import tableScroll from "./lib/table-scroll.mjs";
 import { renderAccentWord, stripAccentWord } from "./src/content/accent-word.js";
+import { pagePath } from "./src/i18n/languages.js";
+import { stringsFor } from "./src/i18n/strings/index.js";
 
 export default function (eleventyConfig) {
   // Envuelve cada <table> en un contenedor con scroll propio. Una tabla no
@@ -82,6 +84,21 @@ export default function (eleventyConfig) {
     if (!Array.isArray(alternates)) return "";
     const hit = alternates.find((a) => a && a.code === code);
     return hit ? hit.url : "";
+  });
+
+  // Localized URL of a named page for a given language (used by legal-page
+  // translation notices to link to the Spanish canonical version).
+  eleventyConfig.addFilter("pageUrl", (key, code, defaultCode) =>
+    pagePath(key, code, defaultCode),
+  );
+
+  // Translation notice for the de/en legal pages: the Spanish text is the
+  // binding one, so it is pointed to whenever Spanish is live. The wording is
+  // in src/i18n/strings ({href} = the Spanish page); "" in Spanish itself.
+  eleventyConfig.addFilter("legalNotice", (pages, lang, key, defaultCode) => {
+    if (lang === "es" || !Array.isArray(pages) || !pages.some((l) => l && l.code === "es")) return "";
+    const text = stringsFor(lang).legal_translation_note || "";
+    return text.replace("{href}", pagePath(key, "es", defaultCode));
   });
 
   // No dir.output on purpose. A value here overrides the output directory a

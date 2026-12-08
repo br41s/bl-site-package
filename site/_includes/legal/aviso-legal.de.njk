@@ -1,0 +1,61 @@
+{#- Identity per art. 10 LSSI-CE. Every fact comes from the business's own
+    config (panel → Mi sitio → Notificaciones → Datos legales); nothing here
+    names the company that builds or hosts the site. -#}
+{%- set titular = site.legal_name or site.company_name or "Der Inhaber dieser Website" %}
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Impressum</h1>
+{{ i18n.pages.legal | legalNotice("de", "aviso_legal", i18n.default) | safe }}
+
+  <div class="site-page-desc legal-doc reveal">
+
+    <h2>1. Angaben zur Identität</h2>
+    <p>In Erfüllung von Artikel 10 des Gesetzes 34/2002 über Dienste der Informationsgesellschaft und den elektronischen Geschäftsverkehr (LSSI-CE) informieren wir Sie darüber, dass diese Website gehört:</p>
+    <ul>
+      <li><strong>Inhaber:</strong> {{ titular }}</li>
+      {%- if site.legal_id %}
+      <li><strong>NIF/Steuer-ID:</strong> {{ site.legal_id }}</li>
+      {%- endif %}
+      {%- if site.legal_address %}
+      <li><strong>Anschrift:</strong> {{ site.legal_address }}</li>
+      {%- endif %}
+      {%- if site.legal_email %}
+      <li><strong>E-Mail:</strong> <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a></li>
+      {%- endif %}
+      {%- if site.biz_phone %}
+      <li><strong>Telefon:</strong> {{ site.biz_phone }}</li>
+      {%- endif %}
+      {%- if site.legal_registry %}
+      <li><strong>Registerangaben:</strong> {{ site.legal_registry }}</li>
+      {%- endif %}
+    </ul>
+    {%- if not site.legal_email %}
+    <p>Sie können uns über das <a href="{{ site.paths.contacto }}">Kontaktformular</a> schreiben.</p>
+    {%- endif %}
+
+    <h2>2. Zweck und Zustimmung</h2>
+    <p>Diese Website stellt die Tätigkeit von {{ titular }} vor{% if products.length %}, seinen Produktkatalog und die Möglichkeit, Bestellungen aufzugeben{% endif %}. Die Nutzung der Website ist frei und kostenlos und setzt die Annahme dieses Impressums voraus. {% if products.length %}Für Käufe gelten außerdem die <a href="/condiciones">Verkaufsbedingungen</a>.{% endif %}</p>
+
+    <h2>3. Nutzung der Website</h2>
+    <p>Sie verpflichten sich, die Website rechtmäßig zu nutzen und keine Handlungen vorzunehmen, die sie beschädigen, überlasten oder anderen Personen die Nutzung erschweren könnten, wie etwa das Einschleusen von schädlichem Code oder das massenhafte, automatisierte Auslesen ihrer Inhalte.</p>
+
+    <h2>4. Geistiges und gewerbliches Eigentum</h2>
+    <p>Die eigenen Texte, Gestaltungen, Logos und sonstigen Inhalte der Website gehören {{ titular }} oder denjenigen, die deren Nutzung gestattet haben. Ihre Vervielfältigung, Verbreitung oder Bearbeitung ist ohne Genehmigung nicht erlaubt, außer zur persönlichen und privaten Nutzung.</p>
+    {%- if products.length %}
+    <p>Namen, Marken, Fotografien und Beschreibungen der Produkte gehören ihren Herstellern oder Vertriebspartnern und werden ausschließlich zur Identifizierung der von uns angebotenen Produkte angezeigt.</p>
+    {%- endif %}
+
+    <h2>5. Haftung</h2>
+    <p>Wir bemühen uns, dass die Informationen auf der Website richtig und aktuell sind, sie können jedoch Fehler oder Auslassungen enthalten. {% if products.length %}Enthält ein Preis einen offensichtlichen Fehler, informieren wir Sie, bevor wir mit Ihrer Bestellung fortfahren, wie in den <a href="/condiciones">Verkaufsbedingungen</a> erläutert. {% endif %}Wir haften nicht für Unterbrechungen des Dienstes aufgrund technischer Ursachen, Wartungsarbeiten oder Umstände außerhalb unserer Kontrolle.</p>
+
+    <h2>6. Links zu anderen Websites</h2>
+    <p>Links zu Websites Dritter werden nur als Hinweis bereitgestellt. Wir kontrollieren deren Inhalte nicht und übernehmen keine Verantwortung dafür; wenn wir Kenntnis davon erlangen, dass ein Link zu rechtswidrigen Inhalten führt, werden wir ihn entfernen.</p>
+
+    <h2>7. Personenbezogene Daten und Cookies</h2>
+    <p>Die Verarbeitung Ihrer personenbezogenen Daten wird in der <a href="{{ site.paths.privacidad }}">Datenschutzerklärung</a> erläutert, und was diese Website in Ihrem Browser speichert, in der <a href="{{ site.paths.cookies }}">Cookie-Richtlinie</a>.</p>
+
+    <h2>8. Anwendbares Recht und Gerichtsstand</h2>
+    <p>Dieses Impressum unterliegt dem spanischen Recht. Wenn Sie Verbraucher sind, können Sie die Gerichte an Ihrem Wohnsitz anrufen. In allen anderen Fällen unterwerfen sich die Parteien den Gerichten am Wohnsitz des Inhabers.</p>
+
+    <p class="legal-updated">Letzte Aktualisierung: 2. Oktober 2026.</p>
+  </div>
+</div></main>
