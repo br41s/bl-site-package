@@ -4,48 +4,46 @@ navActive: blog
 pagination:
   data: blogPages
   size: 1
-  alias: pagePosts
+  alias: chunk
   addAllPagesToCollections: true
-permalink: "{% if pagination.pageNumber == 0 %}/blog/index.html{% else %}/blog/{{ pagination.pageNumber + 1 }}/index.html{% endif %}"
-eleventyComputed:
-  title: "{% if pagination.pageNumber > 0 %}{{ site.page_blog_title or 'Blog' }} (página {{ pagination.pageNumber + 1 }}){% else %}{{ site.page_blog_title or 'Blog' }}{% endif %}"
+permalink: "{{ chunk.permalink }}"
 ---
 <main class="site-page"><div class="site-page-inner">
   {%- if site.calida %}
   <span class="c-chip reveal">Blog</span>
   {%- endif %}
-  <h1 class="reveal">{{ (site.page_blog_title or "Blog") | accentWord | safe }}</h1>
+  <h1 class="reveal">{{ (site.page_blog_title or site.t.blog_title) | accentWord | safe }}</h1>
   {%- if site.page_blog_subtitle %}
   <p class="site-page-subtitle reveal">{{ site.page_blog_subtitle | safe }}</p>
   {%- endif %}
   <div id="blog-posts-list">
-    {%- if not articles.length %}
-    <p class="site-empty">Aún no hay artículos publicados.</p>
+    {%- if not chunk.posts.length %}
+    <p class="site-empty">{{ site.t.blog_empty }}</p>
     {%- else %}
-    {%- for post in pagePosts %}
+    {%- for post in chunk.posts %}
     <article class="site-post-card">
       {%- if post.image_url %}
-      <a href="/blog/{{ post.slug }}" class="site-post-card-media"><img src="{{ post.image_url }}" alt="{{ post.image_alt or post.title }}" loading="lazy" decoding="async"></a>
+      <a href="{{ post.url }}" class="site-post-card-media"><img src="{{ post.image_url }}" alt="{{ post.image_alt or post.title }}" loading="lazy" decoding="async"></a>
       {%- endif %}
       {%- if site.calida and post.badgesList.length %}
       <span class="c-chip c-chip-sm">{{ post.badgesList[0] }}</span>
       {%- endif %}
-      <h2><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h2>
+      <h2><a href="{{ post.url }}">{{ post.title }}</a></h2>
       {%- if post.excerpt %}
       <p>{{ post.excerpt }}</p>
       {%- endif %}
-      <span class="site-post-date">{{ post.dateEs }}</span>
+      <span class="site-post-date">{{ post.dateLocal }}</span>
     </article>
     {%- endfor %}
 
-    {%- if pagination.pages.length > 1 %}
-    <nav class="pager" aria-label="Paginación del blog">
-      {%- if pagination.href.previous %}
-      <a href="{{ pagination.href.previous }}" class="pager-link">← Anterior</a>
+    {%- if chunk.pageCount > 1 %}
+    <nav class="pager" aria-label="{{ site.t.blog_pager_label }}">
+      {%- if chunk.hrefPrevious %}
+      <a href="{{ chunk.hrefPrevious }}" class="pager-link">{{ site.t.blog_prev }}</a>
       {%- endif %}
-      <span class="pager-status">Página {{ pagination.pageNumber + 1 }} de {{ pagination.pages.length }}</span>
-      {%- if pagination.href.next %}
-      <a href="{{ pagination.href.next }}" class="pager-link">Siguiente →</a>
+      <span class="pager-status">{{ site.t.blog_page_of | replace("{n}", chunk.pageNumber + 1) | replace("{total}", chunk.pageCount) }}</span>
+      {%- if chunk.hrefNext %}
+      <a href="{{ chunk.hrefNext }}" class="pager-link">{{ site.t.blog_next }}</a>
       {%- endif %}
     </nav>
     {%- endif %}
