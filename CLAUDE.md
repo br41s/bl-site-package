@@ -229,6 +229,27 @@ differs between checkouts of the same commit).
 - **Head and sitemap.** `<html lang>`, a canonical per language, reciprocal `hreflang`
   plus `x-default` (the default language), and a `<url>` per language with its
   alternates; all of it only when more than one language is live.
+- **The agents write every language; the site translates.** `translateArticleGroup`
+  (`src/api/blog.js`, `POST /api/blog/posts/:id/translate`, `refresh: true` rewrites the
+  existing translations with a revision each) and `translateConfigTexts` (`src/api/site.js`,
+  `POST /api/site/texts/translate`, prose keys only: `TRANSLATABLE_TEXT_KEYS`) make one
+  OpenRouter call per extra language, **in parallel**, through `translateFields`
+  (`src/content/translate.js`), on the agent's key and model (`src/ai/agent-config.js`).
+  A translation copies the original's status, CTA URL, image and badges and is linked with
+  `translation_of`; a language that fails writes nothing and comes back in `failed`, so the
+  caller can say which one is missing. The re-check and the INSERT run with no await between
+  them, which is what keeps two concurrent calls to one row per language. The panel agent
+  (`src/api/chat.js`) calls both after its own write and names failed languages in its reply;
+  Hermes' `bl_site_publish` calls the endpoints after `create_blog_post` / `update_page_text`,
+  and after `update_blog_post` only for the content-updater (link fixes and infographic SVGs
+  stay on the original). A single-language site makes no extra call. `/uso-de-ia` (all three
+  languages) says pages and posts are machine-translated, only when 2+ languages are live. Internal links in a
+  translated body are not rewritten to the language's URLs, and product links still go to the
+  Spanish catalogue.
+- **The FAQ heading is per language.** `FAQ_HEADING_TEXT` (`src/content/structured-data.js`)
+  matches «Preguntas frecuentes», «Häufig gestellte Fragen» and «Frequently asked questions»
+  (and «FAQ»); the translation prompt maps one to the other (`FAQ_HEADINGS`), so a translated
+  guide keeps its FAQPage JSON-LD and the Cálida accordion.
 - **UI strings** come from `src/i18n/strings/{es,de,en}.js` (`site.t.*`); the browser's
   few strings from `SITE_I18N` in `web/site.js`, keyed by `<html lang>`.
 - **Spanish only, on purpose:** the catalogue, cart, B2B area, `/condiciones`, the hero
@@ -567,7 +588,7 @@ Per-customer setup runs through `/setup` and the panel, not through code. Compan
 sector, OpenRouter key and panel password are wizard inputs.
 
 The agent defaults to `openai/gpt-oss-120b` on OpenRouter (`DEFAULT_AGENT_MODEL` in
-`src/api/chat.js`; the panel's featured option posts the same id). It is paid: a few cents per
+`src/ai/agent-config.js`, shared by the chat and the translations; the panel's featured option posts the same id). It is paid: a few cents per
 article, billed to the customer's own OpenRouter key. Brais decided this on 2026-10-09 so the
 default works under OpenRouter's `data_collection: deny` policy (free models train on prompts
 and `deny` excludes every one of them) and answers better than the 20B. The free models in

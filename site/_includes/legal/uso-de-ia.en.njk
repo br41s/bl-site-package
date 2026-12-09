@@ -16,6 +16,9 @@
     <h2>2. Where AI is used on this site</h2>
     <ul>
       <li><strong>Page and blog article text.</strong> It is drafted with the assistance of a language model{% if site.ai_model %} ({{ site.ai_model }}){% endif %} based on the instructions and data provided by the company.</li>
+      {%- if i18n.languages.length > 1 %}
+      <li><strong>Translations.</strong> The versions of the pages and blog articles in other languages may be translated automatically by a language model from the company's original text.</li>
+      {%- endif %}
       {%- if products.length %}
       <li><strong>Product sheets.</strong> Some product titles and descriptions are written by an AI assistant based on the manufacturer's or distributor's technical data. That data, the price and availability are not produced by the AI.</li>
       {%- endif %}

@@ -71,6 +71,10 @@ describe("single language (no i18n config)", () => {
       assert.ok(!html.includes("legal-translation-note"), `${file} should not have translation notice`);
     }
   });
+
+  test("uso-de-ia names no machine translation on a single-language site", () => {
+    assert.ok(!b.read("uso-de-ia.html").includes("Traducciones."));
+  });
 });
 
 describe("multi language (default de, site_languages de,es,en)", () => {
@@ -109,6 +113,12 @@ describe("multi language (default de, site_languages de,es,en)", () => {
     assert.ok(b.read("ki-nutzung.html").includes('<html lang="de"'));
     assert.ok(b.read("es/uso-de-ia.html").includes('<html lang="es"'));
     assert.ok(b.read("en/ai-use.html").includes('<html lang="en"'));
+  });
+
+  test("uso-de-ia names machine translation in every language", () => {
+    assert.ok(b.read("ki-nutzung.html").includes("<strong>Übersetzungen.</strong>"));
+    assert.ok(b.read("es/uso-de-ia.html").includes("<strong>Traducciones.</strong>"));
+    assert.ok(b.read("en/ai-use.html").includes("<strong>Translations.</strong>"));
   });
 
   test("datenschutz.html has hreflang de, es, en and x-default", () => {

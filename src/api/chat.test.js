@@ -8,6 +8,9 @@ import { join } from "node:path";
 // before anything that imports it is loaded.
 process.env.DB_PATH = join(mkdtempSync(join(tmpdir(), "bl-site-chat-")), "app.db");
 process.env.JWT_SECRET = "test-secret-for-chat";
+// The new tests publish and save texts, which would otherwise schedule a real
+// Eleventy build 400ms later.
+process.env.BL_SITE_DISABLE_REBUILD = "1";
 
 const express = (await import("express")).default;
 const jwt = (await import("jsonwebtoken")).default;
@@ -192,5 +195,157 @@ describe("POST /api/chat/send — which model is asked first", () => {
     assert.equal(stub.calls.length, 1);
 
     stub.restore();
+  });
+});
+
+// The translation helpers identify their own calls by the system prompt
+// ("Translate from … to …"); the chat call is the one that isn't one.
+function isTranslationCall(opts) {
+  const body = JSON.parse(opts.body);
+  const system = body.messages.find((m) => m.role === "system");
+  return Boolean(system && system.content.includes("Translate from"));
+}
+
+function translationAnswer(opts) {
+  const body = JSON.parse(opts.body);
+  const user = body.messages.find((m) => m.role === "user").content;
+  const keys = [...user.matchAll(/<<<([A-Za-z0-9_]+)>>>/g)]
+    .map((match) => match[1])
+    .filter((key) => key !== "END");
+  const content =
+    keys.map((key) => `<<<${key}>>>\n${key} traducido`).join("\n") +
+    "\n<<<END>>>";
+  return completion(content);
+}
+
+const CREATE_ARTICLE_ACTION =
+  '<ACTION>{"type":"create_article","data":{"title":"Guía de compras","content":"Contenido del artículo.","excerpt":"Resumen del artículo.","status":"draft"}}</ACTION>';
+
+describe("POST /api/chat/send — the agent writes every language", () => {
+  beforeEach(() => {
+    db.prepare("DELETE FROM articles").run();
+    db.prepare("DELETE FROM config_i18n").run();
+  });
+
+  test("a single-language site makes no extra call and reports no translations", async () => {
+    const stub = stubOpenRouter(() =>
+      completion("He creado el artículo.\n\n" + CREATE_ARTICLE_ACTION),
+    );
+    try {
+      const res = await send();
+      const body = await res.json();
+
+      assert.equal(res.status, 200);
+      assert.equal(stub.calls.length, 1);
+      assert.ok(!body.reply.includes("🌐"));
+      assert.ok(!body.reply.includes("⚠️"));
+      assert.equal(body.action.type, "article_created");
+      assert.equal(typeof body.action.id, "number");
+      assert.ok(!("translations" in body.action));
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM articles").get().n, 1);
+    } finally {
+      stub.restore();
+    }
+  });
+
+  test("a three-language site creates the article in every language", async () => {
+    setRawConfig("site_languages", "es,de,en");
+    setRawConfig("default_language", "es");
+    const stub = stubOpenRouter((call, opts) => {
+      if (!isTranslationCall(opts)) {
+        return completion("He creado el artículo.\n\n" + CREATE_ARTICLE_ACTION);
+      }
+      return translationAnswer(opts);
+    });
+    try {
+      const res = await send();
+      const body = await res.json();
+
+      assert.equal(res.status, 200);
+      assert.equal(stub.calls.length, 3);
+      assert.ok(body.reply.endsWith("🌐 También en: Deutsch, English."));
+      assert.deepEqual(body.action.translations.done, ["de", "en"]);
+      assert.deepEqual(body.action.translations.failed, []);
+
+      const rows = db.prepare("SELECT * FROM articles ORDER BY id").all();
+      assert.equal(rows.length, 3);
+      assert.equal(rows[0].id, body.action.id);
+      const translated = rows.filter((row) => row.translation_of === body.action.id);
+      assert.equal(translated.length, 2);
+      assert.deepEqual(
+        translated.map((row) => row.lang),
+        ["de", "en"],
+      );
+    } finally {
+      stub.restore();
+    }
+  });
+
+  test("one language failing is named and the others still land", async () => {
+    setRawConfig("site_languages", "es,de,en");
+    setRawConfig("default_language", "es");
+    const stub = stubOpenRouter((call, opts) => {
+      if (!isTranslationCall(opts)) {
+        return completion("He creado el artículo.\n\n" + CREATE_ARTICLE_ACTION);
+      }
+      const system = JSON.parse(opts.body).messages.find(
+        (m) => m.role === "system",
+      ).content;
+      if (system.includes("to Deutsch")) {
+        return { ok: false, status: 500, text: async () => "" };
+      }
+      return translationAnswer(opts);
+    });
+    try {
+      const res = await send();
+      const body = await res.json();
+
+      assert.equal(res.status, 200);
+      assert.ok(body.reply.includes("⚠️ No pude traducirlo a: Deutsch"));
+      assert.ok(body.reply.includes("🌐 También en: English"));
+      assert.deepEqual(body.action.translations.done, ["en"]);
+      assert.deepEqual(body.action.translations.failed, [
+        { lang: "de", error: "upstream_500" },
+      ]);
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM articles").get().n, 2);
+    } finally {
+      stub.restore();
+    }
+  });
+
+  test("an update_texts action translates the saved texts", async () => {
+    setRawConfig("site_languages", "es,de,en");
+    setRawConfig("default_language", "es");
+    const action =
+      '<ACTION>{"type":"update_texts","data":{"page_index_title":"Inicio nuevo"}}</ACTION>';
+    const stub = stubOpenRouter((call, opts) => {
+      if (!isTranslationCall(opts)) {
+        return completion("He actualizado el texto.\n\n" + action);
+      }
+      return translationAnswer(opts);
+    });
+    try {
+      const res = await send();
+      const body = await res.json();
+
+      assert.equal(res.status, 200);
+      assert.equal(stub.calls.length, 3);
+      assert.ok(body.reply.endsWith("🌐 También en: Deutsch, English."));
+      assert.deepEqual(body.action.translations.done, ["de", "en"]);
+
+      const rows = db
+        .prepare("SELECT lang, value FROM config_i18n WHERE key = ? ORDER BY lang")
+        .all("page_index_title");
+      assert.deepEqual(
+        rows.map((row) => row.lang),
+        ["de", "en"],
+      );
+      assert.deepEqual(
+        rows.map((row) => row.value),
+        ["page_index_title traducido", "page_index_title traducido"],
+      );
+    } finally {
+      stub.restore();
+    }
   });
 });

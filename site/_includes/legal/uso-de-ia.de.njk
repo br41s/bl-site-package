@@ -16,6 +16,9 @@
     <h2>2. Wo KI auf dieser Website eingesetzt wird</h2>
     <ul>
       <li><strong>Texte von Seiten und Blogbeiträgen.</strong> Sie werden auf Grundlage der Vorgaben und Daten, die das Unternehmen bereitstellt, mit Unterstützung eines Sprachmodells{% if site.ai_model %} ({{ site.ai_model }}){% endif %} verfasst.</li>
+      {%- if i18n.languages.length > 1 %}
+      <li><strong>Übersetzungen.</strong> Die Fassungen der Seiten und Blogartikel in weiteren Sprachen können von einem Sprachmodell automatisch aus dem Originaltext des Unternehmens übersetzt sein.</li>
+      {%- endif %}
       {%- if products.length %}
       <li><strong>Produktdatenblätter.</strong> Einige Produkttitel und -beschreibungen werden von einem KI-Assistenten auf Grundlage der technischen Daten des Herstellers oder Vertriebspartners verfasst. Diese Daten, der Preis und die Verfügbarkeit werden nicht von der KI erzeugt.</li>
       {%- endif %}

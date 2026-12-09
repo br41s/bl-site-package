@@ -4,6 +4,12 @@ import { rateLimit } from "../middleware/rateLimit.js";
 import db, { getConfig, setConfig } from "../db/database.js";
 import { scheduleRebuild } from "../build/rebuild.js";
 import { asyncHandler } from "../middleware/async-handler.js";
+// Paid by default (the client's own OpenRouter credit, a few cents per article); the free
+// models below are only the last resort when the paid one errors or the key has no credit.
+import { getAgentApiKey, getAgentModel } from "../ai/agent-config.js";
+import { translateArticleGroup } from "./blog.js";
+import { currentLanguages, translateConfigTexts } from "./site.js";
+import { SUPPORTED_LANGUAGES } from "../i18n/languages.js";
 
 const router = Router();
 
@@ -14,9 +20,6 @@ const chatLimiter = rateLimit({
   max: 30,
   message: "Demasiadas peticiones al asistente, espera un momento.",
 });
-// Paid by default (the client's own OpenRouter credit, a few cents per article); the free
-// models below are only the last resort when the paid one errors or the key has no credit.
-const DEFAULT_AGENT_MODEL = "openai/gpt-oss-120b";
 const FREE_MODELS_FALLBACK = [
   "openai/gpt-oss-20b:free",
   "nvidia/nemotron-nano-9b-v2:free",
@@ -41,6 +44,15 @@ const ALLOWED_TEXT_KEYS = new Set([
   "page_blog_title",
   "page_blog_subtitle",
 ]);
+
+// The default language's name as the Spanish reply words it ("El texto en
+// español ya está guardado"): the label in SUPPORTED_LANGUAGES is the language's
+// own name, which would read "El texto en Español".
+const DEFAULT_LANGUAGE_NAMES = {
+  es: "español",
+  de: "alemán",
+  en: "inglés",
+};
 
 // OpenRouter's non-streaming completions endpoint can hold a connection open
 // with nothing on it, and Node's fetch sets no deadline of its own, so a
@@ -150,12 +162,14 @@ function applyCreateArticleAction(data) {
   if (!title || !content) return { actionResult: null, feedback: "" };
 
   const slug = createUniqueArticleSlug(title);
-  db.prepare(
-    "INSERT INTO articles (title, slug, content, excerpt, status) VALUES (?, ?, ?, ?, ?)",
-  ).run(title, slug, content, excerpt, status);
+  const { lastInsertRowid: id } = db
+    .prepare(
+      "INSERT INTO articles (title, slug, content, excerpt, status) VALUES (?, ?, ?, ?, ?)",
+    )
+    .run(title, slug, content, excerpt, status);
   scheduleRebuild();
 
-  return { actionResult: { type: "article_created" }, feedback: "" };
+  return { actionResult: { type: "article_created", id }, feedback: "" };
 }
 
 function resolveActionResult(action) {
@@ -168,7 +182,66 @@ function resolveActionResult(action) {
   return { actionResult: null, feedback: "" };
 }
 
-function applyAgentAction(reply) {
+// Translate what the agent just wrote into every other enabled language. The
+// helpers make one call per language, in parallel and each capped at 120s, and
+// they run after the main answer (capped at 300s), so the handler stays under
+// the 600s watchdog the calling agents run under.
+async function translateActionResult(actionResult) {
+  const { default: def, codes } = currentLanguages();
+  const targets = codes.filter((code) => code !== def);
+
+  let result;
+  try {
+    if (actionResult.type === "article_created") {
+      result = await translateArticleGroup(actionResult.id);
+    } else if (
+      actionResult.type === "texts_updated" &&
+      actionResult.keys.length
+    ) {
+      result = await translateConfigTexts(actionResult.keys);
+    } else {
+      return null;
+    }
+  } catch {
+    // A throw costs the languages, never the reply: the default-language write
+    // already succeeded and is what the customer has.
+    result = {
+      ok: true,
+      created: [],
+      updated: [],
+      translated: [],
+      failed: targets.map((lang) => ({ lang, error: "error" })),
+    };
+  }
+
+  if (!result.ok) return null;
+
+  const done =
+    actionResult.type === "article_created"
+      ? [...result.created, ...result.updated].map((item) => item.lang)
+      : result.translated.map((item) => item.lang);
+  const failed = result.failed || [];
+  if (!done.length && !failed.length) return null;
+
+  const labels = (langs) =>
+    langs.map((lang) => SUPPORTED_LANGUAGES[lang]?.label || lang).join(", ");
+  let text = "";
+  if (done.length) text += `\n\n🌐 También en: ${labels(done)}.`;
+  if (failed.length) {
+    const surface = actionResult.type === "article_created" ? "Blog" : "Páginas";
+    text +=
+      `\n\n⚠️ No pude traducirlo a: ${labels(failed.map((item) => item.lang))}.` +
+      ` El texto en ${DEFAULT_LANGUAGE_NAMES[def] || def} ya está guardado;` +
+      ` añade esa traducción desde el panel, en el selector de idioma de ${surface}.`;
+  }
+
+  return {
+    actionResult: { ...actionResult, translations: { done, failed } },
+    text,
+  };
+}
+
+async function applyAgentAction(reply) {
   const actionMatch = reply.match(/<ACTION>([\s\S]*?)<\/ACTION>/);
   let cleanReply = reply.replace(/<ACTION>[\s\S]*?<\/ACTION>/, "").trim();
   let actionResult = null;
@@ -186,6 +259,15 @@ function applyAgentAction(reply) {
   } catch {
     feedback =
       "\n\n⚠️ Intenté aplicar cambios al sitio pero la respuesta no tenía el formato correcto. Puedes pedirme que lo intente de nuevo.";
+  }
+
+  if (actionResult) {
+    // After the main answer: one call per language, in parallel, 120s each — under the 600s watchdog.
+    const translation = await translateActionResult(actionResult);
+    if (translation) {
+      actionResult = translation.actionResult;
+      feedback += translation.text;
+    }
   }
 
   if (feedback) {
@@ -281,9 +363,7 @@ router.post("/send", requireAuth, chatLimiter, asyncHandler(async (req, res) => 
   const { message } = req.body;
   if (!message) return res.status(400).json({ error: "Mensaje requerido" });
 
-  const apiKey =
-    process.env.OPENROUTER_API_KEY?.trim() ||
-    getConfig("openrouter_api_key")?.trim();
+  const apiKey = getAgentApiKey();
   if (!apiKey) {
     return res.json({
       reply:
@@ -297,11 +377,7 @@ router.post("/send", requireAuth, chatLimiter, asyncHandler(async (req, res) => 
     "la empresa";
   const sector =
     process.env.CLIENT_SECTOR || getConfig("sector") || "industria";
-  const configuredModel = getConfig("ai_model")?.trim();
-  const model =
-    configuredModel && configuredModel !== "null"
-      ? configuredModel
-      : DEFAULT_AGENT_MODEL;
+  const model = getAgentModel();
   const modelsToTry = [
     model,
     ...FREE_MODELS_FALLBACK.filter((candidate) => candidate !== model),
@@ -348,7 +424,7 @@ router.post("/send", requireAuth, chatLimiter, asyncHandler(async (req, res) => 
       }
 
       if (result.ok && result.reply) {
-        const applied = applyAgentAction(result.reply);
+        const applied = await applyAgentAction(result.reply);
         db.prepare(
           "INSERT INTO chat_history (role, content) VALUES (?, ?)",
         ).run("user", message);

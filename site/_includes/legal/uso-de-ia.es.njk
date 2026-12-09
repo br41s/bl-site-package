@@ -15,6 +15,9 @@
     <h2>2. Dónde se usa la IA en este sitio</h2>
     <ul>
       <li><strong>Textos de páginas y artículos del blog.</strong> Se redactan con asistencia de un modelo de lenguaje{% if site.ai_model %} ({{ site.ai_model }}){% endif %} a partir de las indicaciones y los datos que facilita la empresa.</li>
+      {%- if i18n.languages.length > 1 %}
+      <li><strong>Traducciones.</strong> Las versiones en otros idiomas de las páginas y de los artículos del blog pueden estar traducidas automáticamente por un modelo de lenguaje a partir del texto original de la empresa.</li>
+      {%- endif %}
       {%- if products.length %}
       <li><strong>Fichas de producto.</strong> Algunos títulos y descripciones de producto los redacta un asistente de IA a partir de los datos técnicos del fabricante o del distribuidor. Esos datos, el precio y la disponibilidad no los genera la IA.</li>
       {%- endif %}
