@@ -256,8 +256,12 @@ differs between checkouts of the same commit).
 - **Spanish only, on purpose:** the catalogue, cart, B2B area, `/condiciones`, the hero
   game and the panel. A translated page links the catalogue only when the site has one.
 - **Legal pages** are translated per language (`site/_includes/legal/<page>.<lang>.njk`,
-  same logic in every language); the German and English ones say the Spanish version
-  prevails when Spanish is live.
+  same logic in every language); a legal page that is not in the site's
+  `default_language` says the default language's version prevails (`legalNotice`,
+  `legal_translation_note` in the strings), so a deploy whose default is Spanish reads
+  as before. The pages are a basic template for customers with no site of their own,
+  not legal advice: the panel says so next to «Datos legales» and «Idiomas», and a
+  customer's own legal texts prevail over them.
 
 ## Homepage game (`hero_game`)
 
@@ -551,8 +555,9 @@ comes from config (`legal_*`, `biz_phone`, `bank_iban`, `sales_shipping_text`,
 
 Each page's body lives in `site/_includes/legal/<page>.{es,de,en}.njk`, with the same
 `{% if %}` / `{% for %}` logic in every language (`src/build/i18n-legal.test.js` counts
-them). **A fact changed in one changes in all three**; the Spanish text is the binding
-one. `/condiciones` stays Spanish only.
+them). **A fact changed in one changes in all three**; the text in the site's default
+language is the binding one (Spanish unless `/setup` chose another). `/condiciones` stays
+Spanish only.
 
 The pages state what the code does, so a code change can make them false:
 

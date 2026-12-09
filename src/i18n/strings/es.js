@@ -21,8 +21,12 @@ export default {
   legal_privacy: "Privacidad",
   legal_cookies: "Cookies",
   legal_ai: "Uso de IA",
-  // Never shown: the Spanish legal text is the original (see legalNotice).
-  legal_translation_note: '<p class="legal-translation-note">Esta es la versión original, jurídicamente vinculante.</p>',
+  // Shown on a legal page that is not in the site's default language, which is
+  // the binding one (see legalNotice). {language} is one of legal_language_*.
+  legal_translation_note: '<p class="legal-translation-note">Esta traducción se ofrece a título informativo. La <a href="{href}">versión en {language}</a> es la jurídicamente vinculante.</p>',
+  legal_language_es: "español",
+  legal_language_de: "alemán",
+  legal_language_en: "inglés",
   footer_ai_notice: "Parte de los contenidos de este sitio se generan con asistencia de inteligencia artificial.",
   footer_ai_more: "Más información",
   footer_credit: "Creado por",

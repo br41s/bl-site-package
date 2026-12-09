@@ -8,7 +8,7 @@
 {%- set chat = site.chat_widget_url and site.chat_widget_token %}
 {%- set turnstile = site.turnstile_site_key %}
 <main class="site-page"><div class="site-page-inner">
-  <h1 class="reveal">Política de privacidad</h1>
+  <h1 class="reveal">Política de privacidad</h1>{{ i18n.pages.legal | legalNotice("es", "privacidad", i18n.default) | safe }}
 
   <div class="site-page-desc legal-doc reveal">
 
