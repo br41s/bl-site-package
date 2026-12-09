@@ -10,7 +10,7 @@
       "url": "https://cliente.biglobster.top",
       "host": "coolify",
       "driver": "manual",
-      "hermes_profile": "bl-site-package",
+      "hermes_profile": "bl-cliente",
       "password_env": "FLEET_PASSWORD_BLCLIENTE"
     },
     {
@@ -21,7 +21,7 @@
       "url": "https://shoroban.com",
       "host": "plesk-passenger",
       "driver": "manual",
-      "hermes_profile": "shoroban",
+      "hermes_profile": "bl-shoroban",
       "password_env": "FLEET_PASSWORD_SHOROBAN_PROD",
       "automation_key_env": "FLEET_AUTOMATION_KEY_SHOROBAN_PROD"
     }
