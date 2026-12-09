@@ -14,6 +14,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
+import { optimizeToWebp } from "../src/media/optimize-image.js";
 import { DEMO, SITE_LANGUAGES, DEFAULT_LANGUAGE } from "./seed-demo-content.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -379,6 +380,24 @@ function imageSizeFor(spec) {
   return spec.motif === "logo" ? { width: 512, height: 512 } : { width: 1600, height: 900 };
 }
 
+// The URL POST /api/site/upload-image would answer for this PNG: the server
+// re-encodes with the same optimizeToWebp and names the file after the hash of
+// the result. A dry run uses it instead of a placeholder, so a seeded instance
+// is compared against the URLs it really holds and reports no change.
+export async function predictedUploadUrl(pngBuffer) {
+  const { filename } = await optimizeToWebp(pngBuffer.toString("base64"));
+  return "/uploads/" + filename;
+}
+
+async function uploadExists(baseUrl, basic, path) {
+  try {
+    const res = await fetch(baseUrl + path, { method: "HEAD", headers: basic ? { Authorization: basic } : {} });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function uploadPngAsWebp(baseUrl, token, basic, pngBuffer) {
   const image_base64 = pngBuffer.toString("base64");
   const data = await apiRequest(baseUrl, "POST", "/api/site/upload-image", {
@@ -608,30 +627,20 @@ async function main(argv) {
   }
 
   // 5. Images (from the Spanish source; every language reuses the same URLs)
-  const imageSpecs = buildImageSpecs(es);
   const uploadedUrls = new Map();
   let imagesUploaded = 0;
 
   // Page/blog images (upload-image -> webp, content-addressed idempotent).
-  for (const spec of es.images) {
-    if (spec.key === "logo") continue;
+  let imagesMissing = 0;
+  for (const spec of [...es.images.filter((s) => s.key !== "logo"), ...es.postImages]) {
+    const png = await renderImage(spec);
     if (args.write) {
-      const png = await renderImage(spec);
-      const url = await uploadPngAsWebp(args.baseUrl, token, basic, png);
-      uploadedUrls.set(spec.key, url);
+      uploadedUrls.set(spec.key, await uploadPngAsWebp(args.baseUrl, token, basic, png));
       imagesUploaded++;
     } else {
-      uploadedUrls.set(spec.key, `<dry-run:${spec.key}>`);
-    }
-  }
-  for (const spec of es.postImages) {
-    if (args.write) {
-      const png = await renderImage(spec);
-      const url = await uploadPngAsWebp(args.baseUrl, token, basic, png);
+      const url = await predictedUploadUrl(png);
       uploadedUrls.set(spec.key, url);
-      imagesUploaded++;
-    } else {
-      uploadedUrls.set(spec.key, `<dry-run:${spec.key}>`);
+      if (!(await uploadExists(args.baseUrl, basic, url))) imagesMissing++;
     }
   }
 
@@ -653,7 +662,7 @@ async function main(argv) {
     logoAction = "kept";
   }
   log(`logo: ${logoAction}`);
-  log(`imágenes: ${args.write ? `subidas ${imagesUploaded}` : `subiría ${imageSpecs.length - 1}`} (página/blog)`);
+  log(`imágenes: ${args.write ? `subidas ${imagesUploaded}` : `subiría ${imagesMissing}`} (página/blog)`);
 
   // 6. Texts — default language first. It also carries site_languages, which is
   // a public config key (PUBLIC_CONFIG_KEYS), so GET /api/site/config returns
