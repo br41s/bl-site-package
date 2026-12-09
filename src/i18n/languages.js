@@ -59,6 +59,12 @@ export function prefixFor(code, defaultCode) {
   return code === defaultCode ? "" : "/" + code;
 }
 
+// The public path of a blog post. The build (site/_data/articles.js) and the
+// blog API both call this, so the URL the API reports is the one the site serves.
+export function blogPostPath(slug, code, defaultCode) {
+  return prefixFor(code, defaultCode) + "/blog/" + slug;
+}
+
 export function pagePath(key, code, defaultCode) {
   const prefix = prefixFor(code, defaultCode);
   if (key === "index") return prefix + "/";

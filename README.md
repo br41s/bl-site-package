@@ -109,6 +109,9 @@ las dos claves la web es la de siempre, solo en español y con las mismas URL.
   llamada a OpenRouter por idioma adicional, en paralelo, con la clave y el modelo del agente,
   y devuelven qué idiomas fallaron. Los usan el agente del panel y los agentes de Hermes
   (`bl_site_publish`). Con un solo idioma no llaman a nada.
+- `GET /api/blog/posts` devuelve la `url` pública de cada artículo (`/en/blog/<slug>` para
+  una traducción al inglés), o `null` si no tiene página (borrador o idioma aún no visible).
+  Quien compruebe el sitio desde fuera debe usarla, no montar `/blog/<slug>`.
 - Cada página lleva `<html lang>`, su canonical, `hreflang` recíprocos con `x-default` y
   un selector de idioma; el sitemap incluye todas las versiones.
 - El catálogo, el carrito, el área de profesionales, las condiciones de venta y el panel

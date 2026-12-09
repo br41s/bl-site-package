@@ -6,7 +6,7 @@ import { renderCatalogueLinks } from "../../src/content/guide-buttons.js";
 import { productSlugsIn, ctaProductSlug } from "../../src/content/guide-links.js";
 import { toSlug } from "../../src/sync/liderpapel/parse.js";
 import { enrichProduct } from "./lib/enrichProduct.js";
-import { prefixFor, resolveLanguages, SUPPORTED_LANGUAGES } from "../../src/i18n/languages.js";
+import { blogPostPath, resolveLanguages, SUPPORTED_LANGUAGES } from "../../src/i18n/languages.js";
 import loadI18n from "../../src/i18n/load-i18n.js";
 
 // The catalogue rows the published posts link to — only those, and including
@@ -117,7 +117,7 @@ export default function () {
     const cta = resolveCta(a);
     const lang = a.lang || defaultLang;
     const langMeta = SUPPORTED_LANGUAGES[lang] || SUPPORTED_LANGUAGES[defaultLang];
-    const url = prefixFor(lang, defaultLang) + "/blog/" + a.slug;
+    const url = blogPostPath(a.slug, lang, defaultLang);
     // alternates: published/included posts of same group, ordered like i18n.languages, only if group has 2+
     const groupKey = a.translation_of || a.id;
     const group = groupMap.get(groupKey) || [a];
@@ -128,7 +128,7 @@ export default function () {
         .map((l) => {
           const p = byLang.get(l.code);
           if (!p) return null;
-          return { code: l.code, hreflang: l.hreflang, url: prefixFor(l.code, defaultLang) + "/blog/" + p.slug };
+          return { code: l.code, hreflang: l.hreflang, url: blogPostPath(p.slug, l.code, defaultLang) };
         })
         .filter(Boolean);
     }
@@ -157,7 +157,7 @@ export default function () {
             title: r.title,
             image_url: r.image_url,
             image_alt: r.image_alt,
-            url: prefixFor(rLang, defaultLang) + "/blog/" + r.slug,
+            url: blogPostPath(r.slug, rLang, defaultLang),
           };
         }),
       badgesList: (a.badges || "").split(",").map((s) => s.trim()).filter(Boolean),

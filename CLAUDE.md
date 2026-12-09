@@ -247,6 +247,14 @@ differs between checkouts of the same commit).
   languages) says pages and posts are machine-translated, only when 2+ languages are live. Internal links in a
   translated body are not rewritten to the language's URLs, and product links still go to the
   Spanish catalogue.
+- **The blog API says where each post lives.** `GET /api/blog/posts` and `/posts/:slug`
+  return `url`: the public path (`/blog/<slug>` in the default language, `/<lang>/blog/<slug>`
+  in the others), or `null` when no page is built (a draft, or a language not live yet).
+  It comes from `blogPostPath` (`src/i18n/languages.js`), the same function
+  `site/_data/articles.js` builds with, and `src/api/blog-post-url.test.js` checks the two
+  agree. Never rebuild a post URL from its slug outside this: Hermes' health check did,
+  probed `/blog/<slug>` for every translation and reported all 8 on the reference instance
+  as publish drift (2026-12-09).
 - **The FAQ heading is per language.** `FAQ_HEADING_TEXT` (`src/content/structured-data.js`)
   matches «Preguntas frecuentes», «Häufige Fragen» (or «Häufig gestellte Fragen») and «Frequently asked questions»
   (and «FAQ»); the translation prompt maps one to the other (`FAQ_HEADINGS`), so a translated
