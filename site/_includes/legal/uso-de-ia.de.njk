@@ -1,0 +1,51 @@
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Einsatz künstlicher Intelligenz</h1>
+{{ i18n.pages.legal | legalNotice("de", "uso_ia", i18n.default) | safe }}
+
+  {#- Says only what the code does: agents can publish blog posts and product
+      sheets directly (src/api/blog.js, src/api/product-content.js), so this
+      page must not promise review before publication. -#}
+  <div class="site-page-desc legal-doc reveal">
+
+    <p><strong>Transparenzhinweis.</strong> Ein Teil der Inhalte dieser Website wird mit Unterstützung von Systemen der künstlichen Intelligenz erstellt. {{ site.company_name or "Das Unternehmen" }} ist für alles verantwortlich, was veröffentlicht wird, und korrigiert es, wenn ein Fehler festgestellt oder gemeldet wird.</p>
+
+    <h2>1. Warum wir diesen Hinweis veröffentlichen</h2>
+    <p>Seit dem <strong>2. August 2026</strong> gelten die Transparenzpflichten des <strong>Artikels 50 der Verordnung (EU) 2024/1689</strong>, der Europäischen KI-Verordnung. Unter anderem wird verlangt, Personen zu informieren, wenn sie mit einem KI-System interagieren, und künstlich erzeugte oder manipulierte Inhalte zu kennzeichnen.</p>
+    <p>{{ site.company_name or "Dieses Unternehmen" }} veröffentlicht diesen Hinweis, um dieser Pflicht klar und von jeder Seite der Website aus zugänglich nachzukommen.</p>
+
+    <h2>2. Wo KI auf dieser Website eingesetzt wird</h2>
+    <ul>
+      <li><strong>Texte von Seiten und Blogbeiträgen.</strong> Sie werden auf Grundlage der Vorgaben und Daten, die das Unternehmen bereitstellt, mit Unterstützung eines Sprachmodells{% if site.ai_model %} ({{ site.ai_model }}){% endif %} verfasst.</li>
+      {%- if products.length %}
+      <li><strong>Produktdatenblätter.</strong> Einige Produkttitel und -beschreibungen werden von einem KI-Assistenten auf Grundlage der technischen Daten des Herstellers oder Vertriebspartners verfasst. Diese Daten, der Preis und die Verfügbarkeit werden nicht von der KI erzeugt.</li>
+      {%- endif %}
+      <li><strong>Illustrative Bilder.</strong> Einige Bilder auf dieser Website sind{% if site.image_model %} mit {{ site.image_model }}{% endif %} künstlich erzeugt. Sie stellen keine realen Personen, Orte oder Ereignisse dar und dürfen nicht als dokumentarische Fotografien verstanden werden.</li>
+      {%- if site.whatsapp_bot_enabled == "1" %}
+      <li><strong>Unterhaltungen über WhatsApp{% if site.chat_widget_url and site.chat_widget_token %} und über den Webchat{% endif %}.</strong> Die Unterhaltungen werden durch ein System künstlicher Intelligenz (OpenRouter) verarbeitet, das automatische Antworten auf Grundlage der auf dieser Website veröffentlichten Informationen erzeugt. Das KI-System stellt sich zu Beginn der Unterhaltung selbst vor und leitet die Anfrage automatisch an eine Person weiter, um Fragen zu beantworten, die es nicht sicher lösen kann, oder um Kauf- oder Reservierungsanfragen zu bearbeiten.</li>
+      {%- endif %}
+      <li><strong>Kontaktformular und Bestellungen.</strong> Es kommen keine KI-Systeme zum Einsatz: Die Nachrichten werden von einer Person entgegengenommen und beantwortet.</li>
+    </ul>
+
+    <h2>3. Menschliche Aufsicht</h2>
+    <p>Die KI unterstützt beim Verfassen und bei der Bilderzeugung; sie entscheidet nichts eigenständig.</p>
+    <ul>
+      <li>Die Mitarbeitenden des Unternehmens entscheiden, was jeder Assistent schreiben darf, prüfen das Veröffentlichte und korrigieren oder entfernen es, wenn es nötig ist. Einige Inhalte können vor dieser Prüfung veröffentlicht werden.</li>
+      <li>Preise, Verfügbarkeit, technische Produktdaten und Handelsbedingungen werden vom Unternehmen festgelegt oder stammen aus dem Katalog seines Anbieters, niemals von der KI.</li>
+      <li>Bestellungen und Reklamationen werden von einer Person bearbeitet.</li>
+    </ul>
+    <p>Es werden keine ausschließlich automatisierten Entscheidungen getroffen, die gegenüber Personen rechtliche Wirkung entfalten oder sie in ähnlicher Weise erheblich beeinträchtigen, im Sinne von Artikel 22 der Verordnung (EU) 2016/679. Die Verarbeitung personenbezogener Daten richtet sich nach der <a href="{{ site.paths.privacidad }}">Datenschutzerklärung</a>.</p>
+
+    <h2>4. Was wir nicht tun</h2>
+    <ul>
+      <li>Wir erzeugen keine Inhalte, die die Identität realer Personen vortäuschen, und keine Bilder, die mit echten Ereignissen verwechselt werden könnten (<em>Deepfakes</em>).</li>
+      <li>Wir setzen keine KI zur biometrischen Kategorisierung, Kreditbewertung, Bewerberauswahl oder für andere in Anhang III der Verordnung genannte Verwendungen ein.</li>
+      <li>Wir verwenden keine Kundendaten und keine Inhalte erhaltener Nachrichten zum Trainieren von Modellen.</li>
+    </ul>
+
+    <h2>5. Kontakt</h2>
+    <p>Wenn Sie wissen möchten, ob ein bestimmter Inhalt dieser Website mit Unterstützung von KI erstellt wurde, oder dessen Überprüfung wünschen, schreiben Sie uns{% if site.legal_email %} an <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %} über das <a href="{{ site.paths.contacto }}">Kontaktformular</a>{% endif %}.</p>
+
+    <p style="margin-top:2rem;"><a href="{{ site.paths.aviso_legal }}">Impressum</a> · <a href="{{ site.paths.privacidad }}">Datenschutzerklärung</a> · <a href="{{ site.paths.cookies }}">Cookie-Richtlinie</a></p>
+
+  </div>
+</div></main>

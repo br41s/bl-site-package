@@ -8,6 +8,8 @@
 
 import tableScroll from "./lib/table-scroll.mjs";
 import { renderAccentWord, stripAccentWord } from "./src/content/accent-word.js";
+import { pagePath } from "./src/i18n/languages.js";
+import { stringsFor } from "./src/i18n/strings/index.js";
 
 export default function (eleventyConfig) {
   // Envuelve cada <table> en un contenedor con scroll propio. Una tabla no
@@ -21,6 +23,11 @@ export default function (eleventyConfig) {
   // The Cálida style (DESIGN.md) lives in its own sheet, linked by base.njk
   // only when site_style is "calida", so the original look's CSS is untouched.
   eleventyConfig.addPassthroughCopy({ "web/style-calida.css": "style-calida.css" });
+  // The other named layouts (DESIGN.md) ship as empty shells until their own
+  // change fills them; copied so the build serves them when a layout selects them.
+  eleventyConfig.addPassthroughCopy({ "web/style-editorial.css": "style-editorial.css" });
+  eleventyConfig.addPassthroughCopy({ "web/style-studio.css": "style-studio.css" });
+  eleventyConfig.addPassthroughCopy({ "web/style-despacho.css": "style-despacho.css" });
   // The not-found page's own sheet (site/404.njk links it through base.njk's
   // pageStylesheet), kept out of style.css so no other page's bytes change.
   eleventyConfig.addPassthroughCopy({ "web/404.css": "404.css" });
@@ -65,6 +72,33 @@ export default function (eleventyConfig) {
   eleventyConfig.addFilter("firstParagraph", (html) => {
     const m = /<p\b[^>]*>[\s\S]*?<\/p>/i.exec(String(html ?? ""));
     return m ? m[0] : "";
+  });
+
+  // Filter a list of items to those whose lang matches (for multi-language lists).
+  eleventyConfig.addFilter("byLang", (list, code) =>
+    (Array.isArray(list) ? list : []).filter((item) => item && item.lang === code),
+  );
+
+  // Pick the URL of one language from an alternates array (empty when absent).
+  eleventyConfig.addFilter("alternateUrl", (alternates, code) => {
+    if (!Array.isArray(alternates)) return "";
+    const hit = alternates.find((a) => a && a.code === code);
+    return hit ? hit.url : "";
+  });
+
+  // Localized URL of a named page for a given language (used by legal-page
+  // translation notices to link to the Spanish canonical version).
+  eleventyConfig.addFilter("pageUrl", (key, code, defaultCode) =>
+    pagePath(key, code, defaultCode),
+  );
+
+  // Translation notice for the de/en legal pages: the Spanish text is the
+  // binding one, so it is pointed to whenever Spanish is live. The wording is
+  // in src/i18n/strings ({href} = the Spanish page); "" in Spanish itself.
+  eleventyConfig.addFilter("legalNotice", (pages, lang, key, defaultCode) => {
+    if (lang === "es" || !Array.isArray(pages) || !pages.some((l) => l && l.code === "es")) return "";
+    const text = stringsFor(lang).legal_translation_note || "";
+    return text.replace("{href}", pagePath(key, "es", defaultCode));
   });
 
   // No dir.output on purpose. A value here overrides the output directory a

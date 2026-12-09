@@ -4,6 +4,7 @@ import { verifyJWT } from "../middleware/auth.js";
 import db, { getConfig } from "../db/database.js";
 import { hashContent } from "../utils/text.js";
 import { scheduleRebuild } from "../build/rebuild.js";
+import { currentLanguages } from "./site.js";
 
 const router = Router();
 
@@ -80,6 +81,80 @@ function liveHash(article) {
 function readAuthor(req) {
   const raw = req.body?.author;
   return typeof raw === "string" && raw.trim() ? raw.trim().slice(0, 80) : null;
+}
+
+// Resolve a stored article lang (NULL/"" = default language) to a language code.
+function resolveArticleLang(storedLang) {
+  const { default: def } = currentLanguages();
+  if (!storedLang) return def;
+  const v = String(storedLang).trim().toLowerCase();
+  return v || def;
+}
+
+// Validate/normalise the lang a caller wants to store. ""/absent/default -> NULL
+// (the row belongs to the default language); an enabled non-default code is kept.
+function resolvePostLang(rawLang) {
+  const { default: def, codes } = currentLanguages();
+  if (rawLang === undefined || rawLang === null) {
+    return { ok: true, lang: null, resolved: def, provided: false };
+  }
+  if (typeof rawLang !== "string") return { ok: false, error: "Idioma no válido" };
+  const lang = rawLang.trim().toLowerCase();
+  if (lang === "" || lang === def) {
+    return { ok: true, lang: null, resolved: def, provided: true };
+  }
+  if (codes.includes(lang)) return { ok: true, lang, resolved: lang, provided: true };
+  return { ok: false, error: "Idioma no válido" };
+}
+
+// Resolve and validate translation_of. Returns the original article id to store
+// (or null). Translations point at the original, never at another translation;
+// the group (original + its translations) may contain at most one post per
+// resolved language.
+function resolveTranslationOf(raw, newResolvedLang, excludeId = null) {
+  if (raw === undefined) return { ok: true, value: null, provided: false };
+  if (raw === null) return { ok: true, value: null, provided: true };
+
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) {
+    return { ok: false, status: 400, error: "Artículo no encontrado" };
+  }
+  const target = db
+    .prepare("SELECT id, lang, translation_of FROM articles WHERE id = ?")
+    .get(id);
+  if (!target) return { ok: false, status: 400, error: "Artículo no encontrado" };
+
+  // If the target is itself a translation, point at its original instead.
+  const originalId = target.translation_of != null ? target.translation_of : target.id;
+  if (excludeId != null && originalId === excludeId) {
+    return { ok: false, status: 400, error: "Un artículo no puede ser traducción de sí mismo" };
+  }
+
+  const original = db
+    .prepare("SELECT id, lang, translation_of FROM articles WHERE id = ?")
+    .get(originalId);
+  if (!original || original.translation_of != null) {
+    return { ok: false, status: 400, error: "Artículo no encontrado" };
+  }
+
+  const members = [
+    original,
+    ...db
+      .prepare("SELECT id, lang FROM articles WHERE translation_of = ?")
+      .all(originalId),
+  ];
+  for (const member of members) {
+    if (excludeId != null && member.id === excludeId) continue;
+    if (resolveArticleLang(member.lang) === newResolvedLang) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Ya existe una traducción en ese idioma",
+      };
+    }
+  }
+
+  return { ok: true, value: originalId, provided: true };
 }
 
 // Reject an evidence ledger that isn't storable. Returns the string to store,
@@ -161,6 +236,12 @@ router.post("/posts", verifyJWT, (req, res) => {
     }
   }
 
+  const langResult = resolvePostLang(req.body.lang);
+  if (!langResult.ok) return res.status(400).json({ error: langResult.error });
+
+  const trResult = resolveTranslationOf(req.body.translation_of, langResult.resolved);
+  if (!trResult.ok) return res.status(trResult.status).json({ error: trResult.error });
+
   let slug = generateSlug(title);
   let suffix = 0;
   while (
@@ -174,9 +255,23 @@ router.post("/posts", verifyJWT, (req, res) => {
 
   const result = db
     .prepare(
-      "INSERT INTO articles (title, slug, content, excerpt, status, cta_url, cta_label, image_url, image_alt, badges, content_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO articles (title, slug, content, excerpt, status, cta_url, cta_label, image_url, image_alt, badges, content_hash, lang, translation_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
-    .run(title, slug, content, excerpt || "", status, cta_url || null, cta_label || null, image_url || null, image_alt || null, badges || null, hashContent(content));
+    .run(
+      title,
+      slug,
+      content,
+      excerpt || "",
+      status,
+      cta_url || null,
+      cta_label || null,
+      image_url || null,
+      image_alt || null,
+      badges || null,
+      hashContent(content),
+      langResult.lang,
+      trResult.value,
+    );
 
   const article = db
     .prepare("SELECT * FROM articles WHERE id = ?")
@@ -221,6 +316,46 @@ router.put("/posts/:id", verifyJWT, (req, res) => {
     });
   }
 
+  const langResult = resolvePostLang(req.body.lang);
+  if (!langResult.ok) return res.status(400).json({ error: langResult.error });
+
+  const nextResolvedLang = langResult.provided
+    ? langResult.resolved
+    : resolveArticleLang(article.lang);
+
+  const trResult = resolveTranslationOf(req.body.translation_of, nextResolvedLang, article.id);
+  if (!trResult.ok) return res.status(trResult.status).json({ error: trResult.error });
+
+  // An original that already has translations cannot itself become a translation
+  // (that would leave its translations pointing at a non-original).
+  if (trResult.provided && trResult.value != null) {
+    const hasChildren = db
+      .prepare("SELECT 1 FROM articles WHERE translation_of = ? LIMIT 1")
+      .get(article.id);
+    if (hasChildren) {
+      return res.status(400).json({ error: "El artículo original tiene traducciones vinculadas" });
+    }
+  }
+
+  // When the language changes but translation_of does not, the post may already
+  // belong to a group; make sure the new language is not already taken there.
+  if (langResult.provided && !trResult.provided) {
+    const effectiveTranslationOf = article.translation_of ?? null;
+    const groupOriginalId = effectiveTranslationOf != null ? effectiveTranslationOf : article.id;
+    const groupMembers = db
+      .prepare("SELECT id, lang FROM articles WHERE id = ? OR translation_of = ?")
+      .all(groupOriginalId, groupOriginalId)
+      .filter((m) => m.id !== article.id);
+    for (const member of groupMembers) {
+      if (resolveArticleLang(member.lang) === nextResolvedLang) {
+        return res.status(409).json({ error: "Ya existe una traducción en ese idioma" });
+      }
+    }
+  }
+
+  const nextLang = langResult.provided ? langResult.lang : article.lang;
+  const nextTranslationOf = trResult.provided ? trResult.value : article.translation_of;
+
   const author = readAuthor(req);
   const apply = db.transaction(() => {
     snapshotRevision(article.id, author);
@@ -235,9 +370,24 @@ router.put("/posts/:id", verifyJWT, (req, res) => {
         image_url = COALESCE(?, image_url),
         image_alt = COALESCE(?, image_alt),
         badges = COALESCE(?, badges),
+        lang = ?,
+        translation_of = ?,
         updated_at = datetime('now')
       WHERE id = ?`,
-    ).run(title, content, excerpt, status, cta_url, cta_label, image_url, image_alt, badges, req.params.id);
+    ).run(
+      title,
+      content,
+      excerpt,
+      status,
+      cta_url,
+      cta_label,
+      image_url,
+      image_alt,
+      badges,
+      nextLang,
+      nextTranslationOf,
+      req.params.id,
+    );
     // Recomputed from what actually landed, not from the request: COALESCE
     // means a caller who sent no content still has its old body, and hashing
     // the request would fingerprint a body that is not there.

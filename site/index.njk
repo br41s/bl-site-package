@@ -1,20 +1,25 @@
 ---
 layout: base.njk
 navActive: index
+pagination:
+  data: i18n.pages.index
+  size: 1
+  alias: language
+  addAllPagesToCollections: true
 ---
 {%- if not site.page_index_title %}
-<div class="construction-wrap"><div class="construction-icon">{% set icon = "sparkle" %}{% set iconSize = 48 %}{% include "icon.njk" %}</div><h1>Página en construcción</h1><p>Estamos preparando esta página. Vuelve pronto.</p><a href="/" class="site-btn">Volver al inicio</a></div>
-{%- elif site.calida %}
-{#- The Cálida home (DESIGN.md) lives in its own partial; the markup below is
+<div class="construction-wrap"><div class="construction-icon">{% set icon = "sparkle" %}{% set iconSize = 48 %}{% include "icon.njk" %}</div><h1>{{ site.t.construction_title }}</h1><p>{{ site.t.construction_text }}</p><a href="{{ site.paths.index }}" class="site-btn">{{ site.t.back_home }}</a></div>
+{%- elif site.shaped %}
+{#- Shaped layouts (DESIGN.md) live in their own partial; the markup below is
     the original look and stays as it is. -#}
-{% include "home-calida.njk" %}
+{% include "home-" + site.layout + ".njk" %}
 {%- else %}
 {#
   hero_game == "1": the "Pedido a pedido" canvas (web/game/) plays behind the
   hero text and "Jugar" turns it into the game. Without JS it stays an empty
   canvas and the Jugar button stays hidden, so the hero reads as before.
 #}
-{%- set heroGame = site.hero_game == "1" %}
+{%- set heroGame = site.hero_game == "1" and site.lang == "es" %}
 <main class="site-hero{% if site.hero_density == 'compact' %} site-hero-compact{% endif %}{% if heroGame %} site-hero-game{% endif %}"{% if heroGame %} data-hero-game data-company="{{ site.company_name | escape }}"{% endif %}>
   {%- if heroGame %}
   <canvas class="hero-game-canvas" aria-hidden="true"></canvas>
@@ -27,7 +32,7 @@ navActive: index
   {%- if site.page_index_desc %}
   <p class="site-hero-desc reveal">{{ site.page_index_desc | safe }}</p>
   {%- endif %}
-  <div class="site-hero-actions reveal"><a href="/productos" class="site-btn">Ver catálogo</a><a href="/contacto" class="site-btn-ghost">Contactar</a>{% if heroGame %}<button type="button" class="site-btn-ghost hero-game-play" hidden>▶ Jugar a repartir</button>{% endif %}</div>
+  <div class="site-hero-actions reveal">{% if site.lang == "es" or products.length %}<a href="/productos" class="site-btn">{{ site.t.hero_catalogue }}</a>{% endif %}<a href="{{ site.paths.contacto }}" class="site-btn-ghost">{{ site.t.hero_contact }}</a>{% if heroGame %}<button type="button" class="site-btn-ghost hero-game-play" hidden>▶ Jugar a repartir</button>{% endif %}</div>
   </div>
   {%- if heroGame %}
   <button type="button" class="hero-game-pause" aria-pressed="false" hidden>Pausar animación</button>
@@ -63,22 +68,23 @@ navActive: index
   with no published posts, so the whole section disappears on its own and
   needs no config flag.
 #}
-{%- if articles.length %}
+{%- set latestPosts = (articles | byLang(site.lang)) -%}
+{%- if latestPosts.length %}
 <section class="site-page"><div class="site-page-inner">
-  <h2 class="reveal">Últimas publicaciones</h2>
-  {%- for post in articles.slice(0, 3) %}
+  <h2 class="reveal">{{ site.t.home_posts_title }}</h2>
+  {%- for post in latestPosts.slice(0, 3) %}
   <article class="site-post-card">
     {%- if post.image_url %}
-    <a href="/blog/{{ post.slug }}" class="site-post-card-media"><img src="{{ post.image_url }}" alt="{{ post.image_alt or post.title }}" loading="lazy" decoding="async"></a>
+    <a href="{{ post.url }}" class="site-post-card-media"><img src="{{ post.image_url }}" alt="{{ post.image_alt or post.title }}" loading="lazy" decoding="async"></a>
     {%- endif %}
-    <h3><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h3>
+    <h3><a href="{{ post.url }}">{{ post.title }}</a></h3>
     {%- if post.excerpt %}
     <p>{{ post.excerpt }}</p>
     {%- endif %}
-    <span class="site-post-date">{{ post.dateEs }}</span>
+    <span class="site-post-date">{{ post.dateLocal }}</span>
   </article>
   {%- endfor %}
-  <p class="reveal"><a href="/blog" class="site-btn-ghost">Ver todas las publicaciones</a></p>
+  <p class="reveal"><a href="{{ site.paths.blog }}" class="site-btn-ghost">{{ site.t.home_posts_all }}</a></p>
 </div></section>
 {%- endif %}
 {%- endif %}

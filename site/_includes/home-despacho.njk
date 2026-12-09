@@ -1,0 +1,203 @@
+{#-
+  Home page in the Despacho layout: split hero with contact card, trust strip,
+  then body/services/about/posts/CTA. Every block renders only when its data
+  exists. Post cards mirror site/blog.njk (and home-calida.njk) on purpose.
+-#}
+{%- set bizPhone = site.biz_phone | trim -%}
+{%- set bizHours = site.biz_hours | trim -%}
+{%- set sectorTxt = site.sector | trim -%}
+{%- set cityTxt = site.biz_city | trim -%}
+{%- set streetTxt = site.biz_street | trim -%}
+{%- set postalTxt = site.biz_postal_code | trim -%}
+{%- set heroChip = (sectorTxt + " · " + cityTxt) if (sectorTxt and cityTxt) else (sectorTxt or cityTxt) -%}
+{%- set whereValue = (streetTxt + ", " + cityTxt) if (streetTxt and cityTxt) else (streetTxt or cityTxt) -%}
+{%- set hasTrust = whereValue or bizHours or bizPhone -%}
+{%- set hasContactCardFacts = bizPhone or bizHours or site.whatsapp_number -%}
+
+<main class="site-hero d-hero{% if site.hero_density == 'compact' %} site-hero-compact{% endif %}">
+  <div class="site-hero-inner d-hero-grid">
+    <div class="d-hero-copy">
+      {%- if heroChip %}
+      <p class="d-eyebrow reveal"><span class="d-eyebrow-rule" aria-hidden="true"></span><span class="d-eyebrow-text">{{ heroChip }}</span></p>
+      {%- endif %}
+      <h1 class="reveal">{{ site.page_index_title | accentWord | safe }}</h1>
+      {%- if site.page_index_subtitle %}
+      <p class="site-hero-subtitle d-hero-subtitle reveal">{{ site.page_index_subtitle | safe }}</p>
+      {%- endif %}
+      {%- if site.page_index_desc %}
+      <p class="site-hero-desc d-hero-desc reveal">{{ site.page_index_desc | safe }}</p>
+      {%- endif %}
+      <div class="site-hero-actions d-hero-actions reveal">
+        <a href="{{ site.paths.contacto }}" class="site-btn">{{ site.t.hero_contact }}</a>
+        {%- if site.lang == "es" or products.length %}
+        <a href="/productos" class="site-btn-ghost">{{ site.t.hero_catalogue }}</a>
+        {%- endif %}
+      </div>
+      {%- if site.highlights.length %}
+      <ul class="d-highlights reveal">
+        {%- for h in site.highlights %}
+        <li><span class="d-check" aria-hidden="true">{% set icon = "check" %}{% set iconSize = 14 %}{% include "icon.njk" %}</span><span>{{ h }}</span></li>
+        {%- endfor %}
+      </ul>
+      {%- endif %}
+    </div>
+    <div class="d-hero-visual reveal">
+      {%- if site.page_index_image %}
+      <figure class="d-hero-media">
+        <img src="{{ site.page_index_image }}" alt="{{ site.page_index_image_alt or (site.page_index_title | plainTitle) }}" class="d-hero-image" decoding="async" fetchpriority="high">
+      </figure>
+      {%- endif %}
+      <div class="d-contact-card{% if site.page_index_image %} d-contact-card-overlap{% endif %}">
+        <p class="d-contact-card-title">{{ site.t.home_cta_title }}</p>
+        {%- if bizPhone %}
+        <a href="tel:{{ bizPhone | replace(' ', '') }}" class="d-contact-card-row d-contact-card-phone">
+          <span class="c-icon-circle d-contact-card-icon">{% set icon = "phone" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>
+          <span class="d-contact-card-phone-text">{{ bizPhone }}</span>
+        </a>
+        {%- endif %}
+        {%- if bizHours %}
+        <p class="d-contact-card-row d-contact-card-hours">
+          <span class="c-icon-circle d-contact-card-icon">{% set icon = "clock" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>
+          <span>{{ bizHours }}</span>
+        </p>
+        {%- endif %}
+        <a href="{{ site.paths.contacto }}" class="site-btn d-contact-card-btn">{{ site.t.nav_cta }}</a>
+        {%- if site.whatsapp_number %}
+        <a href="https://wa.me/{{ site.whatsapp_number }}" class="site-btn-ghost d-contact-card-btn" target="_blank" rel="noopener noreferrer">{% set icon = "whatsapp" %}{% set iconSize = 16 %}{% include "icon.njk" %} WhatsApp</a>
+        {%- endif %}
+      </div>
+    </div>
+  </div>
+</main>
+
+{%- if hasTrust %}
+<section class="d-trust" aria-label="{{ site.t.contact_where }}">
+  <div class="site-page-inner d-trust-inner">
+    {%- if whereValue %}
+    <div class="d-trust-item">
+      <span class="c-icon-circle d-trust-icon">{% set icon = "pin" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>
+      <div class="d-trust-copy">
+        <p class="d-trust-label">{{ site.t.contact_where }}</p>
+        <p class="d-trust-value">{{ whereValue }}</p>
+      </div>
+    </div>
+    {%- endif %}
+    {%- if bizHours %}
+    <div class="d-trust-item">
+      <span class="c-icon-circle d-trust-icon">{% set icon = "clock" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>
+      <div class="d-trust-copy">
+        <p class="d-trust-label">{{ site.t.contact_hours }}</p>
+        <p class="d-trust-value">{{ bizHours }}</p>
+      </div>
+    </div>
+    {%- endif %}
+    {%- if bizPhone %}
+    <div class="d-trust-item">
+      <span class="c-icon-circle d-trust-icon">{% set icon = "phone" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span>
+      <div class="d-trust-copy">
+        <p class="d-trust-label">{{ site.t.contact_phone }}</p>
+        <p class="d-trust-value"><a href="tel:{{ bizPhone | replace(' ', '') }}">{{ bizPhone }}</a></p>
+      </div>
+    </div>
+    {%- endif %}
+  </div>
+</section>
+{%- endif %}
+
+{%- if site.page_index_body_html %}
+<section class="site-page d-section"><div class="site-page-inner">
+  <div class="site-page-body reveal">{{ site.page_index_body_html | safe }}</div>
+</div></section>
+{%- endif %}
+
+{%- if site.page_servicios_title %}
+<section class="site-page d-section"><div class="site-page-inner">
+  <div class="d-section-head reveal">
+    <div class="d-section-head-copy">
+      <p class="d-eyebrow"><span class="d-eyebrow-rule" aria-hidden="true"></span><span class="d-eyebrow-text">{{ site.t.nav_services }}</span></p>
+      <h2>{{ site.page_servicios_title | accentWord | safe }}</h2>
+      {%- if site.page_servicios_subtitle %}
+      <p class="d-section-lead">{{ site.page_servicios_subtitle | safe }}</p>
+      {%- endif %}
+    </div>
+    <a href="{{ site.paths.servicios }}" class="c-link d-section-link">{{ site.t.home_services_all }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+  </div>
+  {%- if site.page_servicios_cards.cards.length %}
+  <div class="c-card-grid d-services-grid reveal">
+    {%- set cardFallback = "number" %}
+    {%- for card in site.page_servicios_cards.cards.slice(0, 3) %}
+    {% include "card-calida.njk" %}
+    {%- endfor %}
+  </div>
+  {%- endif %}
+</div></section>
+{%- endif %}
+
+{%- if site.page_quienes_title %}
+<section class="site-page d-section"><div class="site-page-inner d-about">
+  {%- if site.page_quienes_image %}
+  <div class="d-about-media reveal">
+    <img src="{{ site.page_quienes_image }}" alt="{{ site.page_quienes_image_alt or (site.page_quienes_title | plainTitle) }}" class="d-about-image" loading="lazy" decoding="async">
+  </div>
+  {%- endif %}
+  <div class="d-about-copy reveal">
+    <p class="d-eyebrow"><span class="d-eyebrow-rule" aria-hidden="true"></span><span class="d-eyebrow-text">{{ site.t.nav_about }}</span></p>
+    <h2>{{ site.page_quienes_title | accentWord | safe }}</h2>
+    {%- if site.page_quienes_subtitle %}
+    <p class="d-section-lead d-about-lead">{{ site.page_quienes_subtitle | safe }}</p>
+    {%- endif %}
+    {{ site.page_quienes_desc_html | firstParagraph | safe }}
+    <a href="{{ site.paths.quienes }}" class="c-link">{{ site.t.home_about_link }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+  </div>
+</div></section>
+{%- endif %}
+
+{%- set langPosts = articles | byLang(site.lang) -%}
+{%- if langPosts.length %}
+<section class="site-page d-section"><div class="site-page-inner">
+  <div class="d-section-head reveal">
+    <div class="d-section-head-copy">
+      <p class="d-eyebrow"><span class="d-eyebrow-rule" aria-hidden="true"></span><span class="d-eyebrow-text">{{ site.t.nav_blog }}</span></p>
+      <h2>{{ site.t.home_posts_title }}</h2>
+    </div>
+    <a href="{{ site.paths.blog }}" class="c-link d-section-link">{{ site.t.home_posts_all_short }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+  </div>
+  <div class="d-post-grid">
+  {%- for post in langPosts.slice(0, 3) %}
+  <article class="site-post-card">
+    {%- if post.image_url %}
+    <a href="{{ post.url }}" class="site-post-card-media"><img src="{{ post.image_url }}" alt="{{ post.image_alt or post.title }}" loading="lazy" decoding="async"></a>
+    {%- endif %}
+    {%- if post.badgesList.length %}
+    <span class="c-chip c-chip-sm">{{ post.badgesList[0] }}</span>
+    {%- endif %}
+    <h3><a href="{{ post.url }}">{{ post.title }}</a></h3>
+    {%- if post.excerpt %}
+    <p>{{ post.excerpt }}</p>
+    {%- endif %}
+    <span class="site-post-date">{{ post.dateLocal }}</span>
+  </article>
+  {%- endfor %}
+  </div>
+</div></section>
+{%- endif %}
+
+<section class="site-page d-section d-section-cta"><div class="site-page-inner">
+  <div class="d-cta reveal">
+    <div class="d-cta-copy">
+      <h2>{{ site.t.home_cta_title }}</h2>
+      {%- if site.page_contacto_subtitle %}
+      <p>{{ site.page_contacto_subtitle | safe }}</p>
+      {%- endif %}
+    </div>
+    <div class="d-cta-actions">
+      <a href="{{ site.paths.contacto }}" class="site-btn d-cta-btn-primary">{{ site.t.hero_contact }}</a>
+      {%- if site.whatsapp_number %}
+      <a href="https://wa.me/{{ site.whatsapp_number }}" class="site-btn-ghost d-cta-btn-outline" target="_blank" rel="noopener noreferrer">{% set icon = "whatsapp" %}{% set iconSize = 16 %}{% include "icon.njk" %} WhatsApp</a>
+      {%- endif %}
+      {%- if bizPhone %}
+      <a href="tel:{{ bizPhone | replace(' ', '') }}" class="site-btn-ghost d-cta-btn-outline">{% set icon = "phone" %}{% set iconSize = 16 %}{% include "icon.njk" %} {{ bizPhone }}</a>
+      {%- endif %}
+    </div>
+  </div>
+</div></section>

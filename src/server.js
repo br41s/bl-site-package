@@ -157,7 +157,7 @@ const notFound = notFoundHandler({
   siteDir: join(__dirname, "../_site"),
   webDir: join(__dirname, "../web"),
 });
-app.get(["/404", "/404.html"], notFound);
+app.get(/^\/(?:[a-z]{2}\/)?404(?:\.html)?$/, notFound);
 
 // Public site pages — Eleventy-built static HTML (site/ -> _site/), rebuilt
 // on every content write (see src/build/rebuild.js). `extensions: ["html"]`

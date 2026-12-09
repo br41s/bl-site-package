@@ -12,12 +12,12 @@
 <footer class="site-footer c-footer">
   <div class="site-footer-inner c-footer-grid">
     <div class="c-footer-brand">
-      <a href="/" class="site-nav-brand">
+      <a href="{{ site.paths.index }}" class="site-nav-brand">
         {%- if site.logo_ext -%}
         <img src="/uploads/logo.{{ site.logo_ext }}" alt="{{ site.company_name }}" class="site-logo-img">
         {%- else -%}
         <span class="c-logo-mark" aria-hidden="true">{{ brandInitial }}</span>
-        <span>{{ site.company_name or "Mi empresa" }}</span>
+        <span>{{ site.company_name or site.t.company_fallback }}</span>
         {%- endif -%}
       </a>
       {%- if fStreet or fCity or fHours or fPhone %}
@@ -29,34 +29,42 @@
       {%- endif %}
     </div>
     <div>
-      <p class="c-footer-title">Navegación</p>
+      <p class="c-footer-title">{{ site.t.footer_nav }}</p>
       <ul class="c-footer-list">
-        <li><a href="/">Inicio</a></li>
-        <li><a href="/quienes-somos">Quiénes somos</a></li>
-        <li><a href="/servicios">Servicios</a></li>
-        <li><a href="/contacto">Contacto</a></li>
-        <li><a href="/blog">Blog</a></li>
-        <li><a href="/productos">Catálogo</a></li>
-        {%- if site.b2b_enabled == "1" %}
-        <li><a href="/profesionales">Área de profesionales</a></li>
+        <li><a href="{{ site.paths.index }}">{{ site.t.nav_home }}</a></li>
+        {%- if site.paths.quienes %}
+        <li><a href="{{ site.paths.quienes }}">{{ site.t.nav_about }}</a></li>
+        {%- endif %}
+        {%- if site.paths.servicios %}
+        <li><a href="{{ site.paths.servicios }}">{{ site.t.nav_services }}</a></li>
+        {%- endif %}
+        {%- if site.paths.contacto %}
+        <li><a href="{{ site.paths.contacto }}">{{ site.t.nav_contact }}</a></li>
+        {%- endif %}
+        <li><a href="{{ site.paths.blog }}">{{ site.t.nav_blog }}</a></li>
+        {%- if site.lang == "es" or products.length %}
+        <li><a href="/productos">{{ site.t.nav_catalogue }}</a></li>
+        {%- endif %}
+        {%- if site.b2b_enabled == "1" and site.lang == i18n.default %}
+        <li><a href="/profesionales">{{ site.t.nav_b2b }}</a></li>
         {%- endif %}
       </ul>
     </div>
     <div>
-      <p class="c-footer-title">Legal</p>
+      <p class="c-footer-title">{{ site.t.footer_legal }}</p>
       <ul class="c-footer-list">
-        <li><a href="/aviso-legal">Aviso legal</a></li>
-        {%- if products.length %}
-        <li><a href="/condiciones">Condiciones de venta</a></li>
+        <li><a href="{{ site.paths.aviso_legal }}">{{ site.t.legal_notice }}</a></li>
+        {%- if products.length and site.lang == i18n.default %}
+        <li><a href="/condiciones">{{ site.t.legal_terms }}</a></li>
         {%- endif %}
-        <li><a href="/privacidad">Privacidad</a></li>
-        <li><a href="/cookies">Cookies</a></li>
-        <li><a href="/uso-de-ia">Uso de IA</a></li>
+        <li><a href="{{ site.paths.privacidad }}">{{ site.t.legal_privacy }}</a></li>
+        <li><a href="{{ site.paths.cookies }}">{{ site.t.legal_cookies }}</a></li>
+        <li><a href="{{ site.paths.uso_ia }}">{{ site.t.legal_ai }}</a></li>
       </ul>
     </div>
     {%- if site.biz_instagram or site.biz_facebook %}
     <div>
-      <p class="c-footer-title">Síguenos</p>
+      <p class="c-footer-title">{{ site.t.footer_follow }}</p>
       <div class="c-socials">
         {%- if site.biz_instagram %}
         <a href="{{ site.biz_instagram }}" class="c-social" aria-label="Instagram" target="_blank" rel="noopener noreferrer">{% set icon = "instagram" %}{% set iconSize = 18 %}{% include "icon.njk" %}</a>
@@ -72,7 +80,7 @@
     <span>{% if site.company_name %}© {{ site.year }} {{ site.company_name }}{% endif %}</span>
     {# Transparencia del art. 50 del Reglamento (UE) 2024/1689: el aviso viaja en
        la plantilla y aparece en todas las páginas, igual que en el pie original. #}
-    <p class="c-footer-ai">Parte de los contenidos de este sitio se generan con asistencia de inteligencia artificial. <a href="/uso-de-ia">Más información</a>.</p>
-    <p class="c-footer-credit">Creado por <a href="https://biglobster.top/" target="_blank" rel="noopener noreferrer">Biglobster</a></p>
+    <p class="c-footer-ai">{{ site.t.footer_ai_notice }} <a href="{{ site.paths.uso_ia }}">{{ site.t.footer_ai_more }}</a>.</p>
+    <p class="c-footer-credit">{{ site.t.footer_credit }} <a href="https://biglobster.top/" target="_blank" rel="noopener noreferrer">Biglobster</a></p>
   </div>
 </footer>

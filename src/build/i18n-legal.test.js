@@ -1,0 +1,198 @@
+// Multi-language legal pages (aviso-legal, privacidad, cookies, uso-de-ia):
+// localized generation, hreflang/canonical, translation notice, and the
+// byte-compatible single-language case. Lives in src/ (never under site/) so
+// the Eleventy data loader does not execute it.
+
+import { test, describe, before } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+process.env.BL_SITE_DISABLE_REBUILD = "1";
+process.env.DB_PATH = join(mkdtempSync(join(tmpdir(), "bl-site-i18n-legal-")), "app.db");
+
+const db = (await import("../db/database.js")).default;
+const { setConfig, setConfigI18n } = await import("../db/database.js");
+
+const root = join(import.meta.dirname, "../..");
+
+function seedBase(style) {
+  db.prepare("DELETE FROM config").run();
+  db.prepare("DELETE FROM config_i18n").run();
+  const put = db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)");
+  for (const [k, v] of Object.entries({
+    site_style: style,
+    company_name: "Taller Prueba",
+    site_url: "https://taller.example",
+    page_index_title: "Inicio ES",
+  })) put.run(k, v);
+}
+
+function build() {
+  const out = mkdtempSync(join(tmpdir(), "bl-site-i18n-legal-out-"));
+  const r = spawnSync(process.execPath, [join(root, "src/build/eleventy-child.js"), out], {
+    cwd: root,
+    env: { ...process.env },
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 0, `build failed:\n${r.stderr}\n${r.stdout}`);
+  return {
+    out,
+    read: (file) => readFileSync(join(out, file), "utf8"),
+  };
+}
+
+function countTag(html, tag) {
+  const re = new RegExp(`\\{%[-]?\\s*${tag}\\s`, "g");
+  return (html.match(re) || []).length;
+}
+
+describe("single language (no i18n config)", () => {
+  let b;
+  before(() => {
+    seedBase("");
+    b = build();
+  });
+
+  test("legal pages exist at root with lang es and expected titles, no hreflang, no translation notice", () => {
+    const cases = [
+      ["aviso-legal.html", "Aviso legal"],
+      ["privacidad.html", "Política de privacidad"],
+      ["cookies.html", "Política de cookies"],
+      ["uso-de-ia.html", "Uso de inteligencia artificial"],
+    ];
+    for (const [file, title] of cases) {
+      const html = b.read(file);
+      assert.ok(html.includes('<html lang="es"'), `${file} missing lang=es`);
+      assert.match(html, new RegExp(`<title>${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), `${file} wrong title`);
+      assert.ok(!html.includes("hreflang"), `${file} should not have hreflang`);
+      assert.ok(!html.includes("legal-translation-note"), `${file} should not have translation notice`);
+    }
+  });
+});
+
+describe("multi language (default de, site_languages de,es,en)", () => {
+  let b;
+  before(() => {
+    seedBase("");
+    setConfig("default_language", "de");
+    setConfig("site_languages", "de,es,en");
+    // default (de) content in bare keys
+    setConfig("page_index_title", "Start DE");
+    // make es and en live languages
+    setConfigI18n("page_index_title", "es", "Inicio ES");
+    setConfigI18n("page_index_title", "en", "Home EN");
+    b = build();
+  });
+
+  test("builds localized legal pages with correct lang", () => {
+    const de = b.read("impressum.html");
+    const es = b.read("es/aviso-legal.html");
+    const en = b.read("en/legal-notice.html");
+    assert.ok(de.includes('<html lang="de"'), de.slice(0, 200));
+    assert.ok(es.includes('<html lang="es"'), es.slice(0, 200));
+    assert.ok(en.includes('<html lang="en"'), en.slice(0, 200));
+
+    const dePriv = b.read("datenschutz.html");
+    const esPriv = b.read("es/privacidad.html");
+    const enPriv = b.read("en/privacy.html");
+    assert.ok(dePriv.includes('<html lang="de"'));
+    assert.ok(esPriv.includes('<html lang="es"'));
+    assert.ok(enPriv.includes('<html lang="en"'));
+
+    assert.ok(b.read("cookies.html").includes('<html lang="de"'));
+    assert.ok(b.read("es/cookies.html").includes('<html lang="es"'));
+    assert.ok(b.read("en/cookies.html").includes('<html lang="en"'));
+
+    assert.ok(b.read("ki-nutzung.html").includes('<html lang="de"'));
+    assert.ok(b.read("es/uso-de-ia.html").includes('<html lang="es"'));
+    assert.ok(b.read("en/ai-use.html").includes('<html lang="en"'));
+  });
+
+  test("datenschutz.html has hreflang de, es, en and x-default", () => {
+    const html = b.read("datenschutz.html");
+    assert.ok(html.includes('hreflang="de"'));
+    assert.ok(html.includes('hreflang="es"'));
+    assert.ok(html.includes('hreflang="en"'));
+    assert.ok(html.includes('hreflang="x-default"'));
+  });
+
+  test("datenschutz.html has translation notice linking to /es/privacidad", () => {
+    const html = b.read("datenschutz.html");
+    assert.ok(html.includes("legal-translation-note"));
+    assert.ok(html.includes('href="/es/privacidad"'));
+  });
+
+  test("es/privacidad.html does not contain translation notice", () => {
+    const html = b.read("es/privacidad.html");
+    assert.ok(!html.includes("legal-translation-note"));
+  });
+
+  test("internal legal links are localized per page language", () => {
+    const de = b.read("datenschutz.html");
+    const en = b.read("en/privacy.html");
+    // datenschutz links to cookies page in default (de) path
+    assert.ok(de.includes('href="/cookies"'));
+    // en privacy links to en cookies
+    assert.ok(en.includes('href="/en/cookies"'));
+  });
+});
+
+describe("multi language without Spanish (default de, site_languages de,en)", () => {
+  let b;
+  before(() => {
+    seedBase("");
+    setConfig("default_language", "de");
+    setConfig("site_languages", "de,en");
+    setConfig("page_index_title", "Start DE");
+    setConfigI18n("page_index_title", "en", "Home EN");
+    b = build();
+  });
+
+  test("datenschutz.html has no legal-translation-note", () => {
+    const html = b.read("datenschutz.html");
+    assert.ok(!html.includes("legal-translation-note"));
+  });
+});
+
+describe("legal partials keep same Nunjucks logic across languages", () => {
+  test("de and en partials have same number of {% if and {% for tags as es", () => {
+    const pages = ["aviso-legal", "privacidad", "cookies", "uso-de-ia"];
+    for (const page of pages) {
+      const es = readFileSync(join(root, "site/_includes/legal", `${page}.es.njk`), "utf8");
+      const de = readFileSync(join(root, "site/_includes/legal", `${page}.de.njk`), "utf8");
+      const en = readFileSync(join(root, "site/_includes/legal", `${page}.en.njk`), "utf8");
+      assert.equal(countTag(de, "if"), countTag(es, "if"), `${page} de if count`);
+      assert.equal(countTag(en, "if"), countTag(es, "if"), `${page} en if count`);
+      assert.equal(countTag(de, "for"), countTag(es, "for"), `${page} de for count`);
+      assert.equal(countTag(en, "for"), countTag(es, "for"), `${page} en for count`);
+    }
+  });
+});
+
+describe("multi language (default es) — J2 listKey alternates", () => {
+  let b;
+  before(() => {
+    seedBase("");
+    setConfig("default_language", "es");
+    setConfig("site_languages", "es,de");
+    setConfig("page_index_title", "Inicio ES");
+    setConfigI18n("page_index_title", "de", "Start DE");
+    b = build();
+  });
+
+  test("de/datenschutz.html carries hreflang alternates for es, de and x-default", () => {
+    const html = b.read("de/datenschutz.html");
+    assert.ok(html.includes('<html lang="de"'), html.slice(0, 200));
+    assert.ok(html.includes('hreflang="es"'));
+    assert.ok(html.includes('hreflang="de"'));
+    assert.ok(html.includes('hreflang="x-default"'));
+  });
+
+  test("sitemap has a <loc> for /de/datenschutz", () => {
+    const xml = b.read("sitemap.xml");
+    assert.ok(xml.includes("<loc>https://taller.example/de/datenschutz</loc>"), xml);
+  });
+});

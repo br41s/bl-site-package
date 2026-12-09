@@ -10,7 +10,7 @@ export function cleanUrlHandler({ exists = resolvesOnDisk } = {}) {
   return function cleanUrls(req, res, next) {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     const [path, query] = req.originalUrl.split("?");
-    if (!path.endsWith(".html") || path === "/404.html") return next();
+    if (!path.endsWith(".html") || path === "/404.html" || /^\/[a-z]{2}\/404\.html$/.test(path)) return next();
     // Same-origin paths only: `exists` ignores leading slashes, so `//productos/x.html`
     // would pass it and `Location: //productos/x` reads as a host to a browser.
     if (path.startsWith("//") || path.includes("\\") || !exists(path)) return next();

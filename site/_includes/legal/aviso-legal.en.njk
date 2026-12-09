@@ -1,0 +1,61 @@
+{#- Identity per art. 10 LSSI-CE. Every fact comes from the business's own
+    config (panel → Mi sitio → Notificaciones → Datos legales); nothing here
+    names the company that builds or hosts the site. -#}
+{%- set titular = site.legal_name or site.company_name or "The owner of this website" %}
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Legal notice</h1>
+{{ i18n.pages.legal | legalNotice("en", "aviso_legal", i18n.default) | safe }}
+
+  <div class="site-page-desc legal-doc reveal">
+
+    <h2>1. Identifying details</h2>
+    <p>In compliance with Article 10 of Law 34/2002 on information society services and electronic commerce (LSSI-CE), we inform you that this website belongs to:</p>
+    <ul>
+      <li><strong>Owner:</strong> {{ titular }}</li>
+      {%- if site.legal_id %}
+      <li><strong>Tax ID (NIF):</strong> {{ site.legal_id }}</li>
+      {%- endif %}
+      {%- if site.legal_address %}
+      <li><strong>Address:</strong> {{ site.legal_address }}</li>
+      {%- endif %}
+      {%- if site.legal_email %}
+      <li><strong>Email:</strong> <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a></li>
+      {%- endif %}
+      {%- if site.biz_phone %}
+      <li><strong>Phone:</strong> {{ site.biz_phone }}</li>
+      {%- endif %}
+      {%- if site.legal_registry %}
+      <li><strong>Registry details:</strong> {{ site.legal_registry }}</li>
+      {%- endif %}
+    </ul>
+    {%- if not site.legal_email %}
+    <p>You can write to us through the <a href="{{ site.paths.contacto }}">contact form</a>.</p>
+    {%- endif %}
+
+    <h2>2. Purpose and acceptance</h2>
+    <p>This website presents the activity of {{ titular }}{% if products.length %}, its product catalogue and the possibility of placing orders{% endif %}. Browsing it is unrestricted and free of charge and implies acceptance of this legal notice. {% if products.length %}Purchases are also governed by the <a href="/condiciones">Terms of sale</a>.{% endif %}</p>
+
+    <h2>3. Use of the site</h2>
+    <p>You agree to use the site lawfully and not to take any action that could damage it, overload it or prevent others from using it, such as introducing malicious code or extracting its content on a massive, automated basis.</p>
+
+    <h2>4. Intellectual and industrial property</h2>
+    <p>The site's own texts, designs, logos and other content belong to {{ titular }} or to those who have authorised their use. Reproducing, distributing or transforming them without authorisation is not permitted, except for personal and private use.</p>
+    {%- if products.length %}
+    <p>Product names, brands, photographs and descriptions belong to their manufacturers or distributors and are shown solely to identify the products we offer.</p>
+    {%- endif %}
+
+    <h2>5. Liability</h2>
+    <p>We endeavour to ensure that the information on the site is correct and up to date, but it may contain errors or omissions. {% if products.length %}If a price contains an obvious error, we will notify you before proceeding with your order, as explained in the <a href="/condiciones">Terms of sale</a>. {% endif %}We are not liable for service interruptions due to technical causes, maintenance or circumstances beyond our control.</p>
+
+    <h2>6. Links to other sites</h2>
+    <p>Links to third-party sites are provided for reference only. We do not control their content and are not responsible for it; if we become aware that a link leads to unlawful content, we will remove it.</p>
+
+    <h2>7. Personal data and cookies</h2>
+    <p>The processing of your personal data is explained in the <a href="{{ site.paths.privacidad }}">Privacy policy</a>, and what this site stores in your browser, in the <a href="{{ site.paths.cookies }}">Cookie policy</a>.</p>
+
+    <h2>8. Applicable law and jurisdiction</h2>
+    <p>This legal notice is governed by Spanish law. If you are a consumer, you may bring proceedings before the courts of your place of residence. In all other cases, the parties submit to the courts and tribunals of the owner's domicile.</p>
+
+    <p class="legal-updated">Last updated: 2 October 2026.</p>
+  </div>
+</div></main>

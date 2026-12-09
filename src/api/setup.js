@@ -2,6 +2,8 @@ import { Router } from "express";
 import { randomBytes } from "node:crypto";
 import db, { getConfig, setConfig } from "../db/database.js";
 import { requireAuth } from "../middleware/auth.js";
+import { SUPPORTED_LANGUAGES } from "../i18n/languages.js";
+import { LAYOUTS } from "../content/layouts.js";
 
 const router = Router();
 
@@ -28,7 +30,15 @@ router.post("/complete", (req, res) => {
       .json({ error: "La instalación ya está configurada" });
   }
 
-  const { companyName, sector, panelPassword, openrouterApiKey } = req.body;
+  const {
+    companyName,
+    sector,
+    panelPassword,
+    openrouterApiKey,
+    languages,
+    defaultLanguage,
+    siteStyle,
+  } = req.body;
 
   if (!companyName || !sector || !panelPassword) {
     return res
@@ -41,13 +51,77 @@ router.post("/complete", (req, res) => {
       .json({ error: "La contraseña debe tener mínimo 8 caracteres" });
   }
 
+  // Validate optional i18n/layout fields BEFORE any setConfig (a bad value must
+  // not leave a half-configured install behind).
+  let resolvedDefault = null;
+  let resolvedLanguages = null;
+  const languagesProvided = languages !== undefined;
+  const defaultLanguageProvided = defaultLanguage !== undefined;
+
+  if (languagesProvided || defaultLanguageProvided) {
+    let langs;
+    if (languagesProvided) {
+      if (!Array.isArray(languages) || languages.length < 1) {
+        return res.status(400).json({ error: "Idiomas no válidos" });
+      }
+      langs = languages.map((code) =>
+        typeof code === "string" ? code.trim().toLowerCase() : "",
+      );
+    } else {
+      // defaultLanguage given alone: languages = [it].
+      const dl =
+        typeof defaultLanguage === "string" ? defaultLanguage.trim().toLowerCase() : "";
+      langs = [dl];
+    }
+
+    if (langs.some((code) => !code || !Object.prototype.hasOwnProperty.call(SUPPORTED_LANGUAGES, code))) {
+      return res.status(400).json({ error: "Idioma no soportado" });
+    }
+    if (new Set(langs).size !== langs.length) {
+      return res.status(400).json({ error: "Los idiomas no pueden repetirse" });
+    }
+
+    let def;
+    if (defaultLanguageProvided) {
+      def = typeof defaultLanguage === "string" ? defaultLanguage.trim().toLowerCase() : "";
+      if (!def || !Object.prototype.hasOwnProperty.call(SUPPORTED_LANGUAGES, def)) {
+        return res.status(400).json({ error: "Idioma por defecto no válido" });
+      }
+      if (!langs.includes(def)) {
+        return res.status(400).json({ error: "El idioma por defecto debe estar en la lista de idiomas" });
+      }
+    } else {
+      // languages provided but no defaultLanguage: reject (default must be one of them).
+      return res.status(400).json({ error: "El idioma por defecto es obligatorio" });
+    }
+
+    resolvedDefault = def;
+    // Normalised: default first, then the rest in the given order.
+    resolvedLanguages = [def, ...langs.filter((code) => code !== def)];
+  }
+
+  let resolvedSiteStyle = "calida";
+  if (siteStyle !== undefined) {
+    if (typeof siteStyle !== "string" || !Object.prototype.hasOwnProperty.call(LAYOUTS, siteStyle)) {
+      return res.status(400).json({ error: "Estilo no válido" });
+    }
+    resolvedSiteStyle = siteStyle;
+  }
+
   setConfig("company_name", companyName);
   setConfig("sector", sector);
-  // New installs get the Cálida look (DESIGN.md §2). Existing deploys never
-  // run this, so they stay on the original look until the admin switches.
-  setConfig("site_style", "calida");
+  // New installs get the Cálida look by default (DESIGN.md §2). An explicit
+  // siteStyle from the wizard overrides it.
+  setConfig("site_style", resolvedSiteStyle);
   setConfig("panel_password", panelPassword);
   if (openrouterApiKey) setConfig("openrouter_api_key", openrouterApiKey);
+
+  // Only persist language config when it differs from a plain Spanish install
+  // (no keys written = single-language Spanish, like today).
+  if (resolvedLanguages && (resolvedLanguages.length > 1 || resolvedDefault !== "es")) {
+    setConfig("default_language", resolvedDefault);
+    setConfig("site_languages", resolvedLanguages.join(","));
+  }
 
   if (!getConfig("jwt_secret")) {
     setConfig("jwt_secret", randomBytes(32).toString("hex"));

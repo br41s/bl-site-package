@@ -1,10 +1,11 @@
 ---
 layout: base.njk
-permalink: "/404.html"
 eleventyExcludeFromCollections: true
-title: "Página no encontrada"
-description: "Esta página no existe o ha cambiado de dirección."
 pageStylesheet: "/404.css"
+pagination:
+  data: i18n.pages.notfound
+  size: 1
+  alias: language
 ---
 {#- The not-found page, built like any other so it follows site_style: nav,
     footer, fonts and tokens come from base.njk. src/not-found.js sends it with
@@ -12,6 +13,6 @@ pageStylesheet: "/404.css"
     Excluded from collections so the sitemap never lists it. -#}
 <main class="site-404"><section class="site-404-inner">
   <p class="site-404-code">404</p>
-  <h1 class="site-404-title">Página no encontrada</h1>
-  <a href="/" class="site-btn">Volver al inicio</a>
+  <h1 class="site-404-title">{{ site.t.notfound_title }}</h1>
+  <a href="{{ site.paths.index }}" class="site-btn">{{ site.t.back_home }}</a>
 </section></main>

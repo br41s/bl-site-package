@@ -1,0 +1,7 @@
+{%- if i18n.multi -%}
+<div class="site-lang-switch" aria-label="{{ site.t.nav_language }}">
+  {%- for l in i18n.languages -%}
+  <a href="{{ alternates | alternateUrl(l.code) or l.home }}" hreflang="{{ l.hreflang }}" lang="{{ l.hreflang }}" class="site-lang-link{% if l.code == site.lang %} active{% endif %}"{% if l.code == site.lang %} aria-current="true"{% endif %}>{{ l.code | upper }}</a>
+  {%- endfor -%}
+</div>
+{%- endif -%}

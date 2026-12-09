@@ -94,6 +94,23 @@ ven: pagan como lo tengáis acordado.
 
 ---
 
+**1f. Diseño e idiomas**
+
+Elige el aspecto de tu web. Los textos son los mismos en todos; puedes cambiarlo
+después desde el panel.
+
+- Estilo: Cálida (cercana, formas redondeadas) / Editorial (como una revista) /
+  Studio (atrevido, bloques de color) / Despacho (profesional, contacto siempre a la
+  vista) / Clásico (sobrio, fondo blanco)
+- Idiomas de la web: Español / Deutsch / English (marca todos los que quieras)
+- Idioma principal (el que se ve al entrar en tu dominio; no se puede cambiar después):
+
+Si eliges más de un idioma, envíanos los textos del punto 2 en cada idioma: una página
+sin traducir no aparece en ese idioma. El catálogo y el carrito se muestran solo en
+español.
+
+---
+
 **2. Páginas de tu web**
 
 Para cada página, escribe un título y una descripción breve.

@@ -3,6 +3,25 @@ permalink: /sitemap.xml
 eleventyExcludeFromCollections: true
 ---
 <?xml version="1.0" encoding="UTF-8"?>
+{%- if i18n.multi %}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+{%- if site.site_url and not site.staging %}
+{%- for item in collections.all %}
+  <url>
+    <loc>{{ item.url | absoluteUrl(site.site_url) }}</loc>
+    {%- if item.data.alternates and item.data.alternates.length > 1 %}
+    {%- for a in item.data.alternates %}
+    <xhtml:link rel="alternate" hreflang="{{ a.hreflang }}" href="{{ a.url | absoluteUrl(site.site_url) }}" />
+    {%- endfor %}
+    {%- for a in item.data.alternates %}{% if a.code == i18n.default %}
+    <xhtml:link rel="alternate" hreflang="x-default" href="{{ a.url | absoluteUrl(site.site_url) }}" />
+    {%- endif %}{% endfor %}
+    {%- endif %}
+  </url>
+{%- endfor %}
+{%- endif %}
+</urlset>
+{%- else %}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {%- if site.site_url and not site.staging %}
 {%- for item in collections.all %}
@@ -10,3 +29,4 @@ eleventyExcludeFromCollections: true
 {%- endfor %}
 {%- endif %}
 </urlset>
+{%- endif %}

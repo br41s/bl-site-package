@@ -1,14 +1,18 @@
 ---
 layout: base.njk
 navActive: quienes
-permalink: "/quienes-somos.html"
+pagination:
+  data: i18n.pages.quienes
+  size: 1
+  alias: language
+  addAllPagesToCollections: true
 ---
 {%- if not site.page_quienes_title %}
-<div class="construction-wrap"><div class="construction-icon">{% set icon = "sparkle" %}{% set iconSize = 48 %}{% include "icon.njk" %}</div><h1>Página en construcción</h1><p>Estamos preparando esta página. Vuelve pronto.</p><a href="/" class="site-btn">Volver al inicio</a></div>
+<div class="construction-wrap"><div class="construction-icon">{% set icon = "sparkle" %}{% set iconSize = 48 %}{% include "icon.njk" %}</div><h1>{{ site.t.construction_title }}</h1><p>{{ site.t.construction_text }}</p><a href="{{ site.paths.index }}" class="site-btn">{{ site.t.back_home }}</a></div>
 {%- else %}
 <main class="site-page"><div class="site-page-inner">
-  {%- if site.calida %}
-  <span class="c-chip reveal">Quiénes somos</span>
+  {%- if site.shaped %}
+  <span class="c-chip reveal">{{ site.t.nav_about }}</span>
   {%- endif %}
   <h1 class="reveal">{{ site.page_quienes_title | accentWord | safe }}</h1>
   {%- if site.page_quienes_subtitle %}
@@ -18,7 +22,7 @@ permalink: "/quienes-somos.html"
   <img src="{{ site.page_quienes_image }}" alt="{{ site.page_quienes_image_alt or (site.page_quienes_title | plainTitle) }}" class="site-page-image reveal" loading="lazy" decoding="async">
   {%- endif %}
   {%- if site.page_quienes_desc %}
-  {%- if site.calida and site.page_quienes_cards.cards.length %}
+  {%- if site.shaped and site.page_quienes_cards.cards.length %}
   {%- set sections = site.page_quienes_cards %}{% set cardFallback = "initial" %}
   {% include "content-sections-calida.njk" %}
   {%- else %}

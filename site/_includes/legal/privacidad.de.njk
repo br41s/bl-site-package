@@ -1,0 +1,136 @@
+{#- Art. 13 RGPD. Each section renders only when the feature it describes is
+    on, and states what the code does: the retention periods are the ones
+    src/privacy/retention.js enforces (site.retention), the data lists match
+    the tables in src/db/database.js. Change the code, change this page. -#}
+{%- set titular = site.legal_name or site.company_name or "Der Inhaber dieser Website" %}
+{%- set contacto %}{% if site.legal_email %}an <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %}über das <a href="{{ site.paths.contacto }}">Kontaktformular</a>{% endif %}{% endset %}
+{%- set whatsapp = site.whatsapp_bot_enabled == "1" %}
+{%- set chat = site.chat_widget_url and site.chat_widget_token %}
+{%- set turnstile = site.turnstile_site_key %}
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Datenschutzerklärung</h1>
+{{ i18n.pages.legal | legalNotice("de", "privacidad", i18n.default) | safe }}
+
+  <div class="site-page-desc legal-doc reveal">
+
+    <h2>1. Verantwortlicher für die Verarbeitung</h2>
+    <p>{{ titular }}{% if site.legal_id %}, mit NIF/Steuer-ID {{ site.legal_id }}{% endif %}{% if site.legal_address %}, Anschrift: {{ site.legal_address }}{% endif %}. Bei Fragen zu Ihren Daten schreiben Sie uns {{ contacto | safe }}.</p>
+
+    <h2>2. Welche Daten wir verarbeiten, zu welchem Zweck und wie lange</h2>
+
+    <h3>Kontaktformular</h3>
+    <ul>
+      <li><strong>Daten:</strong> Name, E-Mail-Adresse und die Nachricht, die Sie uns schreiben.</li>
+      <li><strong>Zweck:</strong> Beantwortung Ihrer Anfrage{% if site.mail_configured %} und Zusendung einer Kopie Ihrer Nachricht per E-Mail{% endif %}.</li>
+      <li><strong>Rechtsgrundlage:</strong> Ihre eigene Anfrage. Wenn Sie sich nach einem Produkt oder einer Bestellung erkundigen, die Durchführung vorvertraglicher Maßnahmen (Art. 6 Abs. 1 lit. b DSGVO/RGPD); andernfalls unser berechtigtes Interesse, Ihnen zu antworten (Art. 6 Abs. 1 lit. f DSGVO/RGPD).</li>
+      <li><strong>Speicherdauer:</strong> {{ site.retention.contactMonths }} Monate ab dem Zeitpunkt, zu dem Sie uns schreiben; danach wird die Nachricht automatisch gelöscht. Vorher, wenn Sie uns darum bitten.</li>
+    </ul>
+
+    {%- if products.length %}
+    <h3>Bestellungen</h3>
+    <ul>
+      <li><strong>Daten:</strong> Name, E-Mail-Adresse, Telefonnummer (optional), die von Ihnen hinzugefügten Anmerkungen, die Produkte, Mengen und Beträge{% if site.b2b_enabled == "1" %} und bei Bestellungen von Unternehmen der Firmenname{% endif %}. Wenn Sie eine Lieferung nach Hause wünschen, auch die Adresse, die Sie uns für die Zustellung angeben.{% if site.card_payments %} Wenn Sie mit Karte bezahlen, auch die Vorgangsnummer und das Ergebnis der Zahlung; die Kartendaten erhalten wir nicht.{% endif %}</li>
+      <li><strong>Zweck:</strong> Bearbeitung Ihrer Bestellung, der Zahlung, der Lieferung, von Rücksendungen und der Gewährleistung sowie Erfüllung unserer buchhalterischen und steuerlichen Pflichten.</li>
+      <li><strong>Rechtsgrundlage:</strong> die Erfüllung des Kaufvertrags (Art. 6 Abs. 1 lit. b DSGVO/RGPD) und die Erfüllung rechtlicher Verpflichtungen (Art. 6 Abs. 1 lit. c DSGVO/RGPD).</li>
+      <li><strong>Speicherdauer:</strong> {{ site.retention.orderYears }} Jahre ab der Bestellung, entsprechend der Aufbewahrungsfrist für Handelsunterlagen (Art. 30 des Código de Comercio); danach wird sie automatisch gelöscht.</li>
+    </ul>
+    {%- endif %}
+
+    {%- if site.b2b_enabled == "1" %}
+    <h3>Bereich für Geschäftskunden</h3>
+    <ul>
+      <li><strong>Daten:</strong> Firmenname, NIF/Steuer-ID, Kontaktperson, E-Mail-Adresse, Telefon, Datum Ihres letzten Zugriffs und Ihr Passwort, das wir nur in irreversibel verschlüsselter Form speichern (niemand, auch wir nicht, kann es lesen).</li>
+      <li><strong>Zweck:</strong> Ihnen Zugang zu Ihren Geschäftskundenpreisen zu geben und Ihre Bestellungen zu verwalten.</li>
+      <li><strong>Rechtsgrundlage:</strong> die Geschäftsbeziehung mit Ihrem Unternehmen (Art. 6 Abs. 1 lit. b DSGVO/RGPD).</li>
+      <li><strong>Speicherdauer:</strong> solange das Konto aktiv ist. Wird das Konto geschlossen, wird es gelöscht; Bestellungen, die Sie getätigt haben, werden gemäß dem vorstehenden Abschnitt aufbewahrt.</li>
+    </ul>
+    {%- endif %}
+
+    {%- if whatsapp %}
+    <h3>Unterhaltungen über WhatsApp</h3>
+    <ul>
+      <li><strong>Daten:</strong> Ihre Telefonnummer, der Name Ihres WhatsApp-Profils, der Inhalt der Unterhaltung und die Daten, die Sie uns darin mitteilen (zum Beispiel Ihr Name oder Ihr Anliegen).</li>
+      <li><strong>Zweck:</strong> Beantwortung Ihrer Anfrage. Die ersten Antworten werden von einem Assistenten mit künstlicher Intelligenz erzeugt, der sich als solcher vorstellt und die Unterhaltung an eine Person weitergibt, wenn es nötig ist (siehe <a href="{{ site.paths.uso_ia }}">Einsatz von KI</a>).</li>
+      <li><strong>Rechtsgrundlage:</strong> Ihre eigene Anfrage, wenn Sie uns schreiben (Art. 6 Abs. 1 lit. b oder, wenn es nicht um einen Kauf geht, 6 Abs. 1 lit. f DSGVO/RGPD).</li>
+      <li><strong>Speicherdauer:</strong> so lange wie nötig, um Ihre Anfrage zu bearbeiten. Sie können uns jederzeit bitten, die Unterhaltung zu löschen.</li>
+    </ul>
+    {%- endif %}
+
+    {%- if chat %}
+    <h3>Webchat</h3>
+    <ul>
+      <li><strong>Daten:</strong> der Inhalt der Unterhaltung, die Daten, die Sie uns darin mitteilen (zum Beispiel Ihr Name, Ihre E-Mail-Adresse oder Ihr Anliegen), eine in Ihrem Browser gespeicherte Gesprächskennung sowie technische Daten Ihrer Verbindung (IP-Adresse, Browser, Sprache, Seite, von der aus Sie schreiben).</li>
+      <li><strong>Zweck:</strong> Beantwortung Ihrer Anfrage.{% if whatsapp %} Die ersten Antworten werden von einem Assistenten mit künstlicher Intelligenz erzeugt, der sich als solcher vorstellt und die Unterhaltung an eine Person weitergibt, wenn es nötig ist (siehe <a href="{{ site.paths.uso_ia }}">Einsatz von KI</a>).{% endif %}</li>
+      <li><strong>Rechtsgrundlage:</strong> Ihre eigene Anfrage, wenn Sie uns schreiben (Art. 6 Abs. 1 lit. b oder, wenn es nicht um einen Kauf geht, 6 Abs. 1 lit. f DSGVO/RGPD).</li>
+      <li><strong>Speicherdauer:</strong> so lange wie nötig, um Ihre Anfrage zu bearbeiten, und höchstens 24 Monate. Sie können uns jederzeit bitten, die Unterhaltung zu löschen.</li>
+    </ul>
+    {%- endif %}
+
+    <h3>Sicherheit der Website</h3>
+    <ul>
+      <li>Um den massenhaften Versand von Formularen zu bremsen, merkt sich der Server Ihre IP-Adresse nur im Arbeitsspeicher und für wenige Minuten; er speichert sie nicht.</li>
+      <li>Wenn der Spamfilter eine Nachricht aus dem Kontaktformular verwirft, wird diese Nachricht nicht gespeichert, aber die darin enthaltene E-Mail-Adresse wird im technischen Protokoll des Servers vermerkt, um eine irrtümlich verworfene echte Nachricht auffinden zu können.</li>
+      {%- if turnstile %}
+      <li>Das Kontaktformular verwendet Cloudflare Turnstile, um zu prüfen, ob es von einer Person abgesendet wird (siehe Abschnitt 4).</li>
+      {%- endif %}
+      <li>Wie jeder Webserver kann auch unserer technische Daten jedes Besuchs (IP-Adresse, Datum und aufgerufene Seite) für begrenzte Zeit zu seiner Sicherheit und seinem Betrieb protokollieren.</li>
+      <li><strong>Rechtsgrundlage:</strong> unser berechtigtes Interesse, die Website und ihre Nutzer zu schützen (Art. 6 Abs. 1 lit. f DSGVO/RGPD).</li>
+    </ul>
+
+    <h2>3. Pflichtangaben</h2>
+    <p>Die in jedem Formular als Pflichtfelder gekennzeichneten Angaben sind erforderlich, um Ihr Anliegen zu bearbeiten. Ohne sie können wir Ihnen nicht antworten{% if products.length %} und Ihre Bestellung nicht bearbeiten{% endif %}.</p>
+
+    <h2>4. An wen wir Ihre Daten übermitteln</h2>
+    <p>Wir verkaufen Ihre Daten nicht und verwenden sie nicht für Werbung. Nur die folgenden Stellen erhalten sie, soweit erforderlich:</p>
+    <ul>
+      <li><strong>Unser Anbieter für Hosting und technische Wartung der Website</strong>, als Auftragsverarbeiter.</li>
+      <li><strong>Unser E-Mail-Anbieter</strong>, der E-Mails sendet und empfängt, als Auftragsverarbeiter.</li>
+      {%- if products.length %}
+      <li><strong>Transportunternehmen</strong>, wenn Ihre Bestellung versendet wird: nur Name, Lieferadresse und Telefonnummer.</li>
+      <li><strong>Der öffentliche Adressdienst CartoCiudad (Instituto Geográfico Nacional de España)</strong> bei einer Bestellung: Wenn Sie Ihre Adresse in der Bestellung eingeben, wird der von Ihnen eingegebene Text über unseren Server in dessen Vorschlagsdienst abgefragt, um Ihnen Adressen zur Auswahl anzubieten. Er erhält weder Ihre IP-Adresse noch Ihren Namen noch die Daten Ihrer Bestellung.</li>
+      <li><strong>Banken</strong> bei der Abwicklung von Zahlungen und Rückerstattungen.</li>
+      {%- if site.card_payments %}
+      <li><strong>MONEI</strong>, unser Zahlungsdienstleister, wenn Sie mit Karte bezahlen: Wir übermitteln den Betrag, die Bestellnummer, Ihren Namen und Ihre E-Mail-Adresse, und Sie geben die Kartendaten direkt auf dessen Zahlungsseite ein. MONEI verarbeitet die Zahlungsdaten gemäß seiner eigenen Datenschutzerklärung.</li>
+      {%- endif %}
+      {%- endif %}
+      <li><strong>Öffentliche Verwaltungen</strong> (zum Beispiel die spanische Steuerbehörde Agencia Tributaria), wenn uns ein Gesetz dazu verpflichtet.</li>
+      {%- if turnstile %}
+      <li><strong>Cloudflare, Inc.</strong> (Vereinigte Staaten), das den Dienst Turnstile im Kontaktformular bereitstellt und technische Daten Ihres Browsers und Ihrer Verbindung erhält.</li>
+      {%- endif %}
+      {%- if whatsapp %}
+      <li><strong>Meta Platforms</strong> (WhatsApp Business), über die die Nachrichten ein- und ausgehen; eine Plattform zur Gesprächsverwaltung; und <strong>OpenRouter, Inc.</strong> (Vereinigte Staaten), die den Zugang zum KI-Modell bereitstellt, das die automatischen Antworten erzeugt. Sie handeln als Auftragsverarbeiter.</li>
+      {%- endif %}
+      {%- if chat %}
+      <li><strong>Unser Anbieter für Hosting und technische Wartung</strong>, der die Gesprächsplattform des Webchats auf Servern in der Europäischen Union betreibt{% if not whatsapp %}; und, wenn die Unterhaltung von einem KI-Assistenten geführt wird, <strong>OpenRouter, Inc.</strong> (Vereinigte Staaten), die den Zugang zum Modell bereitstellt, das die automatischen Antworten erzeugt{% endif %}. Sie handeln als Auftragsverarbeiter.</li>
+      {%- endif %}
+    </ul>
+    {%- if products.length %}
+    <p>Einige Produktbilder werden von den Servern unseres Kataloganbieters geladen; beim Anzeigen verbindet sich Ihr Browser mit diesem Server, der Ihre IP-Adresse erhält. Wir übermitteln ihm keine weiteren Daten.</p>
+    {%- endif %}
+
+    <h2>5. Internationale Datenübermittlungen</h2>
+    {%- if turnstile or whatsapp or chat %}
+    <p>Die im vorstehenden Abschnitt genannten, in den Vereinigten Staaten ansässigen Anbieter können Daten außerhalb des Europäischen Wirtschaftsraums verarbeiten. Dies geschieht mit den in der DSGVO vorgesehenen Garantien: dem EU-US-Datenschutzrahmen (Data Privacy Framework), wenn das Unternehmen diesem beigetreten ist, oder andernfalls den Standardvertragsklauseln der Europäischen Kommission.</p>
+    {%- else %}
+    <p>Wir nehmen keine internationalen Übermittlungen Ihrer Daten vor. Sollte einer unserer Anbieter sie außerhalb des Europäischen Wirtschaftsraums verarbeiten müssen, würde dies mit den in der DSGVO vorgesehenen Garantien erfolgen.</p>
+    {%- endif %}
+
+    <h2>6. Automatisierte Entscheidungen</h2>
+    <p>Wir treffen keine ausschließlich auf einer automatisierten Verarbeitung beruhenden Entscheidungen, die Ihnen gegenüber rechtliche Wirkung entfalten oder Sie in ähnlicher Weise erheblich beeinträchtigen, und wir erstellen keine Profile.</p>
+
+    <h2>7. Ihre Rechte</h2>
+    <p>Sie können jederzeit von uns verlangen, <strong>Auskunft</strong> über Ihre Daten zu erhalten, sie zu <strong>berichtigen</strong>, zu <strong>löschen</strong>, ihrer Verarbeitung zu <strong>widersprechen</strong>, sie <strong>einzuschränken</strong> oder sie in einem Format zu erhalten, das Sie an einen anderen Verantwortlichen übertragen können (<strong>Datenübertragbarkeit</strong>). Schreiben Sie uns {{ contacto | safe }} und geben Sie an, welches Recht Sie ausüben möchten; wir werden Sie nur dann bitten, Ihre Identität nachzuweisen, wenn wir begründete Zweifel daran haben. Wir antworten innerhalb eines Monats.</p>
+    <p>Wenn Sie der Meinung sind, dass wir Ihrem Anliegen nicht ordnungsgemäß nachgekommen sind, können Sie sich bei der spanischen Datenschutz-Aufsichtsbehörde <strong>Agencia Española de Protección de Datos (AEPD)</strong> beschweren (<a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer">www.aepd.es</a>).</p>
+
+    <h2>8. Minderjährige</h2>
+    <p>Diese Website richtet sich nicht an Minderjährige unter 14 Jahren, und wir erheben deren Daten nicht wissentlich.</p>
+
+    <h2>9. Cookies</h2>
+    <p>Was diese Website in Ihrem Browser speichert, wird in der <a href="{{ site.paths.cookies }}">Cookie-Richtlinie</a> erläutert.</p>
+
+    <h2>10. Änderungen dieser Richtlinie</h2>
+    <p>Wenn wir die Art und Weise ändern, wie wir Ihre Daten verarbeiten, werden wir diese Seite und das unten stehende Datum aktualisieren.</p>
+
+    <p class="legal-updated">Letzte Aktualisierung: {% if products.length %}16. November 2026{% elif site.card_payments %}12. November 2026{% else %}2. Oktober 2026{% endif %}.</p>
+  </div>
+</div></main>

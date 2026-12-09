@@ -6,7 +6,7 @@
   by the tokens each style already defines.
 -#}
 {%- if site.servicios_overview.length %}
-<nav class="svc-overview reveal" aria-label="Servicios de esta página">
+<nav class="svc-overview reveal" aria-label="{{ site.t.services_overview_label }}">
   <ul class="svc-grid">
     {%- for it in site.servicios_overview %}
     <li><a class="svc-card" href="#{{ it.id }}">
@@ -32,6 +32,6 @@
     </li>
     {%- endfor %}
   </ul>
-  <a class="site-btn svc-ai-cta" href="{{ ai.url }}" target="_blank" rel="noopener">{{ ai.label }}<span class="visually-hidden"> (se abre en una pestaña nueva)</span></a>
+  <a class="site-btn svc-ai-cta" href="{{ ai.url }}" target="_blank" rel="noopener">{{ ai.label }}<span class="visually-hidden"> {{ site.t.new_tab }}</span></a>
 </section>
 {%- endif %}

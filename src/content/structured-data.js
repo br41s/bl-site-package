@@ -158,7 +158,8 @@ export function buildArticleLd(article, site) {
 
   const url = (site.site_url || "").trim();
   if (url) {
-    const postUrl = `${url}/blog/${article.slug}`;
+    const postPath = article.url || `/blog/${article.slug}`;
+    const postUrl = `${url}${postPath}`;
     ld.url = postUrl;
     ld.mainEntityOfPage = { "@type": "WebPage", "@id": postUrl };
     if (site.logo_ext) {
@@ -167,6 +168,14 @@ export function buildArticleLd(article, site) {
         url: `${url}/uploads/logo.${site.logo_ext}`,
       };
     }
+  }
+
+  // inLanguage only in multi-language sites, using the post's language hreflang.
+  if (site && site.multi) {
+    const langCode = article.lang;
+    const langs = Array.isArray(site.languages) ? site.languages : [];
+    const found = langs.find((l) => l && l.code === langCode);
+    if (found && found.hreflang) ld.inLanguage = found.hreflang;
   }
 
   return ld;

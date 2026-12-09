@@ -17,7 +17,7 @@
     }
     .setup-card {
       width: 100%;
-      max-width: 480px;
+      max-width: 560px;
       background: var(--color-surface, #1c1b19);
       border: 1px solid var(--color-border, #393836);
       border-radius: 16px;
@@ -42,7 +42,10 @@
     .step-dot.done { background: #4f98a3; }
     .form-group { margin-bottom: 1.25rem; }
     .form-group label { display: block; font-size: 0.875rem; font-weight: 500; color: var(--color-text, #cdccca); margin-bottom: 0.5rem; }
-    .form-group input, .form-group select {
+    .form-group input[type="text"],
+    .form-group input[type="password"],
+    .form-group input[type="email"],
+    .form-group select {
       width: 100%; padding: 0.625rem 0.875rem;
       background: var(--color-surface-2, #201f1d);
       border: 1px solid var(--color-border, #393836);
@@ -80,6 +83,29 @@
     .step-panel.active { display: block; }
     .step-title { font-size: 1.0625rem; font-weight: 600; color: var(--color-text, #cdccca); margin-bottom: 0.25rem; }
     .step-subtitle { font-size: 0.875rem; color: var(--color-text-muted, #797876); margin-bottom: 1.5rem; }
+    /* Design radio cards */
+    .choice-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .form-group .choice-card {
+      display: flex; gap: 0.75rem; align-items: flex-start;
+      padding: 0.75rem 0.875rem;
+      border: 1px solid var(--color-border, #393836);
+      border-radius: 10px;
+      background: var(--color-surface-2, #201f1d);
+      cursor: pointer;
+    }
+    .choice-card:hover { border-color: #4f98a3; }
+    .choice-card input { margin-top: 0.2rem; accent-color: #01696f; flex-shrink: 0; }
+    .choice-card .choice-name { display: block; font-size: 0.9375rem; font-weight: 500; color: var(--color-text, #cdccca); }
+    .choice-card .choice-desc { display: block; font-size: 0.8125rem; color: var(--color-text-muted, #797876); margin-top: 0.15rem; }
+    .choice-card:has(input:checked) { border-color: #01696f; background: rgba(1,105,111,0.08); }
+    /* Language checkboxes */
+    .lang-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+    .form-group .lang-option {
+      display: flex; align-items: center; gap: 0.625rem;
+      font-size: 0.9375rem; color: var(--color-text, #cdccca);
+      cursor: pointer;
+    }
+    .lang-option input { accent-color: #01696f; width: 16px; height: 16px; }
   </style>
 </head>
 <body>
@@ -100,9 +126,10 @@
         <div class="step-dot active" id="dot-1"></div>
         <div class="step-dot" id="dot-2"></div>
         <div class="step-dot" id="dot-3"></div>
+        <div class="step-dot" id="dot-4"></div>
       </div>
 
-      <!-- Step 1 -->
+      <!-- Step 1: Tu empresa -->
       <div class="step-panel active" id="step-1">
         <div class="step-title">Tu empresa</div>
         <div class="step-subtitle">El agente usará estos datos para personalizar el contenido.</div>
@@ -127,8 +154,71 @@
         <div class="error-msg" id="error-1"></div>
       </div>
 
-      <!-- Step 2 -->
+      <!-- Step 2: Diseño e idiomas -->
       <div class="step-panel" id="step-2">
+        <div class="step-title">Diseño e idiomas</div>
+        <div class="step-subtitle">Elige el aspecto de la web y los idiomas en los que se publicará.</div>
+
+        <div class="form-group">
+          <label>Diseño de la web</label>
+          <div class="choice-list" id="site-style-choices">
+            <label class="choice-card">
+              <input type="radio" name="site-style" value="calida" checked>
+              <span>
+                <span class="choice-name">Cálida</span>
+                <span class="choice-desc">Cálida y cercana: formas redondeadas, fondo crema e imagen orgánica.</span>
+              </span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="site-style" value="clasico">
+              <span>
+                <span class="choice-name">Clásico</span>
+                <span class="choice-desc">Sobria y directa: fondo blanco, tipografía clásica, sin adornos.</span>
+              </span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="site-style" value="editorial">
+              <span>
+                <span class="choice-name">Editorial</span>
+                <span class="choice-desc">Como una revista: cabecera centrada, grandes titulares y secciones numeradas.</span>
+              </span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="site-style" value="studio">
+              <span>
+                <span class="choice-name">Studio</span>
+                <span class="choice-desc">Atrevida y gráfica: bloques de color, mayúsculas y tarjetas con sombra marcada.</span>
+              </span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="site-style" value="despacho">
+              <span>
+                <span class="choice-name">Despacho</span>
+                <span class="choice-desc">Profesional y de confianza: barra de contacto, ficha de contacto en portada y pie oscuro.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Idiomas de la web</label>
+          <div class="lang-list" id="lang-choices">
+            <label class="lang-option"><input type="checkbox" name="site-lang" value="es" checked> Español</label>
+            <label class="lang-option"><input type="checkbox" name="site-lang" value="de"> Deutsch</label>
+            <label class="lang-option"><input type="checkbox" name="site-lang" value="en"> English</label>
+          </div>
+          <label for="default-language">Idioma principal (sin prefijo en la URL)</label>
+          <select id="default-language"></select>
+          <div class="hint">Los demás idiomas se publican en /de/, /en/… y solo cuando su página de inicio tenga título.</div>
+        </div>
+
+        <button class="btn-primary" id="btn-step2">Continuar →</button>
+        <button class="btn-secondary" id="btn-back2">← Atrás</button>
+        <div class="error-msg" id="error-2"></div>
+      </div>
+
+      <!-- Step 3: Agente de contenidos -->
+      <div class="step-panel" id="step-3">
         <div class="step-title">Agente de contenidos</div>
         <div class="step-subtitle">El agente genera artículos de blog y textos web con IA.</div>
         <div class="form-group">
@@ -136,13 +226,13 @@
           <input type="password" id="api-key" placeholder="sk-or-v1-..." autocomplete="off">
           <div class="hint">Obtén tu clave gratis en <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Usamos el modelo gratuito por defecto.</div>
         </div>
-        <button class="btn-primary" id="btn-step2">Continuar →</button>
-        <button class="btn-secondary" id="btn-skip2">Saltar por ahora</button>
-        <div class="error-msg" id="error-2"></div>
+        <button class="btn-primary" id="btn-step3">Continuar →</button>
+        <button class="btn-secondary" id="btn-skip3">Saltar por ahora</button>
+        <div class="error-msg" id="error-3"></div>
       </div>
 
-      <!-- Step 3 -->
-      <div class="step-panel" id="step-3">
+      <!-- Step 4: Seguridad del panel -->
+      <div class="step-panel" id="step-4">
         <div class="step-title">Seguridad del panel</div>
         <div class="step-subtitle">Define la contraseña para acceder al panel de gestión.</div>
         <div class="form-group">
@@ -154,7 +244,8 @@
           <input type="password" id="panel-password-confirm" placeholder="Repite la contraseña" autocomplete="new-password">
         </div>
         <button class="btn-primary" id="finish-btn">Finalizar configuración</button>
-        <div class="error-msg" id="error-3"></div>
+        <button class="btn-secondary" id="btn-back4">← Atrás</button>
+        <div class="error-msg" id="error-4"></div>
       </div>
     </div>
   </div>
