@@ -3,7 +3,7 @@
     src/privacy/retention.js enforces (site.retention), the data lists match
     the tables in src/db/database.js. Change the code, change this page. -#}
 {%- set titular = site.legal_name or site.company_name or "El titular de este sitio web" %}
-{%- set contacto %}{% if site.legal_email %}<a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %}el <a href="{{ site.paths.contacto }}">formulario de contacto</a>{% endif %}{% endset %}
+{%- set contacto %}{% if site.legal_email %}a <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %}a través del <a href="{{ site.paths.contacto }}">formulario de contacto</a>{% endif %}{% endset %}
 {%- set whatsapp = site.whatsapp_bot_enabled == "1" %}
 {%- set chat = site.chat_widget_url and site.chat_widget_token %}
 {%- set turnstile = site.turnstile_site_key %}
@@ -13,7 +13,7 @@
   <div class="site-page-desc legal-doc reveal">
 
     <h2>1. Responsable del tratamiento</h2>
-    <p>{{ titular }}{% if site.legal_id %}, con NIF {{ site.legal_id }}{% endif %}{% if site.legal_address %}, con domicilio en {{ site.legal_address }}{% endif %}. Para cualquier cuestión sobre tus datos, escríbenos a {{ contacto | safe }}.</p>
+    <p>{{ titular }}{% if site.legal_id %}, con NIF {{ site.legal_id }}{% endif %}{% if site.legal_address %}, con domicilio en {{ site.legal_address }}{% endif %}. Para cualquier cuestión sobre tus datos, escríbenos {{ contacto | safe }}.</p>
 
     <h2>2. Qué datos tratamos, para qué y durante cuánto tiempo</h2>
 
@@ -118,7 +118,7 @@
     <p>No tomamos decisiones basadas únicamente en un tratamiento automatizado que produzcan efectos jurídicos sobre ti ni te afecten de forma similar, ni elaboramos perfiles.</p>
 
     <h2>7. Tus derechos</h2>
-    <p>Puedes pedirnos en cualquier momento <strong>acceder</strong> a tus datos, <strong>rectificarlos</strong>, <strong>suprimirlos</strong>, <strong>oponerte</strong> a su tratamiento, <strong>limitarlo</strong> o recibirlos en un formato que puedas llevar a otro responsable (<strong>portabilidad</strong>). Escríbenos a {{ contacto | safe }} indicando qué derecho quieres ejercer; solo te pediremos que acredites tu identidad si tenemos dudas razonables sobre ella. Te responderemos en el plazo de un mes.</p>
+    <p>Puedes pedirnos en cualquier momento <strong>acceder</strong> a tus datos, <strong>rectificarlos</strong>, <strong>suprimirlos</strong>, <strong>oponerte</strong> a su tratamiento, <strong>limitarlo</strong> o recibirlos en un formato que puedas llevar a otro responsable (<strong>portabilidad</strong>). Escríbenos {{ contacto | safe }} indicando qué derecho quieres ejercer; solo te pediremos que acredites tu identidad si tenemos dudas razonables sobre ella. Te responderemos en el plazo de un mes.</p>
     <p>Si crees que no hemos atendido bien tu solicitud, puedes reclamar ante la <strong>Agencia Española de Protección de Datos</strong> (<a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer">www.aepd.es</a>).</p>
 
     <h2>8. Menores</h2>

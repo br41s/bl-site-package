@@ -5,7 +5,7 @@ import { SUPPORTED_LANGUAGES } from "../i18n/languages.js";
 // translation prompt keeps it in sync; structured-data.js recognises all three.
 export const FAQ_HEADINGS = {
   es: "Preguntas frecuentes",
-  de: "Häufig gestellte Fragen",
+  de: "Häufige Fragen",
   en: "Frequently asked questions",
 };
 

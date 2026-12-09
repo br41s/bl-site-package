@@ -99,7 +99,8 @@ las dos claves la web es la de siempre, solo en español y con las mismas URL.
 
 - El idioma principal va en la raíz; los demás en `/de/` y `/en/`, con las URL de las
   páginas traducidas (`/de/ueber-uns`, `/en/about-us`…). Solo `/setup` elige el idioma
-  principal: cambiarlo después movería todas las URL.
+  principal: cambiarlo después movería todas las URL. El setup y el panel lo avisan
+  con un «Importante».
 - En el panel (Mi sitio → Diseño → **Idiomas**) se activan los idiomas; cada página y
   cada artículo se edita por idioma. Una página o un artículo sin traducir no se
   publica en ese idioma, y un idioma no aparece hasta que su portada tiene título.

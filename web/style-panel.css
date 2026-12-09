@@ -1302,7 +1302,7 @@ body {
 }
 .lang-config-option input { accent-color: var(--accent); width: 16px; height: 16px; }
 .lang-config-option input:disabled { opacity: 0.6; cursor: not-allowed; }
-.lang-config-note { font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.25rem; }
+.lang-config-note { font-size: 0.8125rem; line-height: 1.5; margin-top: 0.5rem; padding: 0.5rem 0.75rem; border-left: 3px solid #c47f17; background: rgba(196, 127, 23, 0.14); color: var(--text-primary, #1a1a1a); border-radius: 4px; }
 
 /* ── i18n: blog language badge ─────────────────────────────────── */
 .lang-badge {

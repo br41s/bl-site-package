@@ -285,9 +285,12 @@ FLEET_PASSWORD_BLCLIENTE=... SITE_ACCESS_USER=... SITE_ACCESS_PASSWORD=... \
 - El contenido vive en `scripts/seed-demo-content.mjs`: `es` es la fuente y `de`
   y `en` son traducciones con la misma forma. Para otro idioma, añade su objeto y
   su código a `SITE_LANGUAGES`.
-- El bloque de preguntas de Servicios en alemán e inglés se titula `## FAQ`: el
-  parser (`FAQ_HEADING_TEXT` en `src/content/structured-data.js`) solo reconoce
-  títulos en español y la palabra `FAQ`.
+- Las preguntas frecuentes van con el título de cada idioma («Preguntas
+  frecuentes», «Häufige Fragen», «Frequently asked questions»), que el parser
+  (`FAQ_HEADING_TEXT` en `src/content/structured-data.js`) reconoce.
+- **Solo sirve en una instancia cuyo idioma principal sea el español** (o sin
+  configurar). Si es otro, se para antes de escribir: el español iría a los textos
+  del idioma principal.
 
 ---
 

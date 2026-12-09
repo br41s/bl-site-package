@@ -148,7 +148,7 @@ describe("translateFields", () => {
     assert.equal(body.max_tokens, 16000);
     const system = body.messages.find((m) => m.role === "system").content;
     assert.ok(system.includes("Preguntas frecuentes"), system);
-    assert.ok(system.includes("Häufig gestellte Fragen"), system);
+    assert.ok(system.includes("Häufige Fragen"), system);
     stub.restore();
   });
 });

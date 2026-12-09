@@ -118,6 +118,18 @@ export function planPosts(existing, demo, lang) {
 
 // What a language's translation writes: its texts plus one alt text per page
 // image (imageAlts is keyed by the image config key).
+// The demo writes Spanish into the plain config keys and posts without lang,
+// which is where the DEFAULT language lives. On an instance whose default is
+// another language that would overwrite its main content, so stop instead.
+export function defaultLanguageMismatch(config) {
+  const current = (config && config.default_language) || "es"; // empty = "es"
+  if (current !== DEFAULT_LANGUAGE) {
+    throw new Error(
+      `el idioma por defecto de la instancia es "${current}" y la demo usa "${DEFAULT_LANGUAGE}": no se escribe nada`,
+    );
+  }
+}
+
 export function buildTranslationTexts(demoLang) {
   const texts = { ...demoLang.texts };
   for (const [imageKey, alt] of Object.entries(demoLang.imageAlts || {})) {
@@ -577,6 +589,7 @@ async function main(argv) {
     apiRequest(args.baseUrl, "GET", "/api/blog/posts", { token }),
   ]);
   const currentPosts = Array.isArray(currentPostsRes?.posts) ? currentPostsRes.posts : [];
+  defaultLanguageMismatch(currentConfig); // throws before any write
 
   if (args.write) {
     const backupDir = process.env.SEED_BACKUP_DIR || join(ROOT, ".seed-backups");

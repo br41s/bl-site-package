@@ -179,7 +179,8 @@ How it is wired, and what must stay true:
   2). `site/_data/site.js` runs two transforms over the *sanitized* HTML — never the
   Markdown, so `formatContent` stays the one XSS boundary — and only when
   `site.calida`: `src/content/faq-accordion.js` turns the FAQ block `buildFaqLd`
-  reads (`## Preguntas frecuentes` + `###` questions, two or more answered) into
+  reads (`## Preguntas frecuentes`, `## Häufige Fragen` or `## Frequently asked
+  questions` + `###` questions, two or more answered; `FAQ_HEADING_TEXT`) into
   `<details class="c-faq">`, and `base.njk` emits the page's FAQPage JSON-LD from
   `site.page_faq_ld[navActive]`; then `src/content/content-cards.js` turns every
   other `###` block of Servicios and Quiénes somos into a card
@@ -247,7 +248,7 @@ differs between checkouts of the same commit).
   translated body are not rewritten to the language's URLs, and product links still go to the
   Spanish catalogue.
 - **The FAQ heading is per language.** `FAQ_HEADING_TEXT` (`src/content/structured-data.js`)
-  matches «Preguntas frecuentes», «Häufig gestellte Fragen» and «Frequently asked questions»
+  matches «Preguntas frecuentes», «Häufige Fragen» (or «Häufig gestellte Fragen») and «Frequently asked questions»
   (and «FAQ»); the translation prompt maps one to the other (`FAQ_HEADINGS`), so a translated
   guide keeps its FAQPage JSON-LD and the Cálida accordion.
 - **UI strings** come from `src/i18n/strings/{es,de,en}.js` (`site.t.*`); the browser's
