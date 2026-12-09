@@ -6,7 +6,7 @@ pagination:
   size: 1
   alias: post
   addAllPagesToCollections: true
-permalink: "/blog/{{ post.slug }}.html"
+permalink: "{{ post.url }}.html"
 eleventyComputed:
   title: "{{ post.title }}"
   description: "{{ post.excerpt }}"
@@ -18,7 +18,7 @@ eleventyComputed:
 <script type="application/ld+json">{{ post.faq_ld | jsonLd | safe }}</script>
 {%- endif %}
 <main class="site-page"><div class="site-page-inner site-post-content">
-  <a href="/blog" class="site-back-link">← Volver al blog</a>
+  <a href="{{ site.paths.blog }}" class="site-back-link">{{ site.t.blog_back }}</a>
   {%- if post.badgesList.length %}
   <div class="site-post-badges">
     {%- for b in post.badgesList %}
@@ -27,7 +27,7 @@ eleventyComputed:
   </div>
   {%- endif %}
   <h1>{{ post.title }}</h1>
-  <span class="site-post-date">{{ post.dateEs }} · {{ post.readingTime }} min de lectura</span>
+  <span class="site-post-date">{{ post.dateLocal }} · {{ post.readingTime }} {{ site.t.blog_reading }}</span>
   {%- if post.excerpt %}
   <p class="site-post-summary">{{ post.excerpt }}</p>
   {%- endif %}
@@ -36,14 +36,14 @@ eleventyComputed:
   {%- endif %}
   <div class="site-post-body">{{ post.contentHtml | safe }}</div>
   {%- if post.cta_url %}
-  <a href="{{ post.cta_url }}" class="site-btn site-post-cta"{% if not post.ctaSameSite %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ post.cta_label or "Ver ficha original" }}</a>
+  <a href="{{ post.cta_url }}" class="site-btn site-post-cta"{% if not post.ctaSameSite %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ post.cta_label or site.t.blog_cta_default }}</a>
   {%- endif %}
   {%- if post.related.length %}
   <aside class="site-related-posts">
-    <h2>También te puede interesar</h2>
+    <h2>{{ site.t.blog_related }}</h2>
     <ul>
       {%- for r in post.related %}
-      <li><a href="/blog/{{ r.slug }}">{{ r.title }}</a></li>
+      <li><a href="{{ r.url }}">{{ r.title }}</a></li>
       {%- endfor %}
     </ul>
   </aside>

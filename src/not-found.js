@@ -17,11 +17,26 @@ export function notFoundHandler({ siteDir, webDir }) {
   const built = join(siteDir, "404.html");
   const fallback = join(webDir, "404.html");
   return function notFound(req, res) {
-    res.status(404).sendFile(built, (err) => {
-      if (!err || res.headersSent) return;
+    const langMatch = /^\/([a-z]{2})(?:\/|$)/.exec(req.path || "");
+    const langBuilt = langMatch ? join(siteDir, langMatch[1], "404.html") : null;
+    const sendFallback = () => {
       res.status(404).sendFile(fallback, (err2) => {
         if (err2 && !res.headersSent) res.status(404).json({ error: "Not found" });
       });
-    });
+    };
+    const sendDefault = () => {
+      res.status(404).sendFile(built, (err) => {
+        if (!err || res.headersSent) return;
+        sendFallback();
+      });
+    };
+    if (langBuilt) {
+      res.status(404).sendFile(langBuilt, (err) => {
+        if (!err || res.headersSent) return;
+        sendDefault();
+      });
+      return;
+    }
+    sendDefault();
   };
 }

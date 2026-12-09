@@ -6,6 +6,7 @@ import { mdToPlain, buildFaqLd } from "../content/structured-data.js";
 import { toSlug } from "../sync/liderpapel/parse.js";
 import { isSmtpConfigured } from "../mail/mailer.js";
 import { normalizeForSearch } from "../utils/text.js";
+import { pagePath, resolveLanguages } from "../i18n/languages.js";
 
 // GET /api/knowledge — everything the WhatsApp / web-chat lead bot
 // (hermes-sandbox/scripts/whatsapp-lead-bot) may answer a visitor from. The
@@ -20,12 +21,19 @@ import { normalizeForSearch } from "../utils/text.js";
 
 const router = Router();
 
-const PAGE_URLS = {
-  index: "/",
-  quienes: "/quienes-somos",
-  servicios: "/servicios",
-  contacto: "/contacto",
-};
+function pageUrls() {
+  const { default: def } = resolveLanguages({
+    siteLanguages: getConfig("site_languages") || "",
+    defaultLanguage: getConfig("default_language") || "",
+  });
+  return {
+    index: pagePath("index", def, def),
+    quienes: pagePath("quienes", def, def),
+    servicios: pagePath("servicios", def, def),
+    contacto: pagePath("contacto", def, def),
+  };
+}
+
 const MAX_PAGE_CHARS = 2000;
 const MAX_ARTICLE_CHARS = 1500;
 const MAX_EXCERPT_CHARS = 300;
@@ -91,7 +99,7 @@ export function buildBusiness() {
 // that read it.
 export function buildPages() {
   const pages = {};
-  for (const [name, url] of Object.entries(PAGE_URLS)) {
+  for (const [name, url] of Object.entries(pageUrls())) {
     const title = stripAccentWord(getConfig(`page_${name}_title`));
     const subtitle = getConfig(`page_${name}_subtitle`);
     const desc = getConfig(`page_${name}_desc`);

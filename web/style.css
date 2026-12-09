@@ -112,6 +112,34 @@ body {
   color: var(--text-primary);
   background: var(--bg-subtle);
 }
+/* Language switcher (lang-switch.njk, only on multi-language sites). Clásico
+   and Cálida use these; Editorial, Studio and Despacho restyle it in their sheets. */
+.site-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.site-lang-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.site-lang-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+.site-lang-link.active {
+  color: var(--text-primary);
+  background: var(--accent-light);
+}
 .site-nav-links {
   display: flex;
   gap: 0.25rem;

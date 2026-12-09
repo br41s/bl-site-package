@@ -132,6 +132,50 @@ sola entrada, `shoroban-prod`.
 
 ---
 
+## Funciones nuevas: apagadas en los clientes, encendidas en el canario
+
+Regla de Brais (2026-12-09). Cambia el papel de la instancia de pruebas: deja
+de estar sin configurar.
+
+1. **Lo que cambia lo que ve un visitante, o las URLs, sale apagado.** Una
+   función nueva que altere el HTML público o las direcciones del sitio llega
+   a cada cliente desactivada y se enciende cliente a cliente desde `/setup` o
+   el panel. Las correcciones, la seguridad y el rendimiento sin cambio visible
+   salen encendidos para todos.
+2. **Un cliente que no enciende nada no ve cambiar su HTML.** Lo garantiza
+   `src/build/single-language-snapshot.test.js`: construye un despliegue con la
+   forma del de Shoroban (un idioma, aspecto Clásico, catálogo, B2B, blog,
+   WhatsApp; datos inventados en `src/build/fixtures/shoroban-like.js`) y
+   compara el hash de cada página con `fixtures/single-language-snapshot.json`.
+   Una página nueva, perdida o distinta hace fallar `npm test`. Si un cambio
+   *debe* alterar esas páginas (una corrección visible, por ejemplo), se
+   regenera con
+   `UPDATE_SNAPSHOT=1 node --test src/build/single-language-snapshot.test.js`
+   y la PR dice qué cambia y por qué. Solo se normalizan el año del pie y el
+   orden de las líneas del sitemap: Eleventy ordena `collections.all` por la
+   fecha de creación de cada fichero fuente, que depende del checkout y no del
+   código.
+3. **Canario obligatorio.** La instancia de referencia
+   (`https://cliente.biglobster.top`, `role: reference` en
+   `fleet/manifest.json`) corre con **todas** las opciones encendidas y
+   vigilada. Todo cambio del repo se despliega ahí primero (pasos 5 y 6 del
+   flujo) y solo pasa a un cliente cuando está en verde: `fleet-check` y el
+   agente de mantenimiento sin alertas. Si falla, se arregla ahí antes de
+   seguir.
+4. Las opciones no se retiran por falta de uso.
+
+**Opciones excluyentes.** Algunas no caben todas en una instancia: los cinco
+estilos (`site_style`: Clásico, Cálida, Editorial, Studio, Despacho) son uno
+por sitio. La referencia corre uno, y se cambia al estilo que toque un cambio
+mientras se valida; los otros cuatro quedan cubiertos en cada `npm test` por los
+tests de build por estilo (`src/build/layout-*.test.js`,
+`src/build/calida-sections.test.js`), que construyen cada estilo con contenido
+de ejemplo, en uno y en varios idiomas. Lo que esos tests no ven es el aspecto:
+un cambio de CSS o de plantilla de un estilo se mira además en local, con
+capturas de escritorio y móvil, antes del merge.
+
+---
+
 ## Inventario de la flota (`fleet/manifest.json`)
 
 Qué despliegues existen, de qué cliente son, dónde corren y cómo se

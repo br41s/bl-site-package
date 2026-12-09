@@ -6,6 +6,8 @@ import { renderCatalogueLinks } from "../../src/content/guide-buttons.js";
 import { productSlugsIn, ctaProductSlug } from "../../src/content/guide-links.js";
 import { toSlug } from "../../src/sync/liderpapel/parse.js";
 import { enrichProduct } from "./lib/enrichProduct.js";
+import { prefixFor, resolveLanguages, SUPPORTED_LANGUAGES } from "../../src/i18n/languages.js";
+import loadI18n from "../../src/i18n/load-i18n.js";
 
 // The catalogue rows the published posts link to — only those, and including
 // products no longer sold, which is exactly what renderCatalogueLinks needs to
@@ -45,6 +47,13 @@ export default function () {
     ),
     logo_ext: getConfig("logo_ext") || "",
   };
+  const { default: defaultLang } = resolveLanguages({
+    siteLanguages: getConfig("site_languages") || "",
+    defaultLanguage: getConfig("default_language") || "",
+  });
+  const i18n = loadI18n();
+  site.multi = i18n.multi;
+  site.languages = i18n.languages;
 
   const rows = db
     .prepare(
@@ -81,30 +90,76 @@ export default function () {
     return { url: p?.categoryUrl || "/productos", label: "Ver alternativas" };
   };
 
-  // Related posts: the 3 most recent OTHER published posts. Rows are already
-  // sorted created_at DESC, so this needs no extra query or relevance model —
-  // and unlike a hand-picked list, it can never point at a post that later
-  // gets unpublished or deleted.
+  const liveLangSet = new Set((i18n.languages || []).map((l) => l.code));
+  // Filter out posts whose resolved lang is not a LIVE language.
+  const liveRows = rows.filter((a) => {
+    const lang = a.lang || defaultLang;
+    return liveLangSet.has(lang);
+  });
+
+  // Build alternates map by translation group: group key = translation_of ?? id.
+  const groupMap = new Map();
+  for (const a of liveRows) {
+    const key = a.translation_of || a.id;
+    if (!groupMap.has(key)) groupMap.set(key, []);
+    groupMap.get(key).push(a);
+  }
+
   const asRelated = (a) => ({
     slug: a.slug,
     title: a.title,
     image_url: a.image_url,
     image_alt: a.image_alt,
+    url: a.url,
   });
 
-  return rows.map((a) => {
+  return liveRows.map((a) => {
     const cta = resolveCta(a);
+    const lang = a.lang || defaultLang;
+    const langMeta = SUPPORTED_LANGUAGES[lang] || SUPPORTED_LANGUAGES[defaultLang];
+    const url = prefixFor(lang, defaultLang) + "/blog/" + a.slug;
+    // alternates: published/included posts of same group, ordered like i18n.languages, only if group has 2+
+    const groupKey = a.translation_of || a.id;
+    const group = groupMap.get(groupKey) || [a];
+    let alternates = [];
+    if (group.length >= 2) {
+      const byLang = new Map(group.map((p) => [p.lang || defaultLang, p]));
+      alternates = (i18n.languages || [])
+        .map((l) => {
+          const p = byLang.get(l.code);
+          if (!p) return null;
+          return { code: l.code, hreflang: l.hreflang, url: prefixFor(l.code, defaultLang) + "/blog/" + p.slug };
+        })
+        .filter(Boolean);
+    }
+    const articleForLd = { ...a, lang, url };
     return {
       ...a,
+      lang,
+      url,
+      alternates,
       cta_url: cta.url,
       cta_label: cta.label,
       contentHtml: renderCatalogueLinks(formatContent(a.content, { catalogueImages }), lookup),
       dateEs: new Date(a.created_at).toLocaleDateString("es-ES"),
+      dateLocal: new Date(a.created_at).toLocaleDateString(langMeta.locale),
       // BlogPosting + (when the post has a FAQ section) FAQPage JSON-LD, emitted
       // per post in site/blog-post.njk. buildFaqLd returns null when no FAQ.
-      article_ld: buildArticleLd(a, site),
+      article_ld: buildArticleLd(articleForLd, site),
       faq_ld: buildFaqLd(a.content),
-      related: rows.filter((r) => r.id !== a.id).slice(0, 3).map(asRelated),
+      related: liveRows
+        .filter((r) => r.id !== a.id && (r.lang || defaultLang) === lang)
+        .slice(0, 3)
+        .map((r) => {
+          const rLang = r.lang || defaultLang;
+          return {
+            slug: r.slug,
+            title: r.title,
+            image_url: r.image_url,
+            image_alt: r.image_alt,
+            url: prefixFor(rLang, defaultLang) + "/blog/" + r.slug,
+          };
+        }),
       badgesList: (a.badges || "").split(",").map((s) => s.trim()).filter(Boolean),
       // A CTA to this same site (e.g. one of its own product pages) stays in the
       // tab; only an external one opens a new tab.

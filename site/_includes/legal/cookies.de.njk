@@ -1,0 +1,61 @@
+{#- Lists every cookie and browser-storage key the public site writes. If code
+    adds one (web/site.js, web/cart.js, web/game/, src/api/b2b.js), it goes
+    here too — this page is the reason the site needs no consent banner. -#}
+{%- set titular = site.legal_name or site.company_name or "Der Inhaber dieser Website" %}
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Cookie-Richtlinie</h1>
+{{ i18n.pages.legal | legalNotice("de", "cookies", i18n.default) | safe }}
+
+  <div class="site-page-desc legal-doc reveal">
+
+    <p><strong>Kurz gesagt:</strong> Diese Website verwendet keine Analyse-, Werbe- oder Drittanbieter-Cookies. Sie speichert in Ihrem Browser nur das, was für die Funktionen unbedingt erforderlich ist, die Sie selbst nutzen, wie den Warenkorb{% if site.b2b_enabled == "1" %} oder den Zugang für Geschäftskunden{% endif %}. Deshalb bitten wir Sie nicht um Ihre Einwilligung zu Cookies.</p>
+
+    <h2>1. Was sind Cookies?</h2>
+    <p>Cookies sind kleine Dateien, die eine Website in Ihrem Browser speichert. Der <em>lokale Speicher</em> (<em>localStorage</em>) ist eine ähnliche Technik: Daten, die der Browser auf Ihrem Gerät speichert und die nicht von selbst an einen Server gesendet werden. Das Gesetz behandelt beides gleich (Artikel 22.2 der LSSI-CE).</p>
+
+    <h2>2. Was wir speichern</h2>
+    <ul>
+      {%- if site.b2b_enabled == "1" %}
+      <li><strong><code>bl_b2b</code></strong> — technisch notwendiges Erstanbieter-Cookie. Hält Ihre Sitzung im Bereich für Geschäftskunden aufrecht. Es ist 30 Tage gültig oder bis Sie sich abmelden. Es wird nur erstellt, wenn Sie sich mit einem Unternehmenskonto anmelden.</li>
+      <li><strong><code>bl_b2b_v1</code></strong> — lokaler Speicher. Merkt sich, dass eine Geschäftskunden-Sitzung geöffnet ist, um Ihnen Ihre Preise anzuzeigen. Wird beim Abmelden gelöscht.</li>
+      {%- endif %}
+      {%- if products.length %}
+      <li><strong><code>bl_cart_v1</code></strong> — lokaler Speicher. Speichert die Produkte in Ihrem Warenkorb, während Sie surfen. Wird beim Abschluss der Bestellung gelöscht.</li>
+      {%- endif %}
+      <li><strong><code>bl-theme</code></strong> — lokaler Speicher. Merkt sich, ob Sie den hellen oder den dunklen Modus gewählt haben. Wird nur gespeichert, wenn Sie die Schaltfläche zum Umschalten des Modus verwenden.</li>
+      {%- if site.hero_game == "1" %}
+      <li><strong><code>bl-game-best</code></strong> — lokaler Speicher. Speichert Ihre beste Punktzahl im Minispiel auf der Startseite. Wird nur gespeichert, wenn Sie spielen.</li>
+      {%- endif %}
+      {%- if site.chat_widget_url and site.chat_widget_token %}
+      <li><strong><code>cw_conversation</code></strong> — lokaler Speicher des Webchats. Speichert eine Kennung Ihrer Unterhaltung, damit Sie sie bei einem späteren Besuch fortsetzen können. Wird nur erstellt, wenn Sie den Chat öffnen und schreiben.</li>
+      {%- endif %}
+    </ul>
+    <p>Alle sind notwendig, um Ihnen einen von Ihnen angeforderten Dienst bereitzustellen (den Warenkorb, Ihre Sitzung, Ihre Modus-Einstellung), weshalb das Gesetz keine Einwilligung verlangt. Keines dient dazu, Sie über andere Websites hinweg zu verfolgen oder Profile zu erstellen.</p>
+
+    <h2>3. Inhalte von anderen Servern</h2>
+    <ul>
+      {%- if products.length %}
+      <li><strong>Produktbilder.</strong> Einige Produktfotos werden direkt von den Servern unseres Kataloganbieters geladen. Wie bei jedem Bild im Internet verbindet sich Ihr Browser mit diesem Server, der Ihre IP-Adresse und technische Browserdaten erhält und seiner eigenen Richtlinie unterliegt. Wir übermitteln ihm keine weiteren Daten.</li>
+      {%- endif %}
+      {%- if site.chat_widget_url and site.chat_widget_token %}
+      <li><strong>Webchat.</strong> Die Chat-Schaltfläche und das Gesprächsfenster werden von der Gesprächsplattform unseres Anbieters für Hosting und technische Wartung auf Servern in der Europäischen Union geladen. Wenn Sie den Chat öffnen, verbindet sich Ihr Browser mit diesem Server, der Ihre IP-Adresse und technische Browserdaten erhält. Es werden keine Tracker und keine Werbung geladen.</li>
+      {%- endif %}
+      {%- if site.card_payments %}
+      <li><strong>Kartenzahlung.</strong> Wenn Sie die Zahlung per Karte wählen, verlassen Sie beim Klicken auf „Comprar ahora“ („Jetzt kaufen“) diese Website und gelangen auf die Zahlungsseite unseres Anbieters MONEI. Diese Seite gehört MONEI und unterliegt dessen eigener Cookie- und Datenschutzrichtlinie; diese Website lädt während Ihres Besuchs nichts von MONEI in Ihren Browser.</li>
+      {%- endif %}
+      {%- if site.turnstile_site_key %}
+      <li><strong>Anti-Spam-Prüfung des Kontaktformulars.</strong> Auf der Kontaktseite wird Cloudflare Turnstile (Cloudflare, Inc.) geladen, das prüft, ob das Formular von einer Person abgesendet wird. Dazu werden technische Daten Ihres Browsers und Ihrer Verbindung ausgewertet. Siehe die <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">Datenschutzhinweise zu Turnstile</a>.</li>
+      {%- endif %}
+      <li>Die Schriftarten und die übrigen Ressourcen der Website werden von diesem selben Server bereitgestellt.</li>
+    </ul>
+
+    <h2>4. Wie Sie sie löschen können</h2>
+    <p>Sie können Cookies und den lokalen Speicher jederzeit über die Einstellungen Ihres Browsers löschen (in der Regel unter „Datenschutz“ oder „Website-Daten“). Wenn Sie dies tun, wird Ihr Warenkorb geleert und Sie müssen sich erneut anmelden.</p>
+
+    <h2>5. Änderungen</h2>
+    <p>Sollten wir künftig Cookies verwenden, die Ihre Einwilligung erfordern, werden wir Sie vor deren Setzung um Einwilligung bitten und diese Seite aktualisieren.</p>
+
+    <p><strong>Verantwortlicher:</strong> {{ titular }}<br>Weitere Informationen in der <a href="{{ site.paths.privacidad }}">Datenschutzerklärung</a>.</p>
+    <p class="legal-updated">Letzte Aktualisierung: {% if site.card_payments %}12. November 2026{% else %}2. Oktober 2026{% endif %}.</p>
+  </div>
+</div></main>

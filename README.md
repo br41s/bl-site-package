@@ -74,23 +74,47 @@ Con el estilo Clásico el cuerpo se muestra tal cual, como hasta ahora.
 
 ## Estilos
 
-El aspecto de la web se elige en el panel (Mi sitio → Apariencia → **Estilo**) y se
-guarda en `site_style`:
+El aspecto de la web se elige en el asistente de `/setup` o en el panel (Mi sitio →
+Diseño → **Estilo**) y se guarda en `site_style`. Los cinco comparten el mismo
+contenido; cambia la estructura (cabecera, portada, pie) y la tipografía:
 
 - **Cálida** (`calida`): Fraunces + Nunito, fondo crema, superficies teñidas con el
   color destacado, esquinas de 24 px, portada con imagen en forma orgánica. Es el estilo
-  con el que arranca toda instalación nueva (lo escribe el asistente de `/setup`).
+  que propone el asistente de `/setup` en una instalación nueva.
+- **Editorial** (`editorial`): como una revista; cabecera centrada, titulares grandes y
+  secciones numeradas.
+- **Studio** (`studio`): bloques de color, mayúsculas, cinta de frases y tarjetas con
+  sombra marcada.
+- **Despacho** (`despacho`): barra de contacto arriba, ficha de contacto en la portada,
+  franja de datos de confianza y pie oscuro.
 - **Clásico** (vacío o `clasico`): el aspecto original. Las instalaciones existentes no
   tienen valor guardado y conservan su aspecto hasta que el administrador cambie.
 
-La especificación completa está en `DESIGN.md`.
+La especificación completa está en `DESIGN.md` (§2 y §11).
+
+## Idiomas
+
+Opcional: español, alemán e inglés (`site_languages`, `default_language`). Sin ninguna de
+las dos claves la web es la de siempre, solo en español y con las mismas URL.
+
+- El idioma principal va en la raíz; los demás en `/de/` y `/en/`, con las URL de las
+  páginas traducidas (`/de/ueber-uns`, `/en/about-us`…). Solo `/setup` elige el idioma
+  principal: cambiarlo después movería todas las URL.
+- En el panel (Mi sitio → Diseño → **Idiomas**) se activan los idiomas; cada página y
+  cada artículo se edita por idioma. Una página o un artículo sin traducir no se
+  publica en ese idioma, y un idioma no aparece hasta que su portada tiene título.
+- Cada página lleva `<html lang>`, su canonical, `hreflang` recíprocos con `x-default` y
+  un selector de idioma; el sitemap incluye todas las versiones.
+- El catálogo, el carrito, el área de profesionales, las condiciones de venta y el panel
+  siguen solo en español. Los textos legales están en los tres idiomas; con el español
+  activo, el alemán y el inglés remiten a la versión española como la que prevalece.
 
 ## Funcionalidades del panel
 
 - Gestión de blog: crear, editar, publicar y eliminar artículos.
 - Agente de marketing con IA mediante OpenRouter.
 - Configuración de páginas, textos y logo.
-- Apariencia: estilo de la web (Cálida o Clásico), color destacado, bordes, tema y portada de inicio.
+- Diseño: estilo de la web (Cálida, Editorial, Studio, Despacho o Clásico), idiomas, color destacado, bordes, tema y portada de inicio.
 - Bandeja de mensajes enviados desde el formulario de contacto.
 - Catálogo: visibilidad por producto, reservas, fichas propias y estado de la sincronización.
 - Portada de la tienda: bloques de merchandising sobre el catálogo, automáticos o curados a mano.

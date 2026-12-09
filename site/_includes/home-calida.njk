@@ -1,6 +1,6 @@
 {#-
   Home page in the Cálida style (DESIGN.md §5.2 to §5.6). index.njk includes
-  it when site.calida and keeps the original home for Clásico.
+  it when site.shaped and keeps the original home for Clásico.
 
   Two blocks here mirror markup that lives elsewhere, on purpose:
   - the hero game (canvas, HUD, hint, game-over dialog) mirrors index.njk's:
@@ -16,7 +16,7 @@
   the same partial /servicios renders) and falls back to the tint band when
   the body has none.
 -#}
-{%- set heroGame = site.hero_game == "1" -%}
+{%- set heroGame = site.hero_game == "1" and site.lang == "es" -%}
 {%- set bizPhone = site.biz_phone | trim -%}
 {%- set bizHours = site.biz_hours | trim -%}
 {%- set hoursShort = bizHours if (bizHours | length) <= 40 else "" -%}
@@ -42,7 +42,7 @@
       {%- if site.page_index_desc %}
       <p class="site-hero-desc reveal">{{ site.page_index_desc | safe }}</p>
       {%- endif %}
-      <div class="site-hero-actions reveal"><a href="/productos" class="site-btn">Ver catálogo {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a><a href="/contacto" class="site-btn-ghost">Contactar</a>{% if heroGame %}<button type="button" class="site-btn-ghost hero-game-play" hidden>▶ Jugar a repartir</button>{% endif %}</div>
+      <div class="site-hero-actions reveal">{% if site.lang == "es" or products.length %}<a href="/productos" class="site-btn">{{ site.t.hero_catalogue }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>{% endif %}<a href="{{ site.paths.contacto }}" class="site-btn-ghost">{{ site.t.hero_contact }}</a>{% if heroGame %}<button type="button" class="site-btn-ghost hero-game-play" hidden>▶ Jugar a repartir</button>{% endif %}</div>
       {%- if site.highlights.length %}
       <ul class="c-highlights reveal">
         {%- for h in site.highlights %}
@@ -60,7 +60,7 @@
       <div class="c-blob-fill" aria-hidden="true"></div>
       {%- endif %}
       {%- if bizPhone %}
-      <a href="tel:{{ bizPhone | replace(' ', '') }}" class="c-float-card c-drift"><span class="c-icon-circle">{% set icon = "phone" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span><span class="c-float-text"><small>Llámanos</small><b>{{ bizPhone }}</b></span></a>
+      <a href="tel:{{ bizPhone | replace(' ', '') }}" class="c-float-card c-drift"><span class="c-icon-circle">{% set icon = "phone" %}{% set iconSize = 20 %}{% include "icon.njk" %}</span><span class="c-float-text"><small>{{ site.t.hero_call }}</small><b>{{ bizPhone }}</b></span></a>
       {%- endif %}
       {%- if hoursShort %}
       <span class="c-float-chip c-drift-slow">{% set icon = "clock" %}{% set iconSize = 16 %}{% include "icon.njk" %}{{ hoursShort }}</span>
@@ -95,13 +95,13 @@
   {%- if site.page_servicios_cards.cards.length %}
   <div class="c-section-head reveal">
     <div>
-      <span class="c-chip">Servicios</span>
+      <span class="c-chip">{{ site.t.nav_services }}</span>
       <h2>{{ site.page_servicios_title | accentWord | safe }}</h2>
       {%- if site.page_servicios_subtitle %}
       <p class="c-section-lead">{{ site.page_servicios_subtitle | safe }}</p>
       {%- endif %}
     </div>
-    <a href="/servicios" class="c-link">Ver todos los servicios {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+    <a href="{{ site.paths.servicios }}" class="c-link">{{ site.t.home_services_all }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
   </div>
   <div class="c-card-grid reveal">
     {%- set cardFallback = "number" %}
@@ -112,13 +112,13 @@
   {%- else %}
   <div class="c-band reveal">
     <div class="c-band-copy">
-      <span class="c-chip">Servicios</span>
+      <span class="c-chip">{{ site.t.nav_services }}</span>
       <h2>{{ site.page_servicios_title | accentWord | safe }}</h2>
       {%- if site.page_servicios_subtitle %}
       <p>{{ site.page_servicios_subtitle | safe }}</p>
       {%- endif %}
     </div>
-    <a href="/servicios" class="site-btn">Ver servicios {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+    <a href="{{ site.paths.servicios }}" class="site-btn">{{ site.t.home_services_more }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
   </div>
   {%- endif %}
 </div></section>
@@ -126,13 +126,13 @@
 {%- if site.page_quienes_title %}
 <section class="site-page c-section"><div class="site-page-inner c-about">
   <div class="c-about-copy reveal">
-    <span class="c-chip">Quiénes somos</span>
+    <span class="c-chip">{{ site.t.nav_about }}</span>
     <h2>{{ site.page_quienes_title | accentWord | safe }}</h2>
     {%- if site.page_quienes_subtitle %}
     <p class="c-lead">{{ site.page_quienes_subtitle | safe }}</p>
     {%- endif %}
     {{ site.page_quienes_desc_html | firstParagraph | safe }}
-    <a href="/quienes-somos" class="c-link">Conocer al equipo {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+    <a href="{{ site.paths.quienes }}" class="c-link">{{ site.t.home_about_link }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
   </div>
   {%- if site.page_quienes_image %}
   <div class="c-about-visual reveal">
@@ -142,29 +142,30 @@
   {%- endif %}
 </div></section>
 {%- endif %}
-{%- if articles.length %}
+{%- set latestPosts = (articles | byLang(site.lang)) -%}
+{%- if latestPosts.length %}
 <section class="site-page c-section"><div class="site-page-inner">
   <div class="c-section-head reveal">
     <div>
-      <span class="c-chip">Blog</span>
-      <h2>Últimas publicaciones</h2>
+      <span class="c-chip">{{ site.t.nav_blog }}</span>
+      <h2>{{ site.t.home_posts_title }}</h2>
     </div>
-    <a href="/blog" class="c-link">Ver todas {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+    <a href="{{ site.paths.blog }}" class="c-link">{{ site.t.home_posts_all_short }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
   </div>
   <div class="c-post-grid">
-  {%- for post in articles.slice(0, 3) %}
+  {%- for post in latestPosts.slice(0, 3) %}
   <article class="site-post-card">
     {%- if post.image_url %}
-    <a href="/blog/{{ post.slug }}" class="site-post-card-media"><img src="{{ post.image_url }}" alt="{{ post.image_alt or post.title }}" loading="lazy" decoding="async"></a>
+    <a href="{{ post.url }}" class="site-post-card-media"><img src="{{ post.image_url }}" alt="{{ post.image_alt or post.title }}" loading="lazy" decoding="async"></a>
     {%- endif %}
     {%- if post.badgesList.length %}
     <span class="c-chip c-chip-sm">{{ post.badgesList[0] }}</span>
     {%- endif %}
-    <h3><a href="/blog/{{ post.slug }}">{{ post.title }}</a></h3>
+    <h3><a href="{{ post.url }}">{{ post.title }}</a></h3>
     {%- if post.excerpt %}
     <p>{{ post.excerpt }}</p>
     {%- endif %}
-    <span class="site-post-date">{{ post.dateEs }}</span>
+    <span class="site-post-date">{{ post.dateLocal }}</span>
   </article>
   {%- endfor %}
   </div>
@@ -173,13 +174,13 @@
 <section class="site-page c-section"><div class="site-page-inner">
   <div class="c-cta reveal">
     <div class="c-cta-copy">
-      <h2>¿Hablamos?</h2>
+      <h2>{{ site.t.home_cta_title }}</h2>
       {%- if site.page_contacto_subtitle %}
       <p>{{ site.page_contacto_subtitle | safe }}</p>
       {%- endif %}
     </div>
     <div class="c-cta-actions">
-      <a href="/contacto" class="site-btn">Contactar {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+      <a href="{{ site.paths.contacto }}" class="site-btn">{{ site.t.hero_contact }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
       {%- if site.whatsapp_number %}
       <a href="https://wa.me/{{ site.whatsapp_number }}" class="site-btn-ghost" target="_blank" rel="noopener noreferrer">{% set icon = "whatsapp" %}{% set iconSize = 16 %}{% include "icon.njk" %} WhatsApp</a>
       {%- endif %}

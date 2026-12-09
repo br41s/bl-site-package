@@ -5,7 +5,14 @@ import { writeFile, rename, unlink } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import db, { getConfig, setConfig, PUBLIC_CONFIG_KEYS } from "../db/database.js";
+import db, {
+  getConfig,
+  setConfig,
+  getConfigI18n,
+  setConfigI18n,
+  PUBLIC_CONFIG_KEYS,
+  TRANSLATABLE_CONFIG_KEYS,
+} from "../db/database.js";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { optimizeToWebp } from "../media/optimize-image.js";
@@ -26,6 +33,8 @@ import { isValidBic, isValidIban } from "../utils/iban.js";
 import { isValidShippingZones } from "../shipping.js";
 import { isValidServiciosBlocks } from "../content/servicios-blocks.js";
 import { asyncHandler } from "../middleware/async-handler.js";
+import { resolveLanguages, SUPPORTED_LANGUAGES } from "../i18n/languages.js";
+import { LAYOUTS } from "../content/layouts.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -94,10 +103,35 @@ async function writeLogo(buffer, ext) {
 
 const router = express.Router();
 
+// Current language configuration. The plain config keys hold the default
+// language; per-language translations live in config_i18n (see database.js).
+export function currentLanguages() {
+  return resolveLanguages({
+    siteLanguages: getConfig("site_languages"),
+    defaultLanguage: getConfig("default_language"),
+  });
+}
+
 // GET /api/site/config — public
 router.get("/config", (req, res) => {
+  const { default: def, codes } = currentLanguages();
+  const rawLang = req.query.lang;
+  const lang = typeof rawLang === "string" ? rawLang.trim().toLowerCase() : "";
+  if (lang && !codes.includes(lang)) {
+    return res.status(400).json({ error: "Idioma no válido" });
+  }
   const config = {};
   for (const k of PUBLIC_CONFIG_KEYS) config[k] = getConfig(k);
+  if (lang && lang !== def) {
+    // Non-default language: expose translated values for translatable keys.
+    // No fallback to the default — an empty string means "not translated yet".
+    for (const k of TRANSLATABLE_CONFIG_KEYS) {
+      config[k] = getConfigI18n(k, lang) ?? "";
+    }
+    config.lang = lang;
+    // What a translation may carry: the panel sends only these with `lang`.
+    config.translatable_keys = TRANSLATABLE_CONFIG_KEYS;
+  }
   res.json(config);
 });
 
@@ -174,6 +208,7 @@ router.post("/texts", requireAuth, (req, res) => {
     "bank_holder",
     "bank_iban",
     "bank_bic",
+    "site_languages",
     ...SHOP_BLOCK_KEYS,
   ];
   // Appearance fields are picked from a fixed <select> in the panel, but they
@@ -188,7 +223,8 @@ router.post("/texts", requireAuth, (req, res) => {
     theme_default: (v) => ["", "light", "dark"].includes(v),
     hero_density: (v) => ["", "compact", "spacious"].includes(v),
     hero_game: (v) => ["", "1"].includes(v),
-    site_style: (v) => ["", "clasico", "calida"].includes(v),
+    // "" or a key of LAYOUTS (the customer picks a layout; unknown names are rejected).
+    site_style: (v) => v === "" || Object.prototype.hasOwnProperty.call(LAYOUTS, v),
     // Goes into a meta attribute in every page's <head>; Google's tokens are
     // base64url, so anything else is a paste error or an injection attempt.
     google_site_verification: (v) => /^[A-Za-z0-9_-]{0,100}$/.test(v),
@@ -204,16 +240,62 @@ router.post("/texts", requireAuth, (req, res) => {
     chat_widget_token: (v) => /^[A-Za-z0-9_-]{0,64}$/.test(v),
     ...SHOP_BLOCK_VALIDATORS,
   };
-  // Every value is checked before any is written: a rejected BIC must not
-  // leave the IBAN sent alongside it saved on its own.
-  const keys = allowed.filter((key) => req.body[key] !== undefined);
+
+  const { default: def, codes } = currentLanguages();
+  const rawLang = req.body.lang;
+  const lang = typeof rawLang === "string" ? rawLang.trim().toLowerCase() : "";
+  const hasLang = rawLang !== undefined && rawLang !== null;
+  if (hasLang && lang !== def && !codes.includes(lang)) {
+    return res.status(400).json({ error: "Idioma no válido" });
+  }
+  const isTranslation = hasLang && lang !== "" && lang !== def;
+
+  // Every value is checked before any is written: a rejected field must not
+  // leave another sent alongside it saved on its own.
+  // A translation may also carry translatable keys the default language edits
+  // elsewhere (sector is set by /setup), or its chip could never be translated.
+  const writable = isTranslation ? [...new Set([...allowed, ...TRANSLATABLE_CONFIG_KEYS])] : allowed;
+  const keys = writable.filter((key) => req.body[key] !== undefined);
+
+  if (isTranslation) {
+    // A translation may only carry translatable keys. This also blocks
+    // site_languages (and any other non-translatable field) from being written
+    // as if it were per-language content.
+    for (const key of keys) {
+      if (!TRANSLATABLE_CONFIG_KEYS.includes(key)) {
+        return res.status(400).json({ error: `Campo no traducible: ${key}` });
+      }
+    }
+  }
+
   for (const key of keys) {
     const validator = APPEARANCE_VALIDATORS[key];
     if (validator && !validator(req.body[key])) {
       return res.status(400).json({ error: `Valor no válido para ${key}` });
     }
   }
-  for (const key of keys) setConfig(key, req.body[key]);
+
+  // site_languages: comma-separated supported codes, no duplicates, non-empty,
+  // and it must contain the current default language. Stored normalised.
+  if (keys.includes("site_languages")) {
+    const raw = String(req.body.site_languages);
+    const parts = raw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const valid =
+      parts.length > 0 &&
+      parts.every((code) => Object.prototype.hasOwnProperty.call(SUPPORTED_LANGUAGES, code)) &&
+      new Set(parts).size === parts.length &&
+      parts.includes(def);
+    if (!valid) {
+      return res.status(400).json({ error: "Valor no válido para site_languages" });
+    }
+    req.body.site_languages = parts.join(",");
+  }
+
+  if (isTranslation) {
+    for (const key of keys) setConfigI18n(key, lang, req.body[key]);
+  } else {
+    for (const key of keys) setConfig(key, req.body[key]);
+  }
   res.json({ success: true });
 });
 

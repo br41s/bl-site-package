@@ -327,6 +327,82 @@ document.addEventListener("DOMContentLoaded", function () {
   // ── BLOG ─────────────────────────────────────────────────────────
   var articleFormWrap = document.getElementById("article-form-wrap");
   var articleForm = document.getElementById("article-form");
+  var blogPosts = [];
+
+  function syncBlogLangFields() {
+    var wrap = document.getElementById("article-lang-fields");
+    if (!wrap) return;
+    var multi = isMultiLang(siteConfig);
+    wrap.hidden = !multi;
+    if (!multi) return;
+    // Ensure the lang select has the enabled languages.
+    var langSelect = document.getElementById("article-lang-select");
+    if (langSelect) {
+      var current = langSelect.value;
+      var enabled = getEnabledLangsOrdered(siteConfig);
+      langSelect.innerHTML = "";
+      enabled.forEach(function (code) {
+        var opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = langLabel(code, siteConfig);
+        langSelect.appendChild(opt);
+      });
+      if (current && enabled.indexOf(current) !== -1) {
+        langSelect.value = current;
+      } else {
+        langSelect.value = normalizeDefaultLang(siteConfig);
+      }
+    }
+  }
+
+  function refreshBlogTranslationOptions(currentPostId) {
+    var select = document.getElementById("article-translation-of-select");
+    if (!select) return;
+    var keep = select.value;
+    select.innerHTML = "";
+    var noneOpt = document.createElement("option");
+    noneOpt.value = "";
+    noneOpt.textContent = "— Ninguno (original) —";
+    select.appendChild(noneOpt);
+
+    var originals = (blogPosts || []).filter(function (p) {
+      return !p.translation_of && String(p.id) !== String(currentPostId || "");
+    });
+    originals.forEach(function (p) {
+      var opt = document.createElement("option");
+      opt.value = String(p.id);
+      var code = p.lang || normalizeDefaultLang(siteConfig);
+      opt.textContent = (p.title || "(sin título)") + " (" + code + ")";
+      select.appendChild(opt);
+    });
+    // Restore selection if still present.
+    if (keep && select.querySelector('option[value="' + CSS.escape(keep) + '"]')) {
+      select.value = keep;
+    }
+  }
+
+  function fillArticleLangFields(post) {
+    if (!isMultiLang(siteConfig)) return;
+    syncBlogLangFields();
+    refreshBlogTranslationOptions(post ? post.id : null);
+    var langSelect = document.getElementById("article-lang-select");
+    var transSelect = document.getElementById("article-translation-of-select");
+    var def = normalizeDefaultLang(siteConfig);
+    if (langSelect) {
+      var lang = (post && post.lang) ? post.lang : def;
+      if (getEnabledLangsOrdered(siteConfig).indexOf(lang) === -1) lang = def;
+      langSelect.value = lang;
+    }
+    if (transSelect) {
+      var trans = (post && post.translation_of) ? String(post.translation_of) : "";
+      // Only set if the option exists; otherwise leave as none.
+      if (trans && transSelect.querySelector('option[value="' + CSS.escape(trans) + '"]')) {
+        transSelect.value = trans;
+      } else {
+        transSelect.value = "";
+      }
+    }
+  }
 
   document
     .getElementById("new-article-btn")
@@ -339,6 +415,9 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("article-status-select").value = "draft";
       document.getElementById("article-form-title").textContent =
         "Nuevo artículo";
+      fillArticleLangFields(null);
+      var msgEl = document.getElementById("article-form-msg");
+      if (msgEl) msgEl.hidden = true;
       articleFormWrap.hidden = false;
     });
   document
@@ -368,6 +447,15 @@ document.addEventListener("DOMContentLoaded", function () {
       // never labelled, and the column stops being worth reading.
       author: "panel",
     };
+    if (isMultiLang(siteConfig)) {
+      var langSelect = document.getElementById("article-lang-select");
+      var transSelect = document.getElementById("article-translation-of-select");
+      var selectedLang = langSelect ? langSelect.value : normalizeDefaultLang(siteConfig);
+      var defLang = normalizeDefaultLang(siteConfig);
+      body.lang = (selectedLang === defLang) ? "" : selectedLang;
+      var transVal = transSelect ? transSelect.value : "";
+      body.translation_of = transVal ? Number(transVal) : null;
+    }
     var url = id ? "/api/blog/posts/" + id : "/api/blog/posts";
     var method = id ? "PUT" : "POST";
     var msgEl = document.getElementById("article-form-msg");
@@ -404,30 +492,53 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   function loadArticles() {
-    fetch("/api/blog/posts", {
+    var postsPromise = fetch("/api/blog/posts", {
       headers: { Authorization: "Bearer " + token, "x-panel-token": token },
-    })
-      .then(function (r) {
-        return r.json();
-      })
-      .then(function (data) {
+    }).then(function (r) {
+      return r.json();
+    });
+
+    var configPromise = (siteConfig && siteConfig._loaded)
+      ? Promise.resolve(siteConfig)
+      : fetch("/api/site/config", { headers: authHeaders() })
+          .then(function (r) { return r.json(); })
+          .then(function (cfg) {
+            if (!siteConfig._loaded) {
+              siteConfig = cfg;
+              siteConfig._loaded = true;
+            }
+            return siteConfig;
+          })
+          .catch(function () { return siteConfig; });
+
+    Promise.all([postsPromise, configPromise])
+      .then(function (results) {
+        var data = results[0];
         var list = document.getElementById("articles-list");
         var posts = data.posts || [];
+        blogPosts = posts;
         if (!posts.length) {
           list.innerHTML =
             '<p style="color:var(--text-muted);padding:2rem 0">Aún no tienes artículos.</p>';
           return;
         }
+        var multi = isMultiLang(siteConfig);
         list.innerHTML = posts
           .map(function (p) {
             var badge =
               p.status === "published"
                 ? '<span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:20px;font-size:0.75rem;font-weight:600">Publicado</span>'
                 : '<span style="background:#f3f4f6;color:#6b7280;padding:2px 8px;border-radius:20px;font-size:0.75rem;font-weight:600">Borrador</span>';
+            var langBadge = "";
+            if (multi) {
+              var code = p.lang || normalizeDefaultLang(siteConfig);
+              langBadge = '<span class="lang-badge">' + escapeHtml(code) + "</span>";
+            }
             return (
               '<div class="article-row"><div class="article-row-info"><span class="article-row-title">' +
               escapeHtml(p.title) +
               "</span>" +
+              langBadge +
               badge +
               '</div><div class="article-row-actions"><button class="btn-ghost-sm" data-edit="' +
               p.id +
@@ -457,6 +568,9 @@ document.addEventListener("DOMContentLoaded", function () {
               post.status;
             document.getElementById("article-form-title").textContent =
               "Editar artículo";
+            fillArticleLangFields(post);
+            var msgEl = document.getElementById("article-form-msg");
+            if (msgEl) msgEl.hidden = true;
             articleFormWrap.hidden = false;
           });
         });
@@ -1026,6 +1140,45 @@ document.addEventListener("DOMContentLoaded", function () {
   var siteConfig = {};
   var activePage = "index";
   var miSiteInitialized = false;
+  // i18n: content-language editing (panel UI stays in Spanish)
+  var activeContentLang = ""; // "" = default language
+  var langFetchToken = 0;
+  var langConfigCache = {}; // { [lang]: configObject } separate from siteConfig
+  var LANG_NAMES = { es: "Español", de: "Deutsch", en: "English" };
+  var LANG_ORDER = ["es", "de", "en"];
+
+  function normalizeDefaultLang(cfg) {
+    return (cfg && cfg.default_language) ? String(cfg.default_language) : "es";
+  }
+
+  function getSiteLangs(cfg) {
+    var raw = (cfg && cfg.site_languages) ? String(cfg.site_languages) : "";
+    var parts = raw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    var out = [];
+    parts.forEach(function (code) {
+      if (LANG_ORDER.indexOf(code) !== -1 && out.indexOf(code) === -1) out.push(code);
+    });
+    return out;
+  }
+
+  function isMultiLang(cfg) {
+    return getSiteLangs(cfg).length > 1;
+  }
+
+  function getEnabledLangsOrdered(cfg) {
+    var langs = getSiteLangs(cfg);
+    var def = normalizeDefaultLang(cfg);
+    if (langs.length === 0) return [def];
+    var rest = LANG_ORDER.filter(function (c) { return langs.indexOf(c) !== -1 && c !== def; });
+    if (langs.indexOf(def) === -1) return rest.length ? rest : [def];
+    return [def].concat(rest);
+  }
+
+  function langLabel(code, cfg) {
+    var name = LANG_NAMES[code] || code;
+    if (code === normalizeDefaultLang(cfg)) return name + " (principal)";
+    return name;
+  }
 
   function initMiSite() {
     fetch("/api/site/config")
@@ -1034,7 +1187,18 @@ document.addEventListener("DOMContentLoaded", function () {
       })
       .then(function (cfg) {
         siteConfig = cfg;
+        siteConfig._loaded = true;
+        // If the active content language is no longer enabled, reset to default.
+        var enabled = getEnabledLangsOrdered(siteConfig);
+        if (activeContentLang && enabled.indexOf(activeContentLang) === -1) {
+          activeContentLang = "";
+          pendingContentLang = null;
+          langFetchToken++;
+        }
         renderPageForm(activePage);
+        renderPageLangSelector();
+        renderSiteLanguagesBlock();
+        if (typeof syncBlogLangFields === "function") syncBlogLangFields();
 
         var notifyEmailInput = document.getElementById("notify-email-input");
         var smtpHostInput = document.getElementById("smtp-host-input");
@@ -1233,6 +1397,16 @@ document.addEventListener("DOMContentLoaded", function () {
           .forEach(function (el) {
             payload[el.dataset.key] = el.value;
           });
+        var editingLang = isEditingNonDefaultLang() ? activeContentLang : "";
+        if (editingLang) {
+          // The form also holds fields that are not per-language (the shop
+          // blocks); a translation sends only what the API says it accepts.
+          var translatable = (langConfigCache[editingLang] || {}).translatable_keys || [];
+          Object.keys(payload).forEach(function (key) {
+            if (translatable.indexOf(key) === -1) delete payload[key];
+          });
+          payload.lang = editingLang;
+        }
         try {
           var res = await fetch("/api/site/texts", {
             method: "POST",
@@ -1243,7 +1417,17 @@ document.addEventListener("DOMContentLoaded", function () {
           msg.textContent = data.success ? "✓ Guardado" : data.error || "Error";
           msg.style.color = data.success ? "var(--accent)" : "var(--error)";
           msg.style.display = "inline";
-          if (data.success) siteConfig = Object.assign(siteConfig, payload);
+          if (data.success) {
+            if (editingLang) {
+              // Keep per-language data in a separate object; never merge into siteConfig.
+              var cached = langConfigCache[editingLang] || {};
+              var saved = Object.assign({}, payload);
+              delete saved.lang;
+              langConfigCache[editingLang] = Object.assign({}, cached, saved);
+            } else {
+              siteConfig = Object.assign(siteConfig, payload);
+            }
+          }
           setTimeout(function () {
             msg.style.display = "none";
           }, 2500);
@@ -1594,6 +1778,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       });
 
+    // Site languages (which languages are enabled; default is fixed at setup)
+    var saveLangBtn = document.getElementById("save-languages-btn");
+    if (saveLangBtn) {
+      saveLangBtn.addEventListener("click", saveSiteLanguages);
+    }
+
     // Appearance settings (accent color, border radius, default theme, hero layout)
     document
       .getElementById("save-appearance-btn")
@@ -1795,6 +1985,196 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   // ── RENDER PAGE FORM ─────────────────────────────────────────────
+  function renderPageLangSelector() {
+    var container = document.getElementById("page-lang-selector");
+    if (!container) return;
+    container.innerHTML = "";
+    if (!isMultiLang(siteConfig)) {
+      container.hidden = true;
+      syncPageLangNotice();
+      return;
+    }
+    container.hidden = false;
+    var label = document.createElement("span");
+    label.className = "page-lang-selector-label";
+    label.textContent = "Idioma del contenido:";
+    container.appendChild(label);
+
+    var langs = getEnabledLangsOrdered(siteConfig);
+    var currentLang = (typeof pendingContentLang === "string" && pendingContentLang)
+      ? pendingContentLang
+      : (activeContentLang || normalizeDefaultLang(siteConfig));
+    langs.forEach(function (code) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "page-lang-btn" + (code === currentLang ? " active" : "");
+      btn.textContent = langLabel(code, siteConfig);
+      btn.dataset.lang = code;
+      btn.addEventListener("click", function () {
+        selectContentLang(code);
+      });
+      container.appendChild(btn);
+    });
+    syncPageLangNotice();
+  }
+
+  function syncPageLangNotice() {
+    var notice = document.getElementById("page-lang-notice");
+    if (!notice) return;
+    var def = normalizeDefaultLang(siteConfig);
+    var isDefault = !activeContentLang || activeContentLang === def;
+    if (!isMultiLang(siteConfig) || isDefault) {
+      notice.hidden = true;
+      notice.textContent = "";
+      return;
+    }
+    var name = LANG_NAMES[activeContentLang] || activeContentLang;
+    notice.hidden = false;
+    notice.textContent = "Estás editando la versión en " + name + ". Si el título de una página queda vacío, esa página no se publica en este idioma.";
+  }
+
+  function setPageFormMsg(text, color) {
+    var msg = document.getElementById("save-page-msg");
+    if (!msg) return;
+    msg.textContent = text;
+    msg.style.color = color || "var(--text-muted)";
+    msg.style.display = text ? "inline" : "none";
+  }
+
+  var pendingContentLang = null;
+
+  async function selectContentLang(code) {
+    var def = normalizeDefaultLang(siteConfig);
+    var next = (code === def) ? "" : code;
+    // No-op if already selected (and no pending switch).
+    if (next === activeContentLang && !pendingContentLang) return;
+    if (pendingContentLang && next === pendingContentLang) return;
+
+    // Switching back to default: no fetch, works exactly as today.
+    if (next === "") {
+      langFetchToken++; // invalidate any in-flight translation fetch
+      pendingContentLang = null;
+      activeContentLang = "";
+      renderPageLangSelector();
+      renderPageForm(activePage);
+      setPageFormMsg("", "");
+      return;
+    }
+
+    var requestToken = ++langFetchToken;
+    var previousLang = activeContentLang;
+    // Mark pending so the selector highlights the target, but keep
+    // activeContentLang/form unchanged until the fetch resolves (prevents
+    // saving the old form values under the new lang).
+    pendingContentLang = next;
+    renderPageLangSelector();
+    setPageFormMsg("Cargando idioma…", "var(--text-muted)");
+
+    try {
+      var res = await fetch("/api/site/config?lang=" + encodeURIComponent(next), {
+        headers: authHeaders()
+      });
+      var data = await res.json();
+      // Ignore stale response if the user switched again.
+      if (requestToken !== langFetchToken) return;
+      if (!res.ok || data.error) {
+        throw new Error(data.error || "No se pudo cargar el idioma");
+      }
+      // Keep per-language data in a separate object; never merge into siteConfig.
+      langConfigCache[next] = data;
+      pendingContentLang = null;
+      activeContentLang = next;
+      renderPageLangSelector();
+      setPageFormMsg("", "");
+      renderPageForm(activePage);
+    } catch (err) {
+      if (requestToken !== langFetchToken) return;
+      // Keep the previous form/language on failure.
+      pendingContentLang = null;
+      activeContentLang = previousLang;
+      renderPageLangSelector();
+      renderPageForm(activePage);
+      setPageFormMsg("No se pudo cargar el idioma", "var(--error)");
+    }
+  }
+
+  function renderSiteLanguagesBlock() {
+    var list = document.getElementById("site-languages-list");
+    if (!list) return;
+    var def = normalizeDefaultLang(siteConfig);
+    var enabled = getSiteLangs(siteConfig);
+    // If no languages configured, treat default as the only one.
+    if (enabled.length === 0) enabled = [def];
+    var checkboxes = list.querySelectorAll('input[name="site-lang-config"]');
+    checkboxes.forEach(function (cb) {
+      var code = cb.value;
+      var isDefault = code === def;
+      cb.checked = isDefault || enabled.indexOf(code) !== -1;
+      cb.disabled = isDefault;
+    });
+  }
+
+  function getSelectedSiteLanguages() {
+    var def = normalizeDefaultLang(siteConfig);
+    var checked = [];
+    var list = document.getElementById("site-languages-list");
+    if (!list) return [def];
+    list.querySelectorAll('input[name="site-lang-config"]:checked').forEach(function (cb) {
+      checked.push(cb.value);
+    });
+    // Ensure default is present and first.
+    var rest = LANG_ORDER.filter(function (c) { return checked.indexOf(c) !== -1 && c !== def; });
+    return [def].concat(rest);
+  }
+
+  async function saveSiteLanguages() {
+    var msg = document.getElementById("save-languages-msg");
+    var langs = getSelectedSiteLanguages();
+    var payload = { site_languages: langs.join(",") };
+    try {
+      var res = await fetch("/api/site/texts", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(payload),
+      });
+      var data = await res.json();
+      msg.textContent = data.success ? "✓ Guardado" : (data.error || "Error");
+      msg.style.color = data.success ? "var(--accent)" : "var(--error)";
+      msg.style.display = "inline";
+      if (data.success) {
+        siteConfig = Object.assign({}, siteConfig, payload);
+        // If the active content language is no longer enabled, go back to default.
+        var enabled = getSelectedSiteLanguages();
+        if (activeContentLang && enabled.indexOf(activeContentLang) === -1) {
+          activeContentLang = "";
+          pendingContentLang = null;
+          langFetchToken++;
+        }
+        renderSiteLanguagesBlock();
+        renderPageLangSelector();
+        renderPageForm(activePage);
+        if (typeof syncBlogLangFields === "function") syncBlogLangFields();
+        if (typeof refreshBlogTranslationOptions === "function") refreshBlogTranslationOptions();
+      }
+      setTimeout(function () { msg.style.display = "none"; }, 2500);
+    } catch (err) {
+      msg.textContent = "Error de conexión";
+      msg.style.color = "var(--error)";
+      msg.style.display = "inline";
+    }
+  }
+
+  function getPageFormSource() {
+    if (activeContentLang && langConfigCache[activeContentLang]) {
+      return langConfigCache[activeContentLang];
+    }
+    return siteConfig;
+  }
+
+  function isEditingNonDefaultLang() {
+    return !!(activeContentLang && isMultiLang(siteConfig) && activeContentLang !== normalizeDefaultLang(siteConfig));
+  }
+
   var pageFields = {
     index: [
       { key: "page_index_title", label: "Título principal", type: "input" },
@@ -1837,23 +2217,23 @@ document.addEventListener("DOMContentLoaded", function () {
   function renderPageForm(page) {
     var fields = pageFields[page] || [];
     var container = document.getElementById("misite-page-form");
+    var source = getPageFormSource();
+    var nonDefault = isEditingNonDefaultLang();
     container.innerHTML = fields
       .map(function (f) {
-        var val = (siteConfig[f.key] || "").replace(/"/g, "&quot;");
-        if (f.type === "textarea") {
-          return (
-            "<div><label>" +
-            f.label +
-            '</label><textarea data-key="' +
-            f.key +
-            '" rows="4">' +
-            (siteConfig[f.key] || "") +
-            "</textarea></div>"
-          );
-        }
         if (f.type === "image") {
-          var imgUrl = (siteConfig[f.key] || "").replace(/"/g, "&quot;");
-          var altVal = (siteConfig[f.altKey] || "").replace(/"/g, "&quot;");
+          var altVal = (source[f.altKey] || "").replace(/"/g, "&quot;");
+          var altField =
+            "<div><label>Texto alternativo (accesibilidad)</label><input type=\"text\" data-key=\"" +
+            f.altKey +
+            '" value="' +
+            altVal +
+            '"></div>';
+          if (nonDefault) {
+            // Image upload is not translatable; keep only the alt text.
+            return altField;
+          }
+          var imgUrl = (source[f.key] || "").replace(/"/g, "&quot;");
           return (
             '<div class="page-image-field"><label>' +
             f.label +
@@ -1869,14 +2249,22 @@ document.addEventListener("DOMContentLoaded", function () {
             '<input type="hidden" data-key="' +
             f.key +
             '" value="' +
-            val +
+            imgUrl +
             '">' +
             '<span class="page-image-msg" style="font-size: 0.8125rem; display: none; margin-top: 0.375rem"></span></div>' +
-            "<div><label>Texto alternativo (accesibilidad)</label><input type=\"text\" data-key=\"" +
-            f.altKey +
-            '" value="' +
-            altVal +
-            '"></div>'
+            altField
+          );
+        }
+        var val = (source[f.key] || "").replace(/"/g, "&quot;");
+        if (f.type === "textarea") {
+          return (
+            "<div><label>" +
+            f.label +
+            '</label><textarea data-key="' +
+            f.key +
+            '" rows="4">' +
+            (source[f.key] || "") +
+            "</textarea></div>"
           );
         }
         return (

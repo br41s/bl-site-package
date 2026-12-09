@@ -1,0 +1,192 @@
+{#-
+  Home page in the Editorial style. index.njk includes it when site.shaped.
+  The post cards mirror site/blog.njk's markup on purpose (CLAUDE.md); restyle
+  them only through CSS. The hero is the <main> element and holds the LCP.
+-#}
+{%- set bizPhone = site.biz_phone | trim -%}
+{%- set bizHours = site.biz_hours | trim -%}
+{%- set sectorTxt = site.sector | trim -%}
+{%- set cityTxt = site.biz_city | trim -%}
+{%- set heroChip = (sectorTxt + " · " + cityTxt) if (sectorTxt and cityTxt) else (sectorTxt or cityTxt) -%}
+{%- set langPosts = articles | byLang(site.lang) -%}
+{%- set nBody = 1 if site.page_index_body_html else 0 -%}
+{%- set nServices = nBody + (1 if site.page_servicios_title else 0) -%}
+{%- set nAbout = nServices + (1 if site.page_quienes_title else 0) -%}
+{%- set nPosts = nAbout + (1 if langPosts.length else 0) -%}
+{%- set nCta = nPosts + 1 -%}
+<main class="site-hero e-hero{% if site.hero_density == 'compact' %} site-hero-compact{% endif %}">
+  <div class="site-hero-inner e-hero-inner">
+    {%- if heroChip %}
+    <p class="e-eyebrow e-hero-eyebrow reveal">{{ heroChip }}</p>
+    {%- endif %}
+    <h1 class="reveal">{{ site.page_index_title | accentWord | safe }}</h1>
+    <div class="e-hero-grid reveal">
+      <div class="e-hero-lede">
+        {%- if site.page_index_subtitle %}
+        <p class="e-lede">{{ site.page_index_subtitle | safe }}</p>
+        {%- endif %}
+        {%- if site.page_index_desc %}
+        <p class="e-hero-desc">{{ site.page_index_desc | safe }}</p>
+        {%- endif %}
+      </div>
+      <div class="e-hero-colophon">
+        <div class="e-hero-links">
+          {%- if site.lang == "es" or products.length %}
+          <a href="/productos" class="e-text-link">{{ site.t.hero_catalogue }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+          {%- endif %}
+          <a href="{{ site.paths.contacto }}" class="e-text-link">{{ site.t.hero_contact }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+        </div>
+        {%- if bizPhone %}
+        <p class="e-colophon-line"><span class="e-colophon-label">{{ site.t.contact_phone }}</span> <a href="tel:{{ bizPhone | replace(' ', '') }}">{{ bizPhone }}</a></p>
+        {%- endif %}
+        {%- if bizHours %}
+        <p class="e-colophon-line"><span class="e-colophon-label">{{ site.t.contact_hours }}</span> <span>{{ bizHours }}</span></p>
+        {%- endif %}
+      </div>
+    </div>
+    {%- if site.highlights.length %}
+    <ul class="e-highlights reveal">
+      {%- for h in site.highlights %}
+      <li class="e-highlight"><span class="e-highlight-num" aria-hidden="true">{{ "0" if loop.index < 10 }}{{ loop.index }}</span><span class="e-highlight-sep" aria-hidden="true">—</span><span class="e-highlight-text">{{ h }}</span></li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+    {%- if site.page_index_image %}
+    <figure class="e-hero-figure reveal">
+      <img src="{{ site.page_index_image }}" alt="{{ site.page_index_image_alt or (site.page_index_title | plainTitle) }}" class="e-hero-image" decoding="async" fetchpriority="high">
+      <figcaption class="e-figcaption">{{ site.page_index_image_alt or (site.page_index_title | plainTitle) }}</figcaption>
+    </figure>
+    {%- endif %}
+  </div>
+</main>
+
+{%- if site.page_index_body_html %}
+<section class="site-page e-section"><div class="site-page-inner">
+  <div class="e-section-head reveal">
+    <div class="e-section-label">
+      <span class="e-section-num">{{ "0" if nBody < 10 }}{{ nBody }}</span>
+      <span class="e-section-name">{{ site.t.nav_home }}</span>
+    </div>
+    <div class="e-section-title">
+      <h2>{{ (site.page_index_title | plainTitle) }}</h2>
+    </div>
+  </div>
+  <div class="site-page-body reveal e-prose">{{ site.page_index_body_html | safe }}</div>
+</div></section>
+{%- endif %}
+
+{%- if site.page_servicios_title %}
+<section class="site-page e-section"><div class="site-page-inner">
+  <div class="e-section-head reveal">
+    <div class="e-section-label">
+      <span class="e-section-num">{{ "0" if nServices < 10 }}{{ nServices }}</span>
+      <span class="e-section-name">{{ site.t.nav_services }}</span>
+    </div>
+    <div class="e-section-title">
+      <h2>{{ site.page_servicios_title | accentWord | safe }}</h2>
+    </div>
+  </div>
+  {%- if site.page_servicios_cards.cards.length %}
+  <div class="c-card-grid e-services reveal">
+    {%- set cardFallback = "number" %}
+    {%- for card in site.page_servicios_cards.cards.slice(0, 3) %}
+    {% include "card-calida.njk" %}
+    {%- endfor %}
+  </div>
+  <p class="e-section-cta reveal"><a href="{{ site.paths.servicios }}" class="e-text-link">{{ site.t.home_services_all }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a></p>
+  {%- else %}
+  {%- if site.page_servicios_subtitle %}
+  <p class="e-lede reveal">{{ site.page_servicios_subtitle | safe }}</p>
+  {%- endif %}
+  <p class="e-section-cta reveal"><a href="{{ site.paths.servicios }}" class="e-text-link">{{ site.t.home_services_more }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a></p>
+  {%- endif %}
+</div></section>
+{%- endif %}
+
+{%- if site.page_quienes_title %}
+<section class="site-page e-section"><div class="site-page-inner">
+  <div class="e-section-head reveal">
+    <div class="e-section-label">
+      <span class="e-section-num">{{ "0" if nAbout < 10 }}{{ nAbout }}</span>
+      <span class="e-section-name">{{ site.t.nav_about }}</span>
+    </div>
+    <div class="e-section-title">
+      <h2>{{ site.page_quienes_title | accentWord | safe }}</h2>
+    </div>
+  </div>
+  <div class="e-about">
+    {%- if site.page_quienes_image %}
+    <figure class="e-about-figure reveal">
+      <img src="{{ site.page_quienes_image }}" alt="{{ site.page_quienes_image_alt or (site.page_quienes_title | plainTitle) }}" class="e-about-image" loading="lazy" decoding="async">
+      <figcaption class="e-figcaption">{{ site.page_quienes_image_alt or (site.page_quienes_title | plainTitle) }}</figcaption>
+    </figure>
+    {%- endif %}
+    <div class="e-about-copy reveal">
+      {%- if site.page_quienes_subtitle %}
+      <p class="e-lede">{{ site.page_quienes_subtitle | safe }}</p>
+      {%- endif %}
+      <div class="e-dropcap">{{ site.page_quienes_desc_html | firstParagraph | safe }}</div>
+      <a href="{{ site.paths.quienes }}" class="e-text-link">{{ site.t.home_about_link }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+    </div>
+  </div>
+</div></section>
+{%- endif %}
+
+{%- if langPosts.length %}
+<section class="site-page e-section"><div class="site-page-inner">
+  <div class="e-section-head reveal">
+    <div class="e-section-label">
+      <span class="e-section-num">{{ "0" if nPosts < 10 }}{{ nPosts }}</span>
+      <span class="e-section-name">{{ site.t.nav_blog }}</span>
+    </div>
+    <div class="e-section-title">
+      <h2>{{ site.t.home_posts_title }}</h2>
+    </div>
+  </div>
+  <div class="e-post-list">
+  {%- for post in langPosts.slice(0, 3) %}
+  <article class="site-post-card{% if loop.first %} e-post-feature{% endif %}">
+    {%- if post.image_url %}
+    <a href="{{ post.url }}" class="site-post-card-media"><img src="{{ post.image_url }}" alt="{{ post.image_alt or post.title }}" loading="lazy" decoding="async"></a>
+    {%- endif %}
+    {%- if post.badgesList.length %}
+    <span class="c-chip c-chip-sm">{{ post.badgesList[0] }}</span>
+    {%- endif %}
+    <h3><a href="{{ post.url }}">{{ post.title }}</a></h3>
+    {%- if post.excerpt %}
+    <p>{{ post.excerpt }}</p>
+    {%- endif %}
+    <span class="site-post-date">{{ post.dateLocal }}</span>
+  </article>
+  {%- endfor %}
+  </div>
+  <p class="e-section-cta reveal"><a href="{{ site.paths.blog }}" class="e-text-link">{{ site.t.home_posts_all_short }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a></p>
+</div></section>
+{%- endif %}
+
+<section class="site-page e-section e-cta-section"><div class="site-page-inner">
+  <div class="e-section-head reveal">
+    <div class="e-section-label">
+      <span class="e-section-num">{{ "0" if nCta < 10 }}{{ nCta }}</span>
+      <span class="e-section-name">{{ site.t.nav_contact }}</span>
+    </div>
+    <div class="e-section-title"></div>
+  </div>
+  <div class="e-cta reveal">
+    <div class="e-cta-copy">
+      <h2 class="e-pullquote">{{ site.t.home_cta_title }}</h2>
+      {%- if site.page_contacto_subtitle %}
+      <p class="e-cta-sub">{{ site.page_contacto_subtitle | safe }}</p>
+      {%- endif %}
+    </div>
+    <div class="e-cta-links">
+      <a href="{{ site.paths.contacto }}" class="e-text-link">{{ site.t.hero_contact }} {% set icon = "arrow" %}{% set iconSize = 16 %}{% include "icon.njk" %}</a>
+      {%- if site.whatsapp_number %}
+      <a href="https://wa.me/{{ site.whatsapp_number }}" class="e-text-link" target="_blank" rel="noopener noreferrer">{% set icon = "whatsapp" %}{% set iconSize = 16 %}{% include "icon.njk" %} WhatsApp</a>
+      {%- endif %}
+      {%- if bizPhone %}
+      <a href="tel:{{ bizPhone | replace(' ', '') }}" class="e-text-link">{% set icon = "phone" %}{% set iconSize = 16 %}{% include "icon.njk" %} {{ bizPhone }}</a>
+      {%- endif %}
+    </div>
+  </div>
+</div></section>
