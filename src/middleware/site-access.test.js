@@ -264,6 +264,13 @@ describe("e. exempt paths and bypass attempts", () => {
     assert.equal(ok.status, 200);
   });
 
+  test("POST /api/setup/complete stays GATED however Express would still route it", async () => {
+    for (const p of ["/api/setup/complete/", "/api/setup/COMPLETE", "/api/Setup/Complete//", "/API/setup/complete"]) {
+      const res = await fetch(`${base}${p}`, { method: "POST" });
+      assert.equal(res.status, 401, p);
+    }
+  });
+
   test("the rest of /api/setup stays exempt (status for the panel, reset carries a Bearer)", async () => {
     assert.equal((await fetch(`${base}/api/setup/status`)).status, 200);
     const reset = await fetch(`${base}/api/setup/reset`, {
