@@ -649,10 +649,15 @@ Customer-facing content and docs are in **Spanish**. Match the surrounding langu
 - On anything touching the catalogue, `scripts/smoke-test.sh <url>` — it now fails if the
   product count collapsed, which is the one failure every other check answers 200 through
 
-**The shared staging instance is unconfigured** — no panel password, no catalogue, no
-posts. A green smoke test there proves a deploy boots and serves its setup wizard; it
-proves nothing about authenticated routes or the catalogue. Verify catalogue work against
-a local instance seeded from a real feed.
+**Every change ships to the reference instance first** (`https://cliente.biglobster.top`,
+`role: reference` in `fleet/manifest.json`; Brais, 2026-12-09). It runs with every option
+on and is monitored; a change reaches a client only once it is green there (`fleet-check`
+and the maintenance agent without alerts). New features that change public HTML or URLs
+ship off for clients and are switched on per client; `single-language-snapshot.test.js`
+proves a client that switches nothing on sees no change. Options are not retired for lack
+of use. Mutually exclusive options (the five `site_style` layouts) run one at a time
+there; the rest are covered by their build tests and local screenshots. Full procedure:
+RELEASE.md, «Funciones nuevas».
 
 ## Daily maintenance test mode
 
