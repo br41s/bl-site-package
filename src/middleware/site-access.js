@@ -32,7 +32,10 @@ function isExempt(req) {
   // password. On a gated deploy only someone past the gate may do that. The
   // wizard page (/setup) is gated too, so the browser already holds the
   // credentials and sends them with its fetch.
-  if (p === "/api/setup/complete") return false;
+  // Compared the way Express routes it (case-insensitive, trailing slash
+  // optional), or /api/setup/COMPLETE and /api/setup/complete/ would be exempt
+  // here and still reach the handler.
+  if (p.toLowerCase().replace(/\/+$/, "") === "/api/setup/complete") return false;
   if (p === "/api" || p.startsWith("/api/")) return true;
 
   // The panel and its own assets carry their own login. Exact matches
