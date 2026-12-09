@@ -104,6 +104,11 @@ las dos claves la web es la de siempre, solo en español y con las mismas URL.
 - En el panel (Mi sitio → Diseño → **Idiomas**) se activan los idiomas; cada página y
   cada artículo se edita por idioma. Una página o un artículo sin traducir no se
   publica en ese idioma, y un idioma no aparece hasta que su portada tiene título.
+- Los agentes escriben en el idioma principal y el sitio traduce: `POST /api/blog/posts/:id/translate`
+  (`refresh: true` vuelve a traducir) y `POST /api/site/texts/translate` (`keys`) hacen una
+  llamada a OpenRouter por idioma adicional, en paralelo, con la clave y el modelo del agente,
+  y devuelven qué idiomas fallaron. Los usan el agente del panel y los agentes de Hermes
+  (`bl_site_publish`). Con un solo idioma no llaman a nada.
 - Cada página lleva `<html lang>`, su canonical, `hreflang` recíprocos con `x-default` y
   un selector de idioma; el sitemap incluye todas las versiones.
 - El catálogo, el carrito, el área de profesionales, las condiciones de venta y el panel
@@ -170,7 +175,7 @@ descuento, menos el IVA.
 | `PANEL_PASSWORD`      | Contraseña del panel, opcional si se guarda desde el wizard | vacío              |
 | `JWT_SECRET`          | Secret JWT, opcional si se genera desde el wizard           | vacío              |
 | `OPENROUTER_API_KEY`  | API key de OpenRouter                                       | vacío              |
-| `CONTENT_AGENT_MODEL` | **No se lee.** El modelo se elige en el panel › Modelo IA; el valor por defecto está en `src/api/chat.js` | `openai/gpt-oss-120b` |
+| `CONTENT_AGENT_MODEL` | **No se lee.** El modelo se elige en el panel › Modelo IA; el valor por defecto está en `src/ai/agent-config.js` | `openai/gpt-oss-120b` |
 | `CLIENT_COMPANY_NAME` | Nombre de la empresa                                        | vacío              |
 | `CLIENT_SECTOR`       | Sector de la empresa                                        | vacío              |
 | `DB_PATH`             | Ruta a la base de datos SQLite                              | `./data/app.db`    |

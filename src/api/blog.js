@@ -4,7 +4,10 @@ import { verifyJWT } from "../middleware/auth.js";
 import db, { getConfig } from "../db/database.js";
 import { hashContent } from "../utils/text.js";
 import { scheduleRebuild } from "../build/rebuild.js";
-import { currentLanguages } from "./site.js";
+import { asyncHandler } from "../middleware/async-handler.js";
+import { translateFields } from "../content/translate.js";
+import { getAgentApiKey, getAgentModel } from "../ai/agent-config.js";
+import { currentLanguages, translateLimiter } from "./site.js";
 
 const router = Router();
 
@@ -17,6 +20,23 @@ function generateSlug(title) {
     .trim()
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
+}
+
+// A slug free on this site: the generated one, plus a numeric suffix if it is
+// already taken. Used by every path that creates a post (the panel and the
+// translation of an existing one).
+function uniqueSlug(title) {
+  let slug = generateSlug(title);
+  let suffix = 0;
+  while (
+    db
+      .prepare("SELECT id FROM articles WHERE slug = ?")
+      .get(slug + (suffix ? `-${suffix}` : ""))
+  ) {
+    suffix++;
+  }
+  if (suffix) slug = `${slug}-${suffix}`;
+  return slug;
 }
 
 // Cap on the agent's evidence ledger, mirroring redirects.js. A proposal is
@@ -242,16 +262,7 @@ router.post("/posts", verifyJWT, (req, res) => {
   const trResult = resolveTranslationOf(req.body.translation_of, langResult.resolved);
   if (!trResult.ok) return res.status(trResult.status).json({ error: trResult.error });
 
-  let slug = generateSlug(title);
-  let suffix = 0;
-  while (
-    db
-      .prepare("SELECT id FROM articles WHERE slug = ?")
-      .get(slug + (suffix ? `-${suffix}` : ""))
-  ) {
-    suffix++;
-  }
-  if (suffix) slug = `${slug}-${suffix}`;
+  const slug = uniqueSlug(title);
 
   const result = db
     .prepare(
@@ -279,6 +290,191 @@ router.post("/posts", verifyJWT, (req, res) => {
   scheduleRebuild();
   res.status(201).json({ success: true, id: article.id, ...article });
 });
+
+// Translate one original post into every other enabled language, one
+// OpenRouter call per language, all in parallel. The original is never
+// modified; a language that fails leaves no row behind, so a retry can try
+// again from scratch.
+//
+// The re-check and the INSERT run synchronously after the awaits (SQLite is
+// synchronous), so two calls racing on the same post still produce one row
+// per language: the loser reports it as skipped.
+export async function translateArticleGroup(articleId, { refresh = false } = {}) {
+  const article = db.prepare("SELECT * FROM articles WHERE id = ?").get(articleId);
+  if (!article) return { ok: false, code: "not_found" };
+  if (article.translation_of != null) return { ok: false, code: "is_translation" };
+
+  const { default: def, codes } = currentLanguages();
+  const sourceLang = resolveArticleLang(article.lang);
+  const targets = codes.filter((code) => code !== sourceLang);
+  if (!targets.length) {
+    return { ok: true, created: [], updated: [], failed: [], skipped: [] };
+  }
+
+  const members = db
+    .prepare("SELECT * FROM articles WHERE translation_of = ?")
+    .all(article.id);
+  const byLang = new Map();
+  for (const member of members) byLang.set(resolveArticleLang(member.lang), member);
+
+  const jobs = [];
+  const skipped = [];
+  for (const lang of targets) {
+    const member = byLang.get(lang);
+    if (member && !refresh) {
+      skipped.push({ lang, reason: "exists" });
+      continue;
+    }
+    jobs.push({ lang, member });
+  }
+  if (!jobs.length) return { ok: true, created: [], updated: [], failed: [], skipped };
+
+  const apiKey = getAgentApiKey();
+  if (!apiKey) return { ok: false, code: "no_api_key" };
+  const model = getAgentModel();
+
+  const fields = {
+    title: article.title,
+    excerpt: article.excerpt,
+    content: article.content,
+    cta_label: article.cta_label,
+    image_alt: article.image_alt,
+  };
+
+  const results = await Promise.all(
+    jobs.map(async (job) => ({
+      job,
+      result: await translateFields({
+        fields,
+        from: sourceLang,
+        to: job.lang,
+        apiKey,
+        model,
+      }),
+    })),
+  );
+
+  const created = [];
+  const updated = [];
+  const failed = [];
+
+  for (const { job, result } of results) {
+    const { lang } = job;
+    if (!result.ok) {
+      failed.push({ lang, error: result.error });
+      continue;
+    }
+
+    const translated = result.fields;
+    const rowLang = lang === def ? null : lang;
+
+    if (job.member) {
+      snapshotRevision(job.member.id, "translation");
+      db.prepare(
+        `UPDATE articles SET
+          title = ?,
+          content = ?,
+          excerpt = ?,
+          cta_url = ?,
+          cta_label = ?,
+          image_url = ?,
+          image_alt = ?,
+          badges = ?,
+          content_hash = ?,
+          updated_at = datetime('now')
+        WHERE id = ?`,
+      ).run(
+        translated.title,
+        translated.content,
+        translated.excerpt || "",
+        article.cta_url || null,
+        translated.cta_label || null,
+        article.image_url || null,
+        translated.image_alt || null,
+        article.badges || null,
+        hashContent(translated.content),
+        job.member.id,
+      );
+      updated.push({ lang, id: job.member.id });
+      continue;
+    }
+
+    // Another call may have inserted this language while we waited on the
+    // model; from here to the INSERT nothing awaits, so it cannot happen
+    // again in between.
+    const current = db
+      .prepare("SELECT id, lang FROM articles WHERE translation_of = ?")
+      .all(article.id);
+    if (current.some((member) => resolveArticleLang(member.lang) === lang)) {
+      skipped.push({ lang, reason: "exists" });
+      continue;
+    }
+
+    const slug = uniqueSlug(translated.title);
+    const result2 = db
+      .prepare(
+        "INSERT INTO articles (title, slug, content, excerpt, status, cta_url, cta_label, image_url, image_alt, badges, content_hash, lang, translation_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        translated.title,
+        slug,
+        translated.content,
+        translated.excerpt || "",
+        article.status,
+        article.cta_url || null,
+        translated.cta_label || null,
+        article.image_url || null,
+        translated.image_alt || null,
+        article.badges || null,
+        hashContent(translated.content),
+        rowLang,
+        article.id,
+      );
+    created.push({ lang, id: result2.lastInsertRowid, slug });
+  }
+
+  if (created.length || updated.length) scheduleRebuild();
+  return { ok: true, created, updated, failed, skipped };
+}
+
+// POST /api/blog/posts/:id/translate — publish the post in every other
+// enabled language. Authenticated and rate-limited: each call spends the
+// client's OpenRouter credit.
+router.post(
+  "/posts/:id/translate",
+  verifyJWT,
+  translateLimiter,
+  asyncHandler(async (req, res) => {
+    let refresh = false;
+    if (req.body?.refresh !== undefined) {
+      if (typeof req.body.refresh !== "boolean") {
+        return res.status(400).json({ error: "refresh debe ser booleano" });
+      }
+      refresh = req.body.refresh;
+    }
+
+    const result = await translateArticleGroup(req.params.id, { refresh });
+    if (!result.ok) {
+      if (result.code === "not_found") {
+        return res.status(404).json({ error: "Artículo no encontrado" });
+      }
+      if (result.code === "is_translation") {
+        return res
+          .status(400)
+          .json({ error: "Traduce el artículo original, no una traducción" });
+      }
+      return res.status(400).json({ error: "no_api_key" });
+    }
+
+    res.json({
+      success: true,
+      created: result.created,
+      updated: result.updated,
+      failed: result.failed,
+      skipped: result.skipped,
+    });
+  }),
+);
 
 // PUT /api/blog/posts/:id — update
 //

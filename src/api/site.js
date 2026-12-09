@@ -17,9 +17,11 @@ import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { optimizeToWebp } from "../media/optimize-image.js";
 import { UPLOADS_DIR as uploadsDir } from "../media/uploads-dir.js";
-import { getBuildState } from "../build/rebuild.js";
+import { getBuildState, scheduleRebuild } from "../build/rebuild.js";
 import { SHOP_BLOCK_KEYS, SHOP_BLOCK_VALIDATORS } from "../content/shop-blocks.js";
 import { formatContent } from "../content/format-content.js";
+import { translateFields, TRANSLATABLE_TEXT_KEYS } from "../content/translate.js";
+import { getAgentApiKey, getAgentModel } from "../ai/agent-config.js";
 import {
   getMailSettings,
   isSmtpConfigured,
@@ -103,6 +105,15 @@ async function writeLogo(buffer, ext) {
 
 const router = express.Router();
 
+// Translation spends the client's OpenRouter credit, one call per language,
+// so it is capped like the chat agent's endpoint. Shared with the blog
+// translation route, which imports it.
+export const translateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: "Demasiadas traducciones seguidas, espera un momento.",
+});
+
 // Current language configuration. The plain config keys hold the default
 // language; per-language translations live in config_i18n (see database.js).
 export function currentLanguages() {
@@ -110,6 +121,69 @@ export function currentLanguages() {
     siteLanguages: getConfig("site_languages"),
     defaultLanguage: getConfig("default_language"),
   });
+}
+
+// Translate the default-language page texts into every other enabled
+// language, one OpenRouter call per language. Only prose keys are eligible;
+// site_url, the sector chip, the hours line and the Servicios blocks are not
+// page prose and are reported as skipped.
+export async function translateConfigTexts(keys) {
+  const { default: def, codes } = currentLanguages();
+  const targets = codes.filter((code) => code !== def);
+  if (!targets.length) {
+    return { ok: true, translated: [], failed: [], skipped: [] };
+  }
+
+  const skipped = [];
+  const fields = {};
+  const seen = new Set();
+  for (const raw of Array.isArray(keys) ? keys : []) {
+    const key = typeof raw === "string" ? raw : String(raw);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!TRANSLATABLE_TEXT_KEYS.includes(key)) {
+      skipped.push({ key, reason: "not_translatable" });
+      continue;
+    }
+    const value = getConfig(key);
+    if (value === null || value === undefined || String(value).trim() === "") {
+      skipped.push({ key, reason: "empty" });
+      continue;
+    }
+    fields[key] = String(value);
+  }
+
+  const fieldKeys = Object.keys(fields);
+  if (!fieldKeys.length) {
+    return { ok: true, translated: [], failed: [], skipped };
+  }
+
+  const apiKey = getAgentApiKey();
+  if (!apiKey) return { ok: false, code: "no_api_key" };
+  const model = getAgentModel();
+
+  const results = await Promise.all(
+    targets.map(async (lang) => ({
+      lang,
+      result: await translateFields({ fields, from: def, to: lang, apiKey, model }),
+    })),
+  );
+
+  const translated = [];
+  const failed = [];
+  for (const { lang, result } of results) {
+    if (!result.ok) {
+      failed.push({ lang, error: result.error });
+      continue;
+    }
+    // Overwriting an older translation is intended: the default text it was
+    // made from just changed.
+    for (const key of fieldKeys) setConfigI18n(key, lang, result.fields[key]);
+    translated.push({ lang, keys: fieldKeys });
+  }
+
+  if (translated.length) scheduleRebuild();
+  return { ok: true, translated, failed, skipped };
 }
 
 // GET /api/site/config — public
@@ -298,6 +372,37 @@ router.post("/texts", requireAuth, (req, res) => {
   }
   res.json({ success: true });
 });
+
+// POST /api/site/texts/translate — translate the default-language page texts
+// into every other enabled language (one OpenRouter call per language).
+router.post(
+  "/texts/translate",
+  requireAuth,
+  translateLimiter,
+  asyncHandler(async (req, res) => {
+    const { keys } = req.body || {};
+    if (
+      !Array.isArray(keys) ||
+      keys.length < 1 ||
+      keys.length > 30 ||
+      !keys.every((key) => typeof key === "string")
+    ) {
+      return res.status(400).json({ error: "keys debe ser una lista de claves" });
+    }
+
+    const result = await translateConfigTexts(keys);
+    if (!result.ok) {
+      return res.status(400).json({ error: "no_api_key" });
+    }
+
+    res.json({
+      success: true,
+      translated: result.translated,
+      failed: result.failed,
+      skipped: result.skipped,
+    });
+  }),
+);
 
 // POST /api/site/logo — upload logo. The multer error callback turns a
 // rejected upload (wrong type, too large) into a clean 400 instead of the
