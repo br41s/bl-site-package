@@ -71,6 +71,12 @@ describe("single language (no i18n config)", () => {
       assert.ok(!html.includes("legal-translation-note"), `${file} should not have translation notice`);
     }
   });
+
+  test("privacidad without legal_email points to the contact form without «a el»", () => {
+    const html = b.read("privacidad.html");
+    assert.ok(!/\ba el\b/.test(html), "privacidad.html says «a el»");
+    assert.ok(html.includes("a través del <a href="), html);
+  });
 });
 
 describe("multi language (default de, site_languages de,es,en)", () => {
