@@ -9,6 +9,7 @@ import {
   buildTranslationTexts,
   defaultLanguageMismatch,
   renderImage,
+  predictedUploadUrl,
   backupFileName,
 } from "./seed-demo.mjs";
 import { buildFaqLd } from "../src/content/structured-data.js";
@@ -419,4 +420,17 @@ test("defaultLanguageMismatch: empty or Spanish default passes, any other defaul
   defaultLanguageMismatch({ default_language: "" });
   defaultLanguageMismatch({ default_language: "es" });
   assert.throws(() => defaultLanguageMismatch({ default_language: "de" }), /"de".*no se escribe nada/);
+});
+
+test("a dry run predicts the upload URL the server would give each image", async () => {
+  // The server names an upload after the hash of its own WebP re-encoding
+  // (POST /api/site/upload-image). A dry run that used a placeholder instead
+  // reported every image key and every post as changed on a seeded instance.
+  const spec = DEMO.es.postImages[0];
+  const a = await predictedUploadUrl(await renderImage(spec));
+  const b = await predictedUploadUrl(await renderImage(spec));
+  assert.match(a, /^\/uploads\/[0-9a-f]+\.webp$/);
+  assert.equal(a, b);
+  const other = await predictedUploadUrl(await renderImage(DEMO.es.postImages[1]));
+  assert.notEqual(a, other);
 });

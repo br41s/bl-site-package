@@ -270,7 +270,9 @@ FLEET_PASSWORD_BLCLIENTE=... SITE_ACCESS_USER=... SITE_ACCESS_PASSWORD=... \
   configuración pública y de los artículos en `.seed-backups/` (fuera de git).
 - **Es idempotente:** la segunda pasada no crea ni cambia nada. Los artículos se
   identifican por título y solo se reescriben si cambian. Los que no son del
-  contenido demo se dejan como están.
+  contenido demo se dejan como están. El dry run también lo refleja: calcula la URL
+  que el servidor daría a cada imagen (el hash de su WebP), así que sobre una
+  instancia ya sembrada dice «subiría 0» y «updated 0».
 - En una instancia **sin configurar** completa el setup con la contraseña de
   `FLEET_PASSWORD_BLCLIENTE` (la del manifest). Si ya está configurada con otro
   nombre, avisa y no lo cambia: el nombre y el sector solo se cambian con el reset
