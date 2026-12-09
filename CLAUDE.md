@@ -179,7 +179,8 @@ How it is wired, and what must stay true:
   2). `site/_data/site.js` runs two transforms over the *sanitized* HTML — never the
   Markdown, so `formatContent` stays the one XSS boundary — and only when
   `site.calida`: `src/content/faq-accordion.js` turns the FAQ block `buildFaqLd`
-  reads (`## Preguntas frecuentes` + `###` questions, two or more answered) into
+  reads (`## Preguntas frecuentes`, `## Häufige Fragen` or `## Frequently asked
+  questions` + `###` questions, two or more answered; `FAQ_HEADING_TEXT`) into
   `<details class="c-faq">`, and `base.njk` emits the page's FAQPage JSON-LD from
   `site.page_faq_ld[navActive]`; then `src/content/content-cards.js` turns every
   other `###` block of Servicios and Quiénes somos into a card
