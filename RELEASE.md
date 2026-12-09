@@ -277,8 +277,17 @@ FLEET_PASSWORD_BLCLIENTE=... SITE_ACCESS_USER=... SITE_ACCESS_PASSWORD=... \
   del panel, que borra la configuración y los artículos.
 - **No hay catálogo ni B2B:** ninguna ruta de la API crea productos (solo llegan
   por el feed del distribuidor) y una cuenta B2B manda un email al crearse.
-- El contenido vive en `scripts/seed-demo-content.mjs`, por idioma (`--lang`). Hoy
-  solo hay `es`; DE y EN se añaden con la misma forma cuando entre el multiidioma.
+- **Escribe los tres idiomas: español (por defecto), alemán e inglés.** Pone
+  `site_languages = es,de,en`, así que la instancia sirve `/de/` y `/en/` además
+  del español. Las páginas en alemán e inglés son traducciones (textos por
+  idioma); los artículos son 4 por idioma, enlazados al original con
+  `translation_of`, con la misma portada y el mismo enlace del CTA.
+- El contenido vive en `scripts/seed-demo-content.mjs`: `es` es la fuente y `de`
+  y `en` son traducciones con la misma forma. Para otro idioma, añade su objeto y
+  su código a `SITE_LANGUAGES`.
+- El bloque de preguntas de Servicios en alemán e inglés se titula `## FAQ`: el
+  parser (`FAQ_HEADING_TEXT` en `src/content/structured-data.js`) solo reconoce
+  títulos en español y la palabra `FAQ`.
 
 ---
 

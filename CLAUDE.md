@@ -661,7 +661,7 @@ RELEASE.md, «Funciones nuevas».
 
 **The reference instance has no catalogue**, the one option it cannot run. It
 auto-deploys `main`, runs with `STAGING=true` and the access gate below, and its content
-is a fictitious business written by `scripts/seed-demo.mjs` (pages, posts, FAQ, images;
+is a fictitious business written by `scripts/seed-demo.mjs` in es, de and en (pages, posts, FAQ, images;
 dry run unless `--write`, idempotent, backup first). A green smoke test there proves nothing
 about the catalogue: no API creates products. Verify catalogue work against a local
 instance seeded from a real feed.

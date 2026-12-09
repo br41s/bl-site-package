@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Fills a bl-site-package instance with complete fictitious demo content
-// through the panel's own HTTP API. Safe by default: dry run unless --write.
-// Idempotent: a second run reports 0 created / 0 updated.
+// through the panel's own HTTP API, in every language of SITE_LANGUAGES:
+// Spanish is the default language and the source, German and English are
+// translations of it. Safe by default: dry run unless --write.
+// Idempotent: a second run reports 0 created / 0 updated in every language.
 //
 // Secrets come only from env (SEED_PANEL_PASSWORD / FLEET_PASSWORD_BLCLIENTE,
 // optional SEED_AUTOMATION_KEY, optional SITE_ACCESS_USER+SITE_ACCESS_PASSWORD).
@@ -12,11 +14,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
-import { DEMO } from "./seed-demo-content.mjs";
+import { DEMO, SITE_LANGUAGES, DEFAULT_LANGUAGE } from "./seed-demo-content.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 
+// Compared per post: the fields a post stores plus the two that place it in a
+// language and a translation group (lang is NULL for the default language).
 const POST_COMPARE_FIELDS = [
   "title",
   "content",
@@ -27,6 +31,8 @@ const POST_COMPARE_FIELDS = [
   "image_url",
   "image_alt",
   "badges",
+  "lang",
+  "translation_of",
 ];
 
 // --- pure helpers (exported for tests) --------------------------------------
@@ -40,21 +46,10 @@ export function usageError(message) {
 export function parseArgs(argv) {
   let baseUrl = "";
   let write = false;
-  let lang = "es";
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--write") {
       write = true;
-      continue;
-    }
-    if (a === "--lang") {
-      const v = argv[++i];
-      if (v === undefined) throw usageError("--lang requiere un valor");
-      lang = v;
-      continue;
-    }
-    if (a.startsWith("--lang=")) {
-      lang = a.slice("--lang=".length);
       continue;
     }
     if (a.startsWith("--")) throw usageError(`flag desconocida: ${a}`);
@@ -64,8 +59,7 @@ export function parseArgs(argv) {
   if (!baseUrl) throw usageError("falta la URL base");
   baseUrl = baseUrl.replace(/\/+$/, "");
   if (!/^https?:\/\//.test(baseUrl)) throw usageError("la URL debe ser http(s)");
-  if (lang !== "es") throw usageError(`idioma no soportado: ${lang}`);
-  return { baseUrl, write, lang };
+  return { baseUrl, write };
 }
 
 export function diffTexts(current, target) {
@@ -82,13 +76,27 @@ function normalize(v) {
   return v === null || v === undefined ? "" : String(v);
 }
 
-export function planPosts(existing, demo) {
+// The language a blog row belongs to: NULL/"" is the default language (the
+// API stores the default language as NULL, see resolvePostLang in blog.js).
+export function resolvePostLang(row) {
+  const raw = row?.lang;
+  return raw === null || raw === undefined || raw === ""
+    ? DEFAULT_LANGUAGE
+    : String(raw);
+}
+
+// Plan one language's posts: only rows of that language are candidates (a
+// German post whose title matches a Spanish one is never taken for the
+// Spanish original). Every field in POST_COMPARE_FIELDS is compared, so a post
+// that only changed language or translation group is updated too.
+export function planPosts(existing, demo, lang) {
   const create = [];
   const update = [];
   const unchanged = [];
   const matched = new Set();
   const byTitle = new Map();
-  for (const p of existing) byTitle.set(p.title, p);
+  const inLang = existing.filter((p) => resolvePostLang(p) === lang);
+  for (const p of inLang) byTitle.set(p.title, p);
 
   for (const post of demo) {
     const ex = byTitle.get(post.title);
@@ -104,8 +112,18 @@ export function planPosts(existing, demo) {
     else unchanged.push(post);
   }
 
-  const leftAlone = existing.filter((p) => !matched.has(p.id));
+  const leftAlone = inLang.filter((p) => !matched.has(p.id));
   return { create, update, unchanged, leftAlone };
+}
+
+// What a language's translation writes: its texts plus one alt text per page
+// image (imageAlts is keyed by the image config key).
+export function buildTranslationTexts(demoLang) {
+  const texts = { ...demoLang.texts };
+  for (const [imageKey, alt] of Object.entries(demoLang.imageAlts || {})) {
+    texts[`${imageKey}_alt`] = alt;
+  }
+  return texts;
 }
 
 export function backupFileName(baseUrl, date) {
@@ -409,8 +427,47 @@ function resolveDemoPosts(demo, uploadedUrls, baseUrl) {
       // Resolve "/contacto" (as specified in content) against the target base URL.
       cta_url: p.cta_url ? absolutizeUrl(p.cta_url, baseUrl) : null,
       cta_label: p.cta_label ?? null,
+      // Default-language rows store no language (NULL) and belong to no group.
+      lang: null,
+      translation_of: null,
     };
     return out;
+  });
+}
+
+// The translation posts of one language, resolved against the Spanish source:
+// cover image and CTA come from the original (the translation only names its
+// own alt text and label), and translation_of is the original's id once it
+// exists. A --write run always has it (the Spanish posts are created first);
+// a dry run may not, and then the plan is reported without an id.
+function resolveTranslationPosts(lang, esPosts, demoLang, originalIdByTitle, { requireOriginals }) {
+  const esByTitle = new Map(esPosts.map((p) => [p.title, p]));
+  return demoLang.posts.map((t) => {
+    const original = esByTitle.get(t.translates);
+    if (!original) {
+      throw new Error(
+        `blog[${lang}]: el post "${t.translates}" no existe en español`,
+      );
+    }
+    const originalId = originalIdByTitle.get(t.translates) ?? null;
+    if (originalId === null && requireOriginals) {
+      throw new Error(
+        `blog[${lang}]: no se encontró el id del original "${t.translates}"`,
+      );
+    }
+    return {
+      title: t.title,
+      content: t.content,
+      excerpt: t.excerpt,
+      status: "published",
+      image_url: original.image_url,
+      image_alt: t.imageAlt,
+      badges: t.badges ?? null,
+      cta_url: original.cta_url,
+      cta_label: t.cta_label ?? null,
+      lang,
+      translation_of: originalId,
+    };
   });
 }
 
@@ -422,8 +479,10 @@ function namesOf(arr) {
 
 async function main(argv) {
   const args = parseArgs(argv);
-  const demo = DEMO[args.lang];
-  if (!demo) throw usageError(`idioma no soportado: ${args.lang}`);
+  const es = DEMO[DEFAULT_LANGUAGE];
+  if (!es) {
+    throw new Error(`falta el contenido demo del idioma por defecto (${DEFAULT_LANGUAGE})`);
+  }
 
   const panelPassword = getPanelPassword();
   const basic = basicAuthHeader();
@@ -434,6 +493,9 @@ async function main(argv) {
     lines.push(s);
     console.log(s);
   };
+  // Spanish lines read "blog: …"; a translation's carry the language.
+  const tag = (lang, label) =>
+    lang === DEFAULT_LANGUAGE ? `${label}:` : `${label}[${lang}]:`;
 
   // 1. (args parsed above)
   // 2. Setup
@@ -444,10 +506,12 @@ async function main(argv) {
   let needsSetup = false;
   if (!configured) {
     needsSetup = true;
-    log(`setup: ${args.write ? "completar" : "crearía"} como "${demo.setup.companyName}"`);
-  } else if (currentCompany !== demo.setup.companyName) {
     log(
-      `AVISO: company_name actual es "${currentCompany}" (distinto de "${demo.setup.companyName}"). ` +
+      `setup: ${args.write ? "completar" : "crearía"} como "${es.setup.companyName}" con idiomas ${SITE_LANGUAGES.join(",")}`,
+    );
+  } else if (currentCompany !== es.setup.companyName) {
+    log(
+      `AVISO: company_name actual es "${currentCompany}" (distinto de "${es.setup.companyName}"). ` +
         "company_name/sector solo se pueden cambiar desde el reset del panel (borra config y posts). " +
         "El script NO lo hará; continúa.",
     );
@@ -457,16 +521,27 @@ async function main(argv) {
   }
 
   if (!configured && !args.write) {
-    // Dry run on unconfigured instance: login impossible. Print full plan.
-    const imageSpecs = buildImageSpecs(demo);
+    // Dry run on unconfigured instance: login impossible. Print the plan for
+    // every language; the only request made is GET /api/setup/status above.
+    const imageSpecs = buildImageSpecs(es);
     log(`imágenes: crearía/subiría ${imageSpecs.filter((s) => s.key !== "logo").length} de página/blog + 1 logo`);
-    const textKeys = Object.keys(resolveDemoTexts(demo, new Map(demo.images.filter((s) => s.key !== "logo").map((s) => [s.key, "<pendiente>"]))));
-    log(`textos: escribiría ${textKeys.length} claves (instancia sin configurar, valores actuales desconocidos)`);
-    for (const p of demo.posts) {
-      log(`blog: crearía "${p.title}"`);
+    const totals = { created: 0 };
+    for (const lang of SITE_LANGUAGES) {
+      const demoLang = DEMO[lang];
+      if (!demoLang) throw new Error(`falta el contenido demo del idioma ${lang}`);
+      const textCount =
+        lang === DEFAULT_LANGUAGE
+          ? Object.keys(resolveDemoTexts(es, placeholders(es))).length + 1
+          : Object.keys(buildTranslationTexts(demoLang)).length;
+      log(`textos[${lang}]: escribiría ${textCount} claves (instancia sin configurar, valores actuales desconocidos)`);
+      for (const p of demoLang.posts) {
+        log(`${tag(lang, "blog")} crearía "${p.title}"`);
+      }
+      log(`resumen[${lang}]: created ${demoLang.posts.length}, updated 0, unchanged 0, left alone 0`);
+      totals.created += demoLang.posts.length;
     }
+    log(`resumen: created ${totals.created}, updated 0, unchanged 0, left alone 0`);
     log("backup: se crearía antes de la primera escritura (--write)");
-    log("resumen: created " + (1 + imageSpecs.length + demo.posts.length) + " (aprox), updated 0, unchanged 0, left alone 0");
     return;
   }
 
@@ -474,9 +549,13 @@ async function main(argv) {
     await apiRequest(args.baseUrl, "POST", "/api/setup/complete", {
       basic,
       body: {
-        companyName: demo.setup.companyName,
-        sector: demo.setup.sector,
+        companyName: es.setup.companyName,
+        sector: es.setup.sector,
         panelPassword,
+        // Makes the three languages live from the first build; without them a
+        // new install is the single-language Spanish site of before.
+        languages: SITE_LANGUAGES,
+        defaultLanguage: DEFAULT_LANGUAGE,
       },
     });
   }
@@ -515,13 +594,13 @@ async function main(argv) {
     log("backup: se omite en dry-run");
   }
 
-  // 5. Images
-  const imageSpecs = buildImageSpecs(demo);
+  // 5. Images (from the Spanish source; every language reuses the same URLs)
+  const imageSpecs = buildImageSpecs(es);
   const uploadedUrls = new Map();
   let imagesUploaded = 0;
 
   // Page/blog images (upload-image -> webp, content-addressed idempotent).
-  for (const spec of demo.images) {
+  for (const spec of es.images) {
     if (spec.key === "logo") continue;
     if (args.write) {
       const png = await renderImage(spec);
@@ -532,7 +611,7 @@ async function main(argv) {
       uploadedUrls.set(spec.key, `<dry-run:${spec.key}>`);
     }
   }
-  for (const spec of demo.postImages) {
+  for (const spec of es.postImages) {
     if (args.write) {
       const png = await renderImage(spec);
       const url = await uploadPngAsWebp(args.baseUrl, token, basic, png);
@@ -544,7 +623,7 @@ async function main(argv) {
   }
 
   // Logo
-  const logoSpec = demo.images.find((s) => s.key === "logo");
+  const logoSpec = es.images.find((s) => s.key === "logo");
   const currentLogoExt = currentConfig?.logo_ext ?? null;
   let logoAction = "kept";
   if (!logoSpec) {
@@ -563,8 +642,15 @@ async function main(argv) {
   log(`logo: ${logoAction}`);
   log(`imágenes: ${args.write ? `subidas ${imagesUploaded}` : `subiría ${imageSpecs.length - 1}`} (página/blog)`);
 
-  // 6. Texts
-  const targetTexts = resolveDemoTexts(demo, uploadedUrls);
+  // 6. Texts — default language first. It also carries site_languages, which is
+  // a public config key (PUBLIC_CONFIG_KEYS), so GET /api/site/config returns
+  // it and the diff below treats it like every other key: written only when it
+  // differs, and written before the per-language GETs of step 7 (GET ?lang=
+  // answers 400 for a language the instance does not list yet).
+  const targetTexts = {
+    ...resolveDemoTexts(es, uploadedUrls),
+    site_languages: SITE_LANGUAGES.join(","),
+  };
   const { changed, unchanged } = diffTexts(currentConfig || {}, targetTexts);
   const changedKeys = Object.keys(changed);
   if (changedKeys.length === 0) {
@@ -581,55 +667,145 @@ async function main(argv) {
     log(`textos cambiados: ${changedKeys.join(", ")}`);
   }
 
-  // 7. Blog
-  const demoPosts = resolveDemoPosts(demo, uploadedUrls, args.baseUrl);
-  const plan = planPosts(currentPosts, demoPosts);
-
-  let created = 0;
-  let updated = 0;
-  const unchangedCount = plan.unchanged.length;
-  const leftAloneCount = plan.leftAlone.length;
-
-  for (const post of plan.create) {
-    if (args.write) {
-      await apiRequest(args.baseUrl, "POST", "/api/blog/posts", { token, body: post });
-      created++;
-      log(`blog: creado "${post.title}"`);
+  // 7. Translated texts — one call per language, with only the changed keys.
+  for (const lang of SITE_LANGUAGES.filter((l) => l !== DEFAULT_LANGUAGE)) {
+    const demoLang = DEMO[lang];
+    if (!demoLang) throw new Error(`falta el contenido demo del idioma ${lang}`);
+    const target = buildTranslationTexts(demoLang);
+    let current = null;
+    try {
+      current = await apiRequest(args.baseUrl, "GET", `/api/site/config?lang=${lang}`, { basic });
+    } catch (err) {
+      // A dry run has not written site_languages yet, so an instance that does
+      // not list this language answers 400. Every key is then "would write";
+      // a --write run wrote site_languages in step 6 before getting here.
+      if (!args.write && /HTTP 400/.test(err.message)) current = null;
+      else throw err;
+    }
+    const d = diffTexts(current, target);
+    const keys = Object.keys(d.changed);
+    if (keys.length === 0) {
+      log(`textos[${lang}]: sin cambios`);
+    } else if (args.write) {
+      await apiRequest(args.baseUrl, "POST", "/api/site/texts", {
+        token,
+        body: { lang, ...d.changed },
+      });
+      log(`textos[${lang}]: actualizadas ${keys.length} claves; ${d.unchanged.length} sin cambios`);
+      log(`textos[${lang}] cambiados: ${keys.join(", ")}`);
     } else {
-      log(`blog: crearía "${post.title}"`);
+      log(`textos[${lang}]: actualizaría ${keys.length} claves; ${d.unchanged.length} sin cambios`);
+      log(`textos[${lang}] cambiados: ${keys.join(", ")}`);
     }
   }
-  for (const { id, post } of plan.update) {
-    if (args.write) {
-      await apiRequest(args.baseUrl, "PUT", `/api/blog/posts/${id}`, { token, body: post });
-      updated++;
-      log(`blog: actualizado "${post.title}" (id ${id})`);
-    } else {
-      log(`blog: actualizaría "${post.title}" (id ${id})`);
-    }
-  }
-  for (const post of plan.unchanged) {
-    log(`blog: sin cambios "${post.title}"`);
-  }
-  for (const post of plan.leftAlone) {
-    log(`blog: se deja tal cual "${post.title}"`);
-  }
 
-  if (!args.write) {
-    // Dry run: report planned numbers.
-    log(
-      `resumen: created ${plan.create.length}, updated ${plan.update.length}, unchanged ${unchangedCount}, left alone ${leftAloneCount}`,
+  // 8. Blog — the default language first, so its ids exist before any
+  // translation points at them.
+  const esPosts = resolveDemoPosts(es, uploadedUrls, args.baseUrl);
+  const summaries = {};
+
+  const applyPostPlan = async (lang, plan) => {
+    const summary = {
+      created: 0,
+      updated: 0,
+      unchanged: plan.unchanged.length,
+      leftAlone: plan.leftAlone.length,
+    };
+    const prefix = tag(lang, "blog");
+    for (const post of plan.create) {
+      if (args.write) {
+        try {
+          await apiRequest(args.baseUrl, "POST", "/api/blog/posts", { token, body: post });
+        } catch (err) {
+          // A 409 here means another post already holds this language in the
+          // group; stop and name the post instead of looping on it.
+          throw new Error(`${prefix} no se pudo crear "${post.title}": ${err.message}`);
+        }
+        log(`${prefix} creado "${post.title}"`);
+      } else {
+        log(`${prefix} crearía "${post.title}"`);
+      }
+      summary.created++;
+    }
+    for (const { id, post } of plan.update) {
+      if (args.write) {
+        await apiRequest(args.baseUrl, "PUT", `/api/blog/posts/${id}`, { token, body: post });
+        log(`${prefix} actualizado "${post.title}" (id ${id})`);
+      } else {
+        log(`${prefix} actualizaría "${post.title}" (id ${id})`);
+      }
+      summary.updated++;
+    }
+    for (const post of plan.unchanged) {
+      log(`${prefix} sin cambios "${post.title}"`);
+    }
+    for (const post of plan.leftAlone) {
+      log(`${prefix} se deja tal cual "${post.title}"`);
+    }
+    return summary;
+  };
+
+  summaries[DEFAULT_LANGUAGE] = await applyPostPlan(
+    DEFAULT_LANGUAGE,
+    planPosts(currentPosts, esPosts, DEFAULT_LANGUAGE),
+  );
+
+  // Translations plan against a fresh read when writing: the Spanish posts just
+  // created only have their ids now. A dry run uses what it read at the top.
+  let postsNow = currentPosts;
+  if (args.write) {
+    const res = await apiRequest(args.baseUrl, "GET", "/api/blog/posts", { token });
+    postsNow = Array.isArray(res?.posts) ? res.posts : [];
+  }
+  const originalIdByTitle = new Map(
+    postsNow
+      .filter((p) => resolvePostLang(p) === DEFAULT_LANGUAGE)
+      .map((p) => [p.title, p.id]),
+  );
+
+  for (const lang of SITE_LANGUAGES.filter((l) => l !== DEFAULT_LANGUAGE)) {
+    const translationPosts = resolveTranslationPosts(
+      lang,
+      esPosts,
+      DEMO[lang],
+      originalIdByTitle,
+      { requireOriginals: args.write },
     );
-  } else {
+    summaries[lang] = await applyPostPlan(
+      lang,
+      planPosts(postsNow, translationPosts, lang),
+    );
+  }
+
+  // 9. Summary — totals across languages, then one line per language.
+  const totals = { created: 0, updated: 0, unchanged: 0, leftAlone: 0 };
+  for (const lang of SITE_LANGUAGES) {
+    const s = summaries[lang];
+    totals.created += s.created;
+    totals.updated += s.updated;
+    totals.unchanged += s.unchanged;
+    totals.leftAlone += s.leftAlone;
+  }
+  log(
+    `resumen: created ${totals.created}, updated ${totals.updated}, unchanged ${totals.unchanged}, left alone ${totals.leftAlone}`,
+  );
+  for (const lang of SITE_LANGUAGES) {
+    const s = summaries[lang];
     log(
-      `resumen: created ${created}, updated ${updated}, unchanged ${unchangedCount}, left alone ${leftAloneCount}`,
+      `resumen[${lang}]: created ${s.created}, updated ${s.updated}, unchanged ${s.unchanged}, left alone ${s.leftAlone}`,
     );
   }
 }
 
+function placeholders(demo) {
+  return new Map(
+    demo.images.filter((s) => s.key !== "logo").map((s) => [s.key, `<pendiente:${s.key}>`]),
+  );
+}
+
 function printUsage() {
   console.error(
-    "Uso: node scripts/seed-demo.mjs <base-url> [--write] [--lang es]",
+    "Uso: node scripts/seed-demo.mjs <base-url> [--write]",
   );
   console.error(
     "  Contraseña por env: SEED_PANEL_PASSWORD (o FLEET_PASSWORD_BLCLIENTE)",
