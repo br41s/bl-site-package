@@ -7,9 +7,11 @@ import {
   planPosts,
   resolvePostLang,
   buildTranslationTexts,
+  defaultLanguageMismatch,
   renderImage,
   backupFileName,
 } from "./seed-demo.mjs";
+import { buildFaqLd } from "../src/content/structured-data.js";
 import { DEMO, SITE_LANGUAGES, DEFAULT_LANGUAGE } from "./seed-demo-content.mjs";
 
 // Copy of TRANSLATABLE_CONFIG_KEYS from src/db/database.js. It is not imported
@@ -357,13 +359,12 @@ test("content: de and en carry every translatable Spanish value and the same str
       `${lang}: says it is a fictitious demo business`,
     );
 
-    // Only the FAQ heading the parser recognises (FAQ_HEADING_TEXT) makes the
-    // block an accordion; the Spanish wording is not matched.
-    const serv = t.texts.page_servicios_desc;
-    assert.ok(serv.includes("## FAQ"), `${lang}: servicios needs a recognised FAQ heading`);
-    const faqPart = serv.slice(serv.indexOf("## FAQ"));
-    const questions = (faqPart.match(/^### .+\?/gm) || []).length;
-    assert.ok(questions >= 4, `${lang}: expected >=4 FAQ questions, got ${questions}`);
+    // The FAQ must be one the platform's parser recognises (the same one the
+    // accordion and the FAQPage JSON-LD use), in the page's own language.
+    const servFaq = buildFaqLd(t.texts.page_servicios_desc);
+    assert.ok(servFaq, `${lang}: servicios needs an FAQ the parser recognises`);
+    assert.ok(servFaq.mainEntity.length >= 4, `${lang}: expected >=4 FAQ questions`);
+    assert.ok(!t.texts.page_servicios_desc.includes("## FAQ"), `${lang}: FAQ heading in the page's language`);
 
     assert.equal(t.posts.length, 4, `${lang}: 4 translated posts`);
     const esTitles = new Set(DEMO.es.posts.map((p) => p.title));
@@ -379,12 +380,8 @@ test("content: de and en carry every translatable Spanish value and the same str
     const esFaq = DEMO.es.posts.find((p) => p.content.includes("## Preguntas frecuentes"));
     const faqTranslation = t.posts.find((p) => p.translates === esFaq.title);
     assert.ok(faqTranslation, `${lang}: no translation of the FAQ post`);
-    assert.ok(faqTranslation.content.includes("## FAQ"), `${lang}: the FAQ post keeps a recognisable FAQ`);
-    const tFaqPart = faqTranslation.content.slice(faqTranslation.content.indexOf("## FAQ"));
-    assert.ok(
-      (tFaqPart.match(/^### .+\?/gm) || []).length >= 2,
-      `${lang}: the FAQ post keeps its questions`,
-    );
+    const postFaq = buildFaqLd(faqTranslation.content);
+    assert.ok(postFaq && postFaq.mainEntity.length >= 2, `${lang}: the FAQ post keeps a recognised FAQ`);
 
     const esCta = DEMO.es.posts.find((p) => p.cta_label);
     const ctaTranslation = t.posts.find((p) => p.translates === esCta.title);
@@ -416,3 +413,10 @@ function assertNoForbiddenContact(value) {
     }
   }
 }
+
+test("defaultLanguageMismatch: empty or Spanish default passes, any other default stops", () => {
+  defaultLanguageMismatch({});
+  defaultLanguageMismatch({ default_language: "" });
+  defaultLanguageMismatch({ default_language: "es" });
+  assert.throws(() => defaultLanguageMismatch({ default_language: "de" }), /"de".*no se escribe nada/);
+});

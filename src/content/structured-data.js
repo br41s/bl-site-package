@@ -184,8 +184,10 @@ export function buildArticleLd(article, site) {
 // The FAQ convention the content agents follow: a heading whose text names the
 // section. Shared with src/content/faq-accordion.js, which renders the same
 // block as <details> on the Cálida pages, so the data and the accordion can
-// never disagree on what counts as an FAQ.
-export const FAQ_HEADING_TEXT = /\b(preguntas\s+frecuentes|preguntas\s+y\s+respuestas|faq)\b/i;
+// never disagree on what counts as an FAQ. Spanish, German and English, the
+// languages a site can publish in (src/i18n/languages.js).
+export const FAQ_HEADING_TEXT =
+  /\b(preguntas\s+frecuentes|preguntas\s+y\s+respuestas|häufige\s+fragen|häufig\s+gestellte\s+fragen|frequently\s+asked\s+questions|faq)\b/i;
 
 // FAQPage JSON-LD parsed from an article's raw markdown. Keys off the FAQ
 // convention the content agents emit: an H2 whose text matches "preguntas
