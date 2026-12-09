@@ -649,10 +649,20 @@ Customer-facing content and docs are in **Spanish**. Match the surrounding langu
 - On anything touching the catalogue, `scripts/smoke-test.sh <url>` — it now fails if the
   product count collapsed, which is the one failure every other check answers 200 through
 
-**The shared test instance (`cliente.biglobster.top`, the canary) has no catalogue.** It
-auto-deploys `main`, runs with `STAGING=true` and the access gate below, and its content is
-a fictitious business written by `scripts/seed-demo.mjs` (pages, posts, FAQ, images; dry
-run unless `--write`, idempotent, backup first). A green smoke test there proves nothing
+**Every change ships to the reference instance first** (`https://cliente.biglobster.top`,
+`role: reference` in `fleet/manifest.json`; Brais, 2026-12-09). It runs with every option
+on and is monitored; a change reaches a client only once it is green there (`fleet-check`
+and the maintenance agent without alerts). New features that change public HTML or URLs
+ship off for clients and are switched on per client; `single-language-snapshot.test.js`
+proves a client that switches nothing on sees no change. Options are not retired for lack
+of use. Mutually exclusive options (the five `site_style` layouts) run one at a time
+there; the rest are covered by their build tests and local screenshots. Full procedure:
+RELEASE.md, «Funciones nuevas».
+
+**The reference instance has no catalogue**, the one option it cannot run. It
+auto-deploys `main`, runs with `STAGING=true` and the access gate below, and its content
+is a fictitious business written by `scripts/seed-demo.mjs` (pages, posts, FAQ, images;
+dry run unless `--write`, idempotent, backup first). A green smoke test there proves nothing
 about the catalogue: no API creates products. Verify catalogue work against a local
 instance seeded from a real feed.
 
