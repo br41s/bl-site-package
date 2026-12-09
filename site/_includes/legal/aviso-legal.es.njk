@@ -3,7 +3,7 @@
     names the company that builds or hosts the site. -#}
 {%- set titular = site.legal_name or site.company_name or "El titular de este sitio web" %}
 <main class="site-page"><div class="site-page-inner">
-  <h1 class="reveal">Aviso legal</h1>
+  <h1 class="reveal">Aviso legal</h1>{{ i18n.pages.legal | legalNotice("es", "aviso_legal", i18n.default) | safe }}
 
   <div class="site-page-desc legal-doc reveal">
 

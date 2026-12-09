@@ -3,7 +3,7 @@
     here too — this page is the reason the site needs no consent banner. -#}
 {%- set titular = site.legal_name or site.company_name or "El titular de este sitio web" %}
 <main class="site-page"><div class="site-page-inner">
-  <h1 class="reveal">Política de cookies</h1>
+  <h1 class="reveal">Política de cookies</h1>{{ i18n.pages.legal | legalNotice("es", "cookies", i18n.default) | safe }}
 
   <div class="site-page-desc legal-doc reveal">
 

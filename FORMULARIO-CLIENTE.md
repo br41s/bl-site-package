@@ -20,6 +20,10 @@ online, la ley de consumidores. Estos datos aparecen en ellas. Si aún no los
 tienes (por ejemplo, empresa en constitución), puedes dejarlos en blanco y
 añadirlos más tarde desde tu panel (Mi sitio → Notificaciones → Datos legales).
 
+Estas páginas son una plantilla básica, pensada para quien aún no tiene web. No somos
+asesores legales: eres responsable de que sean correctas y completas para tu actividad,
+y si ya tienes tus propios textos legales, prevalecen los tuyos.
+
 - Razón social (ej: Mi Empresa S.L., o tu nombre si eres autónomo):
 - NIF / CIF:
 - Domicilio fiscal:

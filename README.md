@@ -112,8 +112,11 @@ las dos claves la web es la de siempre, solo en español y con las mismas URL.
 - Cada página lleva `<html lang>`, su canonical, `hreflang` recíprocos con `x-default` y
   un selector de idioma; el sitemap incluye todas las versiones.
 - El catálogo, el carrito, el área de profesionales, las condiciones de venta y el panel
-  siguen solo en español. Los textos legales están en los tres idiomas; con el español
-  activo, el alemán y el inglés remiten a la versión española como la que prevalece.
+  siguen solo en español. Los textos legales están en los tres idiomas; cada uno que
+  no está en el idioma principal remite a la versión del idioma
+  principal como la que prevalece. Los textos legales son una plantilla básica para quien
+  aún no tiene web: no son asesoramiento jurídico, y si el cliente tiene los suyos,
+  prevalecen los suyos.
 
 ## Funcionalidades del panel
 

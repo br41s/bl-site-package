@@ -135,15 +135,13 @@ describe("multi language (default de, site_languages de,es,en)", () => {
     assert.ok(html.includes('hreflang="x-default"'));
   });
 
-  test("datenschutz.html has translation notice linking to /es/privacidad", () => {
-    const html = b.read("datenschutz.html");
-    assert.ok(html.includes("legal-translation-note"));
-    assert.ok(html.includes('href="/es/privacidad"'));
-  });
-
-  test("es/privacidad.html does not contain translation notice", () => {
-    const html = b.read("es/privacidad.html");
-    assert.ok(!html.includes("legal-translation-note"));
+  test("the default language (de) is the binding one: its page has no notice, the others point to it", () => {
+    assert.ok(!b.read("datenschutz.html").includes("legal-translation-note"));
+    const es = b.read("es/privacidad.html");
+    assert.ok(es.includes("legal-translation-note"), "es page carries the notice");
+    assert.ok(es.includes('<a href="/datenschutz">versión en alemán</a>'), es);
+    const en = b.read("en/privacy.html");
+    assert.ok(en.includes('<a href="/datenschutz">German version</a>'), en);
   });
 
   test("internal legal links are localized per page language", () => {
@@ -167,9 +165,9 @@ describe("multi language without Spanish (default de, site_languages de,en)", ()
     b = build();
   });
 
-  test("datenschutz.html has no legal-translation-note", () => {
-    const html = b.read("datenschutz.html");
-    assert.ok(!html.includes("legal-translation-note"));
+  test("datenschutz.html has no legal-translation-note; the English page points to it", () => {
+    assert.ok(!b.read("datenschutz.html").includes("legal-translation-note"));
+    assert.ok(b.read("en/privacy.html").includes('<a href="/datenschutz">German version</a>'));
   });
 });
 
@@ -205,6 +203,11 @@ describe("multi language (default es) — J2 listKey alternates", () => {
     assert.ok(html.includes('hreflang="es"'));
     assert.ok(html.includes('hreflang="de"'));
     assert.ok(html.includes('hreflang="x-default"'));
+  });
+
+  test("with Spanish as default, the German page says the Spanish version prevails and Spanish has no notice", () => {
+    assert.ok(b.read("de/datenschutz.html").includes('<a href="/privacidad">spanische Fassung</a>'));
+    assert.ok(!b.read("privacidad.html").includes("legal-translation-note"));
   });
 
   test("sitemap has a <loc> for /de/datenschutz", () => {

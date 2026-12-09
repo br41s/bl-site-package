@@ -92,13 +92,17 @@ export default function (eleventyConfig) {
     pagePath(key, code, defaultCode),
   );
 
-  // Translation notice for the de/en legal pages: the Spanish text is the
-  // binding one, so it is pointed to whenever Spanish is live. The wording is
-  // in src/i18n/strings ({href} = the Spanish page); "" in Spanish itself.
+  // Notice on a legal page that is not in the site's default language: the
+  // default language's text is the binding one, so it is pointed to. The
+  // wording is in src/i18n/strings ({href} = the default-language page,
+  // {language} = its name in this page's language); "" on the default
+  // language's own page, or when the default is not live.
   eleventyConfig.addFilter("legalNotice", (pages, lang, key, defaultCode) => {
-    if (lang === "es" || !Array.isArray(pages) || !pages.some((l) => l && l.code === "es")) return "";
-    const text = stringsFor(lang).legal_translation_note || "";
-    return text.replace("{href}", pagePath(key, "es", defaultCode));
+    if (lang === defaultCode || !Array.isArray(pages) || !pages.some((l) => l && l.code === defaultCode)) return "";
+    const s = stringsFor(lang);
+    return (s.legal_translation_note || "")
+      .replace("{href}", pagePath(key, defaultCode, defaultCode))
+      .replace("{language}", s[`legal_language_${defaultCode}`] || defaultCode);
   });
 
   // No dir.output on purpose. A value here overrides the output directory a
