@@ -8,6 +8,8 @@ import { asyncHandler } from "../middleware/async-handler.js";
 import { translateFields } from "../content/translate.js";
 import { getAgentApiKey, getAgentModel } from "../ai/agent-config.js";
 import { currentLanguages, translateLimiter } from "./site.js";
+import { blogPostPath } from "../i18n/languages.js";
+import loadI18n from "../i18n/load-i18n.js";
 
 const router = Router();
 
@@ -109,6 +111,23 @@ function resolveArticleLang(storedLang) {
   if (!storedLang) return def;
   const v = String(storedLang).trim().toLowerCase();
   return v || def;
+}
+
+// Each row with the public path the site serves it at, or url: null when no
+// page is built for it: not published, or its language is not live yet (a
+// non-default language goes live once its home title is translated; see
+// resolveI18n). Same rule as site/_data/articles.js, which builds the pages.
+function withPublicUrl(rows) {
+  const i18n = loadI18n();
+  const live = new Set(i18n.languages.map((l) => l.code));
+  return rows.map((a) => {
+    const lang = resolveArticleLang(a.lang);
+    const url =
+      a.status === "published" && live.has(lang)
+        ? blogPostPath(a.slug, lang, i18n.default)
+        : null;
+    return { ...a, url };
+  });
 }
 
 // Validate/normalise the lang a caller wants to store. ""/absent/default -> NULL
@@ -224,7 +243,7 @@ router.get("/posts", (req, res) => {
           "SELECT * FROM articles WHERE status = 'published' ORDER BY created_at DESC",
         )
         .all();
-  res.json({ posts: articles });
+  res.json({ posts: withPublicUrl(articles) });
 });
 
 // GET /api/blog/posts/:slug — single article by slug or id
@@ -240,7 +259,7 @@ router.get("/posts/:slug", (req, res) => {
   // hidden post is there.
   if (!article || (article.status !== "published" && !isAuthenticated(req)))
     return res.status(404).json({ error: "Artículo no encontrado" });
-  res.json(article);
+  res.json(withPublicUrl([article])[0]);
 });
 
 // POST /api/blog/posts — create

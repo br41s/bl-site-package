@@ -283,7 +283,10 @@ FLEET_PASSWORD_BLCLIENTE=... SITE_ACCESS_USER=... SITE_ACCESS_PASSWORD=... \
   `site_languages = es,de,en`, así que la instancia sirve `/de/` y `/en/` además
   del español. Las páginas en alemán e inglés son traducciones (textos por
   idioma); los artículos son 4 por idioma, enlazados al original con
-  `translation_of`, con la misma portada y el mismo enlace del CTA.
+  `translation_of`, con la misma portada y el mismo enlace del CTA. Las traducciones
+  se sirven en `/de/blog/<slug>` y `/en/blog/<slug>`, nunca en `/blog/<slug>`: la `url`
+  de cada artículo en `GET /api/blog/posts` es la que hay que comprobar. El sitemap
+  sale vacío aquí a propósito (`STAGING=true`), tenga o no `site_url`.
 - El contenido vive en `scripts/seed-demo-content.mjs`: `es` es la fuente y `de`
   y `en` son traducciones con la misma forma. Para otro idioma, añade su objeto y
   su código a `SITE_LANGUAGES`.
