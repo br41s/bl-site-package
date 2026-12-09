@@ -12,7 +12,7 @@ fichero, así que un manifest roto no llega a `main`.
 | `id` | Identificador único del despliegue (`<cliente>-<entorno>`). |
 | `name` | Nombre legible para informes. |
 | `customer` | Cliente al que pertenece, o `null` para instancias propias. |
-| `role` | `reference` (nuestra instancia de pruebas, auto-despliega `main`), `staging` o `production`. Debe existir exactamente una entrada `reference`. |
+| `role` | `reference` (nuestra instancia de pruebas, `cliente.biglobster.top`: auto-despliega `main` en cada push desde el 2026-12-04; ver el paso 5 de `RELEASE.md`), `staging` o `production`. Debe existir exactamente una entrada `reference`. |
 | `url` | URL base, sin barra final. |
 | `host` | Dónde corre: `coolify`, `plesk-passenger`, … Informativo. |
 | `driver` | Cómo se despliega una actualización: `manual` (runbook). Los scripts solo exigen que `host` y `driver` no estén vacíos (`validateManifest` en `scripts/fleet-check.mjs`); ningún valor cambia su comportamiento. |
@@ -39,6 +39,10 @@ desactualizado, así que puede encadenarse tras un deploy igual que
 
 Sin la variable de entorno de un despliegue, ese despliegue solo se comprueba
 por disponibilidad (la versión requiere autenticación).
+
+Un despliegue con la protección de acceso del sitio público (`SITE_ACCESS_USER` /
+`SITE_ACCESS_PASSWORD`, ver `DEPLOY.md`) no necesita nada más: el script solo habla con
+`/api/*`, que queda fuera de esa protección.
 
 El chequeo continuo lo hace el agente de mantenimiento (hermes) con las
 credenciales de cada perfil; este script es la vista bajo demanda del operador.

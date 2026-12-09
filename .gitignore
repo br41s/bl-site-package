@@ -30,3 +30,7 @@ fixtures/liderpapel/
 # client delivery from whatever markdown source is current — never a repo
 # artifact, and would go stale the moment the source doc changes again.
 *.pdf
+
+# Backups written by scripts/seed-demo.mjs before it mutates an instance.
+# Contain exported config and posts (may include customer data) — never commit.
+.seed-backups/

@@ -659,6 +659,35 @@ of use. Mutually exclusive options (the five `site_style` layouts) run one at a 
 there; the rest are covered by their build tests and local screenshots. Full procedure:
 RELEASE.md, «Funciones nuevas».
 
+**The reference instance has no catalogue**, the one option it cannot run. It
+auto-deploys `main`, runs with `STAGING=true` and the access gate below, and its content
+is a fictitious business written by `scripts/seed-demo.mjs` in es, de and en (pages, posts, FAQ, images;
+dry run unless `--write`, idempotent, backup first). A green smoke test there proves nothing
+about the catalogue: no API creates products. Verify catalogue work against a local
+instance seeded from a real feed.
+
+## Access gate (`SITE_ACCESS_USER` / `SITE_ACCESS_PASSWORD`)
+
+Opt-in HTTP Basic Auth for the whole public site (`src/middleware/site-access.js`, mounted
+in `server.js` right after the security headers, so a 401 carries them and `X-Robots-Tag`).
+For the test instance and for showing a client's site before its DNS moves.
+
+- **Unset = nothing mounted.** `mountSiteAccess` mounts no middleware, and
+  `src/middleware/site-access.test.js` checks that the status, body and headers match an
+  app without it. Only one of the two set throws at boot, on purpose.
+- **`/api/*` and the panel stay outside** (`/panel`, `/panel.js`, `/style-panel.css`,
+  `/fonts/`): agents, `fleet-check.mjs`, the site's own fetches and the MONEI callback
+  use them. The one exception is `POST /api/setup/complete`, the unauthenticated first-run
+  takeover. The exemption is decided on the decoded, normalised path: `express.static`
+  resolves `..`, so `/api/../index.html` must be gated.
+- Constant-time compare on SHA-256 digests; only wrong credentials count, 10 per 15 min per
+  `clientIp(req)`, then 429 for every request from that key. Gated responses are
+  `Cache-Control: private, no-store`, so Cloudflare never serves one to a visitor without
+  the password.
+- `scripts/smoke-test.sh` and hermes' `bl_site_health` read the credentials from the
+  environment (hermes: `BL_SITE_ACCESS_USER` / `BL_SITE_ACCESS_PASSWORD` in the profile)
+  and send them to the site's own host only.
+
 ## Daily maintenance test mode
 
 `POST /api/contact` and `POST /api/reservations` accept `test: true` (strict boolean; the

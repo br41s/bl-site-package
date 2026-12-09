@@ -10,6 +10,12 @@
 #   scripts/smoke-test.sh https://cliente.biglobster.top
 #   scripts/smoke-test.sh http://localhost:3000
 #
+# When the target deploy has the site-access gate on (SITE_ACCESS_USER +
+# SITE_ACCESS_PASSWORD set in the environment), the credentials are sent as an
+# Authorization header so the checks reach the real site. The variables are
+# read from the environment only and never passed as arguments; the secret is
+# never written to the command line or to the output.
+#
 set -u
 
 BASE="${1:-}"
@@ -21,6 +27,27 @@ fi
 
 # Strip a trailing slash so we can concatenate paths cleanly.
 BASE="${BASE%/}"
+
+# Optional site-access gate credentials (read from the environment only).
+# Both set + non-empty -> send Basic auth on every request. Exactly one set ->
+# refuse to run (same rule as the server). Neither -> unchanged behaviour.
+AUTH_ARGS=()
+AUTH_HEADER_FILE=""
+_sa_user_set=0
+_sa_pass_set=0
+if [ -n "${SITE_ACCESS_USER:-}" ]; then _sa_user_set=1; fi
+if [ -n "${SITE_ACCESS_PASSWORD:-}" ]; then _sa_pass_set=1; fi
+if [ "$_sa_user_set" -ne "$_sa_pass_set" ]; then
+  echo "FAIL  SITE_ACCESS_USER y SITE_ACCESS_PASSWORD van juntas"
+  exit 2
+fi
+if [ "$_sa_user_set" -eq 1 ] && [ "$_sa_pass_set" -eq 1 ]; then
+  AUTH_HEADER_FILE=$(mktemp)
+  chmod 600 "$AUTH_HEADER_FILE"
+  printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "$SITE_ACCESS_USER" "$SITE_ACCESS_PASSWORD" | base64 | tr -d '\n')" > "$AUTH_HEADER_FILE"
+  trap 'rm -f "$AUTH_HEADER_FILE"' EXIT
+  AUTH_ARGS=(-H "@$AUTH_HEADER_FILE")
+fi
 
 fails=0
 
@@ -34,7 +61,7 @@ check() {
   # homepage; but for status assertions we want the FIRST response code, so we
   # do NOT follow redirects here (a 302 on /panel is a valid "route wired"
   # signal). Separate content-type read for JSON checks.
-  read -r code ctype < <(curl -s -o /dev/null -w '%{http_code} %{content_type}' --max-time 15 "$url" 2>/dev/null || echo "000 -")
+  read -r code ctype < <(curl -s -o /dev/null -w '%{http_code} %{content_type}' --max-time 15 ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} "$url" 2>/dev/null || echo "000 -")
 
   if ! printf '%s' "$code" | grep -Eq "^($expect)$"; then
     echo "FAIL  $desc — $path → HTTP $code (expected $expect)"
@@ -60,7 +87,7 @@ check() {
 check_absent() {
   desc="$1"; path="$2"
   url="$BASE$path"
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$url" 2>/dev/null || echo "000")
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} "$url" 2>/dev/null || echo "000")
   if [ "$code" = "200" ]; then
     echo "FAIL  $desc — $path → HTTP 200 (MUST NOT be downloadable — docroot is exposing app internals)"
     fails=$((fails + 1))
@@ -89,7 +116,7 @@ check_absent() {
 # the baseline file will not survive between runs.
 check_catalog_floor() {
   tolerance="${CATALOG_TOLERANCE_PCT:-90}"
-  body=$(curl -s --max-time 15 "$BASE/api/products/count" 2>/dev/null || echo "")
+  body=$(curl -s --max-time 15 ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} "$BASE/api/products/count" 2>/dev/null || echo "")
   count=$(printf '%s' "$body" | sed -nE 's/.*"count"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/p')
 
   if [ -z "$count" ]; then
@@ -140,6 +167,18 @@ check_catalog_floor() {
 
 echo "Smoke test: $BASE"
 echo "---------------------------------------------"
+
+# When the site-access gate is configured, prove it is actually on: the
+# homepage must refuse an unauthenticated request. No credentials are sent.
+if [ -n "$AUTH_HEADER_FILE" ]; then
+  gate_code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$BASE/" 2>/dev/null || echo "000")
+  if [ "$gate_code" = "401" ]; then
+    echo "OK    access gate on — / → HTTP 401 without credentials"
+  else
+    echo "FAIL  access gate on — / → HTTP $gate_code without credentials (expected 401; protection is off)"
+    fails=$((fails + 1))
+  fi
+fi
 
 # Public config API must return JSON — proves the DB + config layer booted.
 check "site config API" "/api/site/config" "200" "json"
