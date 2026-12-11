@@ -712,7 +712,8 @@ For the test instance and for showing a client's site before its DNS moves.
   app without it. Only one of the two set throws at boot, on purpose.
 - **`/api/*` and the panel stay outside** (`/panel`, `/panel.js`, `/style-panel.css`,
   `/fonts/`): agents, `fleet-check.mjs`, the site's own fetches and the MONEI callback
-  use them. The one exception is `POST /api/setup/complete`, the unauthenticated first-run
+  use them (`fleet-check.mjs` counts the gate's `401` + `WWW-Authenticate: Basic` on `/` as up,
+  then reads the version through `/api`). The one exception is `POST /api/setup/complete`, the unauthenticated first-run
   takeover. The exemption is decided on the decoded, normalised path: `express.static`
   resolves `..`, so `/api/../index.html` must be gated.
 - Constant-time compare on SHA-256 digests; only wrong credentials count, 10 per 15 min per

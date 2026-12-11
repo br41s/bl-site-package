@@ -163,6 +163,15 @@ export async function latestVersion(manifest) {
   }
 }
 
+// The homepage answering is "up". A 401 with a Basic challenge is the access
+// gate (src/middleware/site-access.js, SITE_ACCESS_USER/PASSWORD) doing its
+// job, so that is up too: the gate exempts /api/*, so the version check below
+// still works. Any other 401 (no Basic challenge) is not the gate.
+export function homepageIsUp(status, wwwAuthenticate) {
+  if (status >= 200 && status < 300) return true;
+  return status === 401 && /^\s*Basic\b/i.test(wwwAuthenticate || "");
+}
+
 async function checkDeployment(d, latest) {
   const password = process.env[d.password_env] || "";
   const result = {
@@ -183,8 +192,8 @@ async function checkDeployment(d, latest) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: "follow",
     });
-    result.up = res.ok;
-    if (!res.ok) result.detail = `portada HTTP ${res.status}`;
+    result.up = homepageIsUp(res.status, res.headers.get("www-authenticate"));
+    if (!result.up) result.detail = `portada HTTP ${res.status}`;
   } catch (err) {
     result.detail = err.cause?.code || err.name || String(err);
   }

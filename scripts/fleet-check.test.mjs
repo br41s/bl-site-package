@@ -11,6 +11,7 @@ import {
   newRolloutEntries,
   loginHeaders,
   unreadableDetail,
+  homepageIsUp,
 } from "./fleet-check.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -173,4 +174,13 @@ test("rollout log, if present, is well-formed JSONL", () => {
     assert.ok(!Number.isNaN(Date.parse(entry.confirmed_at)), "confirmed_at must be a valid date");
     assert.equal(typeof entry.source, "string");
   }
+});
+
+test("homepageIsUp: 2xx is up; a 401 Basic challenge is the access gate, also up", () => {
+  assert.equal(homepageIsUp(200, null), true);
+  assert.equal(homepageIsUp(401, 'Basic realm="Acceso restringido", charset="UTF-8"'), true);
+  assert.equal(homepageIsUp(401, null), false);
+  assert.equal(homepageIsUp(401, 'Bearer realm="api"'), false);
+  assert.equal(homepageIsUp(502, null), false);
+  assert.equal(homepageIsUp(403, 'Basic realm="x"'), false);
 });
