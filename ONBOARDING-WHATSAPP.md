@@ -128,6 +128,8 @@ Rellena esto por cada cliente que contraste WhatsApp:
 | **Chatwoot Inbox ID** | | ID del inbox de WhatsApp |
 | **URL del sitio web** | | Para que el IA lea el contenido |
 | **Knowledge Base Token** | | Token de acceso a la API del cliente para que el IA lea su sitio |
+| **openrouterApiKey** | (gestor de contraseñas) | La clave de OpenRouter **del cliente** (BYOK, CEO 2026-12-11): el bot no tiene clave compartida y sin ella pasa cada conversación a una persona. Se recoge por enlace seguro de un solo uso, nunca por email |
+| **alertEmail** | | Email (o varios, separados por comas) que recibe los avisos de traspaso y de seguimiento, por Brevo. Nunca `telegram` para un cliente: solo la cuenta de BigLobster lo usa |
 | **answersPricing** | true / false | `true` si el cliente publica sus precios (todo cliente con catálogo): el bot los cita en vez de pasar cada pregunta de precio a una persona |
 | **Fecha de alta** | | |
 | **Estado** | Setup / Activo / Paused | |

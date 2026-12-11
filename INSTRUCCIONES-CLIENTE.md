@@ -210,23 +210,21 @@ Si tienes contratado el asistente, un chat flotante responde a tus visitantes al
 
 Para activarlo:
 
-1. Pide el alta a tu proveedor. Recibirás la **dirección de la plataforma de chat** y el **token del chat**.
+1. Pide el alta a tu proveedor y dile a qué email quieres los avisos de conversación. El asistente responde con tu propia clave de OpenRouter (el uso, normalmente céntimos, se carga a tu cuenta de OpenRouter): tu proveedor te enviará un enlace seguro para facilitarla. Nunca la envíes por email ni por chat. Recibirás la **dirección de la plataforma de chat** y el **token del chat**.
 2. En el panel → **Mi sitio web** → pestaña **Integraciones** → bloque **Asistente de IA: chat en tu web**, pega los dos datos, marca la casilla **Tengo contratado el asistente de IA** y pulsa **Guardar chat**.
 3. El botón de chat aparece en tu web tras la siguiente publicación. El icono **?** del bloque explica el funcionamiento con detalle.
 
 Respondes a las conversaciones en la plataforma de chat (te damos acceso) o desde la pestaña **WhatsApp** de **Mensajes**. Con la casilla marcada, tu Política de privacidad, la Política de cookies y la página de Uso de IA describen el chat tal como funciona.
 
-#### Responder a un cliente desde tu móvil (aviso por Telegram)
+#### Responder a un cliente desde tu móvil (aviso por email y app de Chatwoot)
 
-Cada vez que el asistente pasa una conversación a tu equipo, puedes recibir un aviso en Telegram y responder desde el móvil en menos de un minuto. Así se activa y así funciona:
+Cada vez que el asistente pasa una conversación a tu equipo, te llega un aviso por email y, si instalas la app de Chatwoot, una notificación en el móvil. Así funciona:
 
-1. Crea un grupo de Telegram con las personas que vayan a atender el chat (puede ser solo tú).
-2. Añade al grupo el bot **@b_l_hermes_bot** (en Telegram: miembros del grupo → añadir → busca ese nombre).
-3. Escribe cualquier mensaje en el grupo y dile a tu proveedor el nombre del grupo. En unos minutos queda conectado; no hay nada más que configurar.
-4. Desde entonces, cada traspaso llega al grupo como un aviso: tu empresa, el canal (chat de la web o WhatsApp), el motivo (el cliente pide hablar con una persona, ha dejado sus datos, pregunta algo que no está en la web…), su último mensaje y un enlace **Responder en Chatwoot**.
-5. Toca el enlace. Se abre la conversación en la plataforma de chat; la primera vez te pedirá entrar con el usuario y la contraseña que te hemos dado. Escribe en la caja de abajo y pulsa enviar: el cliente lo ve al instante en el chat de tu web (o en WhatsApp).
-6. Para no pasar por el navegador, instala la app **Chatwoot** (App Store o Google Play). En la pantalla de inicio indica la dirección de la plataforma que te hemos dado y entra con tu usuario: recibirás las notificaciones en el móvil y responderás desde ahí.
-7. Cuando termines, marca la conversación como **Resuelta**. Si vuelve a escribir, el asistente la atiende de nuevo y te avisa si hace falta.
+1. El aviso llega al email que diste al pedir el alta (pueden ser varias direcciones). Para cambiarlo, díselo a tu proveedor.
+2. Cada traspaso llega como un email: tu empresa, el canal (chat de la web o WhatsApp), el motivo (el cliente pide hablar con una persona, ha dejado sus datos, pregunta algo que no está en la web…), su último mensaje, los datos que haya dejado y un enlace **Responder en Chatwoot**.
+3. Pulsa el enlace. Se abre la conversación en la plataforma de chat; la primera vez te pedirá entrar con el usuario y la contraseña que te hemos dado. Escribe en la caja de abajo y pulsa enviar: el cliente lo ve al instante en el chat de tu web (o en WhatsApp).
+4. Para enterarte antes y no pasar por el navegador, instala la app **Chatwoot** (App Store o Google Play). En la pantalla de inicio indica la dirección de la plataforma que te hemos dado y entra con tu usuario: recibirás las notificaciones en el móvil y responderás desde ahí.
+5. Cuando termines, marca la conversación como **Resuelta**. Si vuelve a escribir, el asistente la atiende de nuevo y te avisa si hace falta.
 
 > Si nadie responde en 15 minutos, el asistente retoma la conversación para que el cliente no se quede sin respuesta; en cuanto una persona escribe, la conversación vuelve a ser suya.
 
