@@ -644,7 +644,10 @@ checklist: `ONBOARDING-WHATSAPP.md`.
   (`searchStem`: «leds» finds «LED», «lápices» finds «lápiz») and ranks by whole words,
   plural or singular (`wordVariants`, through the `kw_has_word` SQL function), in the name
   first, before substring hits, then in stock: «coco» is no longer «cocodrilo» (2026-12-12;
-  it is also the phone agent's live order lookup, so ~140 ms worst case on 20k rows matters). Before
+  it is also the phone agent's live order lookup, so ~140 ms worst case on 20k rows matters).
+  Categories match the same stems with accents and case ignored: they are grouped in SQL and
+  compared in JS through `normalizeForSearch`, since SQLite's `lower()` folds ASCII only and
+  «lámparas» never found «Lámparas». Before
   it existed the model invented three pens with prices and 404 links on Shoroban's first
   day (2026-10-15); the bot now also strips any site URL that is not in its reference.
 - For a client whose prices are public (any catalogue client), set `answersPricing: true`

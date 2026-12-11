@@ -1,6 +1,6 @@
 {
   "name": "bl-site-package",
-  "version": "1.36.4",
+  "version": "1.36.5",
   "type": "module",
   "main": "src/server.js",
   "engines": {
