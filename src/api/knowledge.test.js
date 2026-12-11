@@ -13,6 +13,7 @@ process.env.JWT_SECRET = "test-secret-for-knowledge";
 const express = (await import("express")).default;
 const db = (await import("../db/database.js")).default;
 const knowledgeRouter = (await import("./knowledge.js")).default;
+const { searchStem, wordVariants } = await import("./knowledge.js");
 
 let server;
 let baseUrl;
@@ -512,5 +513,73 @@ describe("GET /api/knowledge", () => {
     assert.deepEqual(r.products, []);
     assert.deepEqual(r.categories, []);
     delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
+  test("search ranks a whole word above a substring: coco is not cocodrilo", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+    const ins = db.prepare("INSERT INTO products (sku, slug, name, description, category, price_cents, stock_qty, search_text, active, feed_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1)");
+    ins.run("X1", "xilofono-infantil-cocodrilo", "Xilófono infantil cocodrilo", "Juguete", "Juguetes", 1499, 10, "xilofono infantil cocodrilo juguetes");
+    ins.run("X2", "sustrato-de-fibra-de-coco", "Sustrato de fibra de coco 5 L", "Fibra", "Jardín", 595, 0, "sustrato de fibra de coco 5 l jardin");
+    ins.run("X3", "saco-de-sustrato-universal", "Saco de sustrato universal 20 L", "Sustrato", "Jardín", 895, 4, "saco de sustrato universal 20 l jardin");
+    db.prepare("INSERT INTO product_content (sku, display_name, description_md, status, search_text) VALUES (?, ?, ?, 'owned', ?)")
+      .run("X1", "Xilófono cocodrilo para niños", "Nuestra ficha", "xilofono cocodrilo para ninos");
+
+    let r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("sustrato coco"), { token: "test-token-123" })).json();
+    assert.deepEqual(r.products.map((p) => p.sku), ["X2"], "every word must match");
+
+    r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("coco"), { token: "test-token-123" })).json();
+    assert.deepEqual(r.products.map((p) => p.sku), ["X2", "X1"], "the word first, the substring still returned");
+
+    r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("sustrato de coco para niños"), { token: "test-token-123" })).json();
+    assert.equal(r.products[0].sku, "X2");
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
+  test("search treats simple plurals and singulars as the same word", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+    const ins = db.prepare("INSERT INTO products (sku, slug, name, description, category, price_cents, stock_qty, search_text, active, feed_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1)");
+    ins.run("L1", "lampara-de-escritorio-led", "Lámpara de escritorio LED", "Luz", "Iluminación", 2495, 5, "lampara de escritorio led iluminacion");
+    ins.run("L2", "tira-led-5-m", "Tira LED 5 m", "Tira", "Iluminación", 995, 5, "tira led 5 m iluminacion");
+    ins.run("L3", "sacos-de-rafia-50-kg", "Sacos de rafia 50 kg", "Sacos", "Embalaje", 450, 5, "sacos de rafia 50 kg embalaje");
+    ins.run("L4", "lapiz-grafito-hb", "Lápiz grafito HB", "Lápiz", "Escritura", 85, 5, "lapiz grafito hb escritura");
+    ins.run("L5", "ledger-contable-a4", "Ledger contable A4", "Libro", "Oficina", 1290, 5, "ledger contable a4 oficina");
+
+    let r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("lámparas"), { token: "test-token-123" })).json();
+    assert.deepEqual(r.terms, ["lamparas"], "terms are not stems");
+    assert.equal(r.products[0].sku, "L1");
+
+    r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("leds"), { token: "test-token-123" })).json();
+    assert.deepEqual(r.products.map((p) => p.sku).slice(0, 2).sort(), ["L1", "L2"], "the word led before the substring ledger");
+
+    r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("saco"), { token: "test-token-123" })).json();
+    assert.equal(r.products[0].sku, "L3");
+
+    r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("lápices"), { token: "test-token-123" })).json();
+    assert.equal(r.products[0].sku, "L4");
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
+  test("searchStem and wordVariants reduce simple inflections", () => {
+    const stems = {
+      lamparas: "lampara",
+      sacos: "saco",
+      leds: "led",
+      led: "led",
+      flores: "flor",
+      lapices: "lapi",
+      lapiz: "lapi",
+      coco: "coco",
+      gas: "gas",
+    };
+    for (const [term, stem] of Object.entries(stems)) assert.equal(searchStem(term), stem, term);
+
+    assert.ok(wordVariants("lamparas").includes("lampara"));
+    assert.ok(wordVariants("saco").includes("sacos"));
+    assert.ok(wordVariants("leds").includes("led"));
+    assert.ok(wordVariants("lapiz").includes("lapices"));
+    assert.ok(wordVariants("lapices").includes("lapiz"));
+    const coco = wordVariants("coco");
+    assert.ok(!coco.includes("cocodrilo"));
+    assert.ok(coco.every((v) => v.length >= 3));
   });
 });
