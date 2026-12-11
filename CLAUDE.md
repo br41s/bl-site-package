@@ -640,7 +640,11 @@ checklist: `ONBOARDING-WHATSAPP.md`.
   **The sample is not the catalogue, so the payload advertises `catalogue.search_path`
   (`GET /api/knowledge/search?q=`, same Bearer)**: the bot calls it on every turn with the
   visitor's message and gets the real products (slug, price, owned name) and categories for
-  what was asked — every word first, then any word ranked by hits, in stock first. Before
+  what was asked — every word first, then any word. A word matches by its stem
+  (`searchStem`: «leds» finds «LED», «lápices» finds «lápiz») and ranks by whole words,
+  plural or singular (`wordVariants`, through the `kw_has_word` SQL function), in the name
+  first, before substring hits, then in stock: «coco» is no longer «cocodrilo» (2026-12-12;
+  it is also the phone agent's live order lookup, so ~140 ms worst case on 20k rows matters). Before
   it existed the model invented three pens with prices and 404 links on Shoroban's first
   day (2026-10-15); the bot now also strips any site URL that is not in its reference.
 - For a client whose prices are public (any catalogue client), set `answersPricing: true`

@@ -313,32 +313,84 @@ export function searchTerms(q) {
     .slice(0, MAX_SEARCH_TERMS);
 }
 
+// The part of a term every inflection shares, for the LIKE that decides what
+// can match: "lamparas" -> "lampara", "leds" -> "led", "lapices"/"lapiz" -> "lapi".
+export function searchStem(term) {
+  let stem = term;
+  if (term.endsWith("ces") && term.length >= 5) stem = term.slice(0, -3);
+  else if (term.endsWith("z") && term.length >= 4) stem = term.slice(0, -1);
+  else if (term.endsWith("es") && term.length >= 5) stem = term.slice(0, -2);
+  else if (term.endsWith("s") && term.length >= 4) stem = term.slice(0, -1);
+  return stem.length < 3 ? term : stem;
+}
+
+// The whole words a term stands for: itself plus its simple plural/singular.
+export function wordVariants(term) {
+  const variants = [term];
+  if (term.endsWith("s") && term.length >= 4) variants.push(term.slice(0, -1));
+  if (term.endsWith("es") && term.length >= 5) variants.push(term.slice(0, -2));
+  if (term.endsWith("ces") && term.length >= 5) variants.push(term.slice(0, -3) + "z");
+  if (term.endsWith("z")) variants.push(term.slice(0, -1) + "ces");
+  if (!term.endsWith("s")) variants.push(term + "s", term + "es");
+  return [...new Set(variants.filter((v) => v.length >= 3))];
+}
+
+// Whole-word test for ranking, as a SQL function so ORDER BY can use it.
+// Runs only on rows the LIKE already let through, never on the whole table.
+const wordRegexCache = new Map();
+db.function("kw_has_word", { deterministic: true }, (text, alternatives) => {
+  if (!alternatives) return 0;
+  let regex = wordRegexCache.get(alternatives);
+  if (!regex) {
+    if (wordRegexCache.size > 500) wordRegexCache.clear();
+    const alts = String(alternatives)
+      .split("|")
+      .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|");
+    regex = new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts})(?![\\p{L}\\p{N}])`, "u");
+    wordRegexCache.set(alternatives, regex);
+  }
+  return regex.test(normalizeForSearch(text || "")) ? 1 : 0;
+});
+
 // Same matching as the storefront's GET /api/products?q= (every word, any
 // order, against the feed's text and ours), with one difference that matters
 // for a chat: a visitor writes "necesito una pluma de buena calidad", and
 // requiring every word kills the search. So: all words first; if nothing
-// matches, any word, ranked by how many matched, in stock first.
+// matches, any word.
+//
+// Found by substring of each word's stem ("leds" finds "LED"), ranked by whole
+// words, plural or singular, name first, then substring hits, in stock, our
+// copy — hit counts alone put a xylophone «cocodrilo» first for «sustrato
+// coco» (Shoroban, 2026-12).
 export function searchCatalogue(q, limit = DEFAULT_SEARCH_LIMIT) {
   const terms = searchTerms(q);
   const n = Math.min(Math.max(Number(limit) || DEFAULT_SEARCH_LIMIT, 1), MAX_SEARCH_LIMIT);
   if (!terms.length) return { terms, products: [], categories: [] };
   const params = {};
   terms.forEach((term, i) => {
-    params[`t${i}`] = `%${term}%`;
+    params[`t${i}`] = `%${searchStem(term)}%`;
+    params[`w${i}`] = wordVariants(term).join("|");
   });
   const hit = (i) => `(p.search_text LIKE @t${i} OR c.search_text LIKE @t${i})`;
   // A word in the product's name (ours or the feed's) is the product; a word
   // in its description is a mention. Name hits rank first.
   const nameHit = (i) => `(lower(p.name) LIKE @t${i} OR lower(coalesce(c.display_name, '')) LIKE @t${i})`;
+  // Whole words first: a substring hit is recall, a whole-word hit is relevance.
+  const wordHit = (i) => `(kw_has_word(p.search_text, @w${i}) OR kw_has_word(c.search_text, @w${i}))`;
+  const nameWordHit = (i) => `(kw_has_word(p.name, @w${i}) OR kw_has_word(c.display_name, @w${i}))`;
   const score = terms.map((_, i) => `(${hit(i)})`).join(" + ");
   const nameScore = terms.map((_, i) => `(${nameHit(i)})`).join(" + ");
+  const wordScore = terms.map((_, i) => `(${wordHit(i)})`).join(" + ");
+  const nameWordScore = terms.map((_, i) => `(${nameWordHit(i)})`).join(" + ");
   const select = `SELECT p.sku, p.slug, p.name, p.description, p.category, p.price_cents, p.stock_qty,
                          c.display_name AS owned_name, c.description_md AS owned_description,
-                         (${score}) AS hits, (${nameScore}) AS name_hits
+                         (${score}) AS hits, (${nameScore}) AS name_hits,
+                         (${wordScore}) AS word_hits, (${nameWordScore}) AS name_word_hits
                     FROM products p
                     LEFT JOIN product_content c ON c.sku = p.sku AND c.status = 'owned'
                    WHERE p.active = 1 AND p.feed_active = 1`;
-  const order = `ORDER BY name_hits DESC, hits DESC, (p.stock_qty > 0) DESC, (c.sku IS NOT NULL) DESC, p.name COLLATE NOCASE LIMIT @limit`;
+  const order = `ORDER BY word_hits DESC, name_word_hits DESC, name_hits DESC, hits DESC, (p.stock_qty > 0) DESC, (c.sku IS NOT NULL) DESC, p.name COLLATE NOCASE LIMIT @limit`;
   params.limit = n;
   let rows = db.prepare(`${select} AND ${terms.map((_, i) => hit(i)).join(" AND ")} ${order}`).all(params);
   if (!rows.length && terms.length > 1) {
