@@ -396,14 +396,22 @@ export function searchCatalogue(q, limit = DEFAULT_SEARCH_LIMIT) {
   if (!rows.length && terms.length > 1) {
     rows = db.prepare(`${select} AND (${terms.map((_, i) => hit(i)).join(" OR ")}) ${order}`).all(params);
   }
+  // Categories are few (hundreds at most) and stored with accents, so group them in
+  // SQL and match in JS with the same normalisation as the terms. SQLite's lower()
+  // folds ASCII only: "Lámparas" never matched "%lampara%".
+  const stems = terms.map(searchStem);
   const categoryRows = db
     .prepare(
       `SELECT category, COUNT(*) AS n FROM products
         WHERE active = 1 AND feed_active = 1 AND category != ''
-          AND (${terms.map((_, i) => `lower(category) LIKE @t${i}`).join(" OR ")})
-        GROUP BY category ORDER BY n DESC LIMIT 5`
+        GROUP BY category ORDER BY n DESC`
     )
-    .all(params);
+    .all()
+    .filter((c) => {
+      const name = normalizeForSearch(c.category);
+      return stems.some((s) => name.includes(s));
+    })
+    .slice(0, 5);
   return {
     terms,
     products: buildProducts(rows),

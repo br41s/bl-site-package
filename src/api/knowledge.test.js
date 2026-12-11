@@ -559,6 +559,22 @@ describe("GET /api/knowledge", () => {
     delete process.env.KNOWLEDGE_API_TOKEN;
   });
 
+  test("search matches categories regardless of accents", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+    const ins = db.prepare("INSERT INTO products (sku, slug, name, description, category, price_cents, stock_qty, search_text, active, feed_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1)");
+    ins.run("A1", "flexo-de-escritorio", "Flexo de escritorio", "Luz", "Lámparas", 2495, 5, "flexo de escritorio lamparas");
+    ins.run("A2", "aplique-de-pared", "Aplique de pared", "Luz", "Lámparas", 1995, 5, "aplique de pared lamparas");
+    ins.run("A3", "tijeras-de-podar", "Tijeras de podar", "Corte", "Jardín", 1295, 5, "tijeras de podar jardin");
+
+    for (const q of ["lámparas", "lampara", "LÁMPARAS"]) {
+      const r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent(q), { token: "test-token-123" })).json();
+      assert.deepEqual(r.categories, [{ name: "Lámparas", url: "/productos/categoria/lamparas/", products: 2 }], q);
+    }
+    const r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("jardin"), { token: "test-token-123" })).json();
+    assert.deepEqual(r.categories.map((c) => c.name), ["Jardín"]);
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
   test("searchStem and wordVariants reduce simple inflections", () => {
     const stems = {
       lamparas: "lampara",
