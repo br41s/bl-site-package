@@ -735,6 +735,20 @@ For the test instance and for showing a client's site before its DNS moves.
   environment (hermes: `BL_SITE_ACCESS_USER` / `BL_SITE_ACCESS_PASSWORD` in the profile)
   and send them to the site's own host only.
 
+## Agent manifest (`GET /api/agent/v1/manifest`)
+
+Authenticated (`requireAuth`). Tells BigLobster's agents what this site can do, in the
+shape every platform adapter in hermes-sandbox returns (`tools/site_adapters`, plan in
+`docs/platform-agnostic-agents.md`): live languages (from `loadI18n`, so an extra language
+counts only once its home title is translated), which of the four pages have a title,
+whether there is a catalogue, and fixed capabilities (`revisions`, `conditional_write`,
+`translations`, `buy_buttons`, `test_mode`, `publish_modes`). Labels and booleans only:
+the only config value it returns is the public `site_url`. **When a release changes what
+an agent can rely on, change `buildManifest()` in `src/api/agent.js` with it**: the
+agents read this instead of comparing version numbers. Older sites answer 404 and Hermes
+derives the same shape from `/api/site/config`, `/api/site/status` and
+`/api/products/count`. Tests: `src/api/agent.test.js`.
+
 ## Daily maintenance test mode
 
 `POST /api/contact` and `POST /api/reservations` accept `test: true` (strict boolean; the

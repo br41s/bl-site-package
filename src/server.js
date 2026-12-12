@@ -25,6 +25,7 @@ import pricingRouter from "./api/pricing.js";
 import syncRouter from "./api/sync.js";
 import knowledgeRouter from "./api/knowledge.js";
 import conversationsRouter from "./api/conversations.js";
+import agentRouter from "./api/agent.js";
 import { startLiderpapelScheduler } from "./sync/liderpapel/scheduler.js";
 import { startUploadsCleanupScheduler } from "./media/cleanup-uploads.js";
 import { startRetentionScheduler } from "./privacy/retention.js";
@@ -116,6 +117,7 @@ app.use("/api/pricing", pricingRouter);
 app.use("/api/sync", syncRouter);
 app.use("/api/knowledge", knowledgeRouter);
 app.use("/api/conversations", conversationsRouter);
+app.use("/api/agent", agentRouter);
 
 // Panel & Setup
 app.get("/setup", (req, res) =>
