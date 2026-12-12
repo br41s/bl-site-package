@@ -16,7 +16,8 @@
 
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, lstatSync, mkdtempSync, readlinkSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, lstatSync, mkdtempSync, readdirSync, readlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -28,7 +29,7 @@ process.env.DB_PATH = join(mkdtempSync(join(tmpdir(), "bl-site-rebuild-")), "app
 
 const express = (await import("express")).default;
 const db = (await import("../db/database.js")).default;
-const { scheduleRebuild, getBuildState } = await import("./rebuild.js");
+const { scheduleRebuild, getBuildState, staleBuildDirs } = await import("./rebuild.js");
 
 const root = join(import.meta.dirname, "../..");
 
@@ -64,13 +65,21 @@ after(() => {
   db.close();
 });
 
-// Which slot _site points at, or null before the first build ever completes.
-function liveSlot() {
+// Which build directory _site points at, or null before the first build ever
+// completes.
+function liveBuild() {
   try {
     return readlinkSync(join(root, "_site"));
   } catch {
     return null;
   }
+}
+
+// The `_site.<pid>.<startedAt>` directories on disk, as names.
+function buildDirsOf(pid) {
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith(`_site.${pid}.`))
+    .map((entry) => entry.name);
 }
 
 async function until(predicate, what, timeoutMs = 60_000) {
@@ -84,7 +93,7 @@ async function until(predicate, what, timeoutMs = 60_000) {
 describe("rebuild", () => {
   test("serves an HTTP request while an Eleventy build is in flight", async () => {
     assert.equal(getBuildState().building, false);
-    const slotBefore = liveSlot();
+    const buildBefore = liveBuild();
 
     scheduleRebuild(0);
     await until(() => getBuildState().building, "the build to start");
@@ -106,10 +115,12 @@ describe("rebuild", () => {
     const state = getBuildState();
     assert.equal(state.ok, true, "the build itself should succeed");
     assert.ok(state.at, "a finished build records its time");
-    // Served through the symlink, which the build repointed only once the
-    // slot was complete — and never at the slot that was being served.
+    // Served through the symlink, which the build repointed only once its own
+    // fresh directory was complete — never at the directory being served.
     assert.ok(lstatSync(join(root, "_site")).isSymbolicLink(), "_site is a symlink");
-    assert.notEqual(liveSlot(), slotBefore);
+    const live = liveBuild();
+    assert.match(live, /^_site\.\d+\.\d+$/, `_site should name a build directory, got ${live}`);
+    assert.notEqual(live, buildBefore);
     assert.ok(
       existsSync(join(root, "_site", "productos", `${PRODUCTS}-producto.html`)),
       "the build rendered the product pages it was seeded with",
@@ -127,7 +138,7 @@ describe("rebuild", () => {
 
   test("publishes during a build coalesce into exactly one more build", async () => {
     const previous = getBuildState().at;
-    const slotBefore = liveSlot();
+    const buildBefore = liveBuild();
     scheduleRebuild(0);
     await until(() => getBuildState().building, "the build to start");
 
@@ -153,9 +164,16 @@ describe("rebuild", () => {
 
     assert.equal(getBuildState().building, false);
     assert.equal(finished.size, 2, `builds finished: ${[...finished].join(", ")}`);
-    // Two builds, two flips: consecutive builds alternate slots, so the one
-    // being served is never the one being written.
-    assert.equal(liveSlot(), slotBefore);
+    // Each build gets its own directory, so the live link moves every time.
+    // The directories both builds left behind are cleaned up afterwards —
+    // asynchronously, so poll for it rather than expecting it on the spot.
+    const live = liveBuild();
+    assert.notEqual(live, buildBefore);
+    await until(
+      () => buildDirsOf(process.pid).every((name) => name === live),
+      "the previous build directory to be cleaned up",
+      10_000,
+    );
   });
 
   test("a failed build reports ok=false and does not block the next one", async () => {
@@ -182,4 +200,101 @@ describe("rebuild", () => {
     assert.equal(getBuildState().ok, true);
     assert.equal(getBuildState().building, false);
   });
+
+  test("staleBuildDirs decides which old build directories can be deleted", () => {
+    // Pure function, no build needed: these are the rules cleanup follows in
+    // the server, where a wrong answer either leaks a directory forever or
+    // deletes one another live process is writing.
+    const now = 1_000_000_000;
+    const staleMs = 60_000;
+    const pid = 4242;
+    const alive = new Set([pid, 1]); // this process, and one other
+    const isAlive = (p) => alive.has(p);
+    const dir = (name, mtimeMs = now) => ({ name, isDirectory: true, mtimeMs });
+
+    const entries = [
+      dir("_site.1.5000"), // the live one: kept even though it looks old
+      dir(`_site.${pid}.${now - 10}`), // this process's earlier build: finished
+      dir(`_site.9.${now - 10}`), // its process is gone
+      dir(`_site.1.${now - 10}`), // another process, recently started
+      dir(`_site.1.${now - staleMs - 1}`), // another process, too old to be building
+      dir("_site.a", now), // previous version's slot, just recreated
+      dir("_site.b", now - staleMs - 1), // previous version's slot, old
+      dir("_site.legacy.123", now - staleMs - 1), // moved-aside real directory
+      { name: "_site.9.9.link", isDirectory: false, mtimeMs: now }, // in-flight link
+      { name: "_site", isDirectory: false, mtimeMs: now }, // the live symlink
+      dir("site", now - staleMs - 1), // not build output
+    ];
+
+    assert.deepEqual(
+      staleBuildDirs(entries, { live: "_site.1.5000", now, pid, isAlive, staleMs }),
+      [
+        `_site.${pid}.${now - 10}`,
+        `_site.9.${now - 10}`,
+        `_site.1.${now - staleMs - 1}`,
+        "_site.b",
+        "_site.legacy.123",
+      ],
+    );
+  });
+
+  test(
+    "two server processes building at once cannot wipe the live site",
+    { timeout: 120_000 },
+    async () => {
+      // The 2026-12-12 shoroban.com incident: a Passenger restart left two
+      // server processes alive, each running the build rebuild.js starts on
+      // boot. With two fixed slots both chose the same idle one; the first
+      // published it, the second's child was still wiping and rewriting that
+      // directory, and the live site was served half-written (sitemap only,
+      // every page 404). A fresh directory per build makes that impossible.
+      //
+      // The helper installs the same SIGTERM handler as src/server.js and runs
+      // buildOnStartup() once against this suite's database; B is killed the
+      // way Passenger kills the process it stops mid-build.
+      const helper = join(root, "src/build/fixtures/build-once.mjs");
+      const startProcess = () =>
+        spawn(process.execPath, [helper], {
+          cwd: root,
+          env: { ...process.env },
+          stdio: ["ignore", "inherit", "inherit"],
+        });
+      const exitOf = (proc) =>
+        new Promise((resolve) => proc.on("exit", (code, signal) => resolve({ code, signal })));
+
+      const a = startProcess();
+      const aExit = exitOf(a);
+      // A's directory exists and Eleventy has begun writing into it: from here
+      // on, a second build into the same directory would be destroying output.
+      await until(
+        () =>
+          buildDirsOf(a.pid).some((name) => readdirSync(join(root, name)).length > 0),
+        "process A to start writing its build directory",
+      );
+
+      const b = startProcess();
+      const bExit = exitOf(b);
+
+      const aResult = await aExit;
+      assert.equal(aResult.code, 0, "the first process builds and publishes");
+
+      if (b.exitCode === null) b.kill("SIGTERM");
+      const bResult = await bExit;
+
+      // B only publishes if it finished before the kill (a very fast machine);
+      // otherwise it must still be writing its own private directory.
+      if (bResult.code !== 0) {
+        assert.ok(
+          !liveBuild().startsWith(`_site.${b.pid}.`),
+          `the killed process published ${liveBuild()}; the live site would be half-written`,
+        );
+      }
+      for (const file of ["index.html", "404.html", "sitemap.xml", `productos/${PRODUCTS}-producto.html`]) {
+        assert.ok(
+          existsSync(join(root, "_site", file)),
+          `the live site is missing ${file} (it points at ${liveBuild()})`,
+        );
+      }
+    },
+  );
 });

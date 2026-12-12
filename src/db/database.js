@@ -1,7 +1,7 @@
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { scheduleRebuild } from "../build/rebuild.js";
 import { hashContent, normalizeForSearch } from "../utils/text.js";
 
@@ -171,15 +171,20 @@ export const DB_PATH = resolve(process.env.DB_PATH || "./data/app.db");
 // none of these, so this never false-positives on a correct deploy.
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const servedDirs = [
-  join(appRoot, "_site"),
-  // The two build slots _site points at (see src/build/rebuild.js).
-  join(appRoot, "_site.a"),
-  join(appRoot, "_site.b"),
   join(appRoot, "web"),
   join(appRoot, "public"),
   join(appRoot, "data", "uploads"),
 ];
-if (servedDirs.some((d) => DB_PATH === d || DB_PATH.startsWith(d + sep))) {
+// _site/ is served too, and so is every build directory it points at — but
+// those names change on every build (see src/build/rebuild.js), so they are
+// matched by shape: the first segment of the path is `_site` or `_site.<anything>`.
+const relDb = relative(appRoot, DB_PATH);
+const dbTopSegment = relDb.split(sep)[0];
+const insideSite =
+  !relDb.startsWith("..") &&
+  !isAbsolute(relDb) &&
+  (dbTopSegment === "_site" || dbTopSegment.startsWith("_site."));
+if (insideSite || servedDirs.some((d) => DB_PATH === d || DB_PATH.startsWith(d + sep))) {
   console.error(
     `\n🚨 SECURITY: DB_PATH resolves inside a web-served directory:\n   ${DB_PATH}\n` +
       `   The database would be downloadable over HTTP. Set DB_PATH to a path\n` +

@@ -107,9 +107,10 @@ export default function (eleventyConfig) {
 
   // No dir.output on purpose. A value here overrides the output directory a
   // programmatic caller passes to `new Eleventy(input, output)`, and
-  // src/build/rebuild.js builds each run into a slot (_site.a / _site.b) that
-  // it then points _site at. Left unset, the CLI (`npm run build`) falls back
-  // to Eleventy's default of _site — the same directory as before.
+  // src/build/rebuild.js builds each run into its own directory
+  // (_site.<pid>.<time>) that it then points _site at. Left unset, the CLI
+  // (`npm run build`) falls back to Eleventy's default of _site — the same
+  // directory as before.
   return {
     dir: {
       input: "site",
