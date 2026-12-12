@@ -1,8 +1,8 @@
 # Platform-agnostic agents: design proposal
 
-Status: **proposal, nothing built**. Touches three repos: `hermes-sandbox` (agents, tools,
-provisioning), `bl-site-package` (reference site), `biglobster` (checkout, sales copy).
-Written 2026-12-12.
+Status: **phase 0 built (2026-12-12), phases 1-3 planned.** Touches three repos:
+`hermes-sandbox` (agents, tools, provisioning), `bl-site-package` (reference site),
+`biglobster` (checkout, sales copy). Decisions in §8 taken by Brais on 2026-12-12.
 
 ## 1. Recommendation in one paragraph
 
@@ -274,18 +274,39 @@ bot from any sitemap; WPML / Polylang for Translation Reviewer. Only build what 
 for. A WordPress *plugin* (option B) only if hosts stripping the Authorization header turn out
 to be common, and then as a thin fix, not a second API.
 
-## 8. Decisions needed
+## 8. Decisions (Brais, 2026-12-12)
 
-1. **Publish mode default on foreign platforms.** bl-site agents publish live, and the legal
-   pages say so. On a customer's own WordPress, "draft for review" is a selling point and
-   costs nothing. Proposal: offer both at connect time, default **live** to match today.
-2. **Where the connect page lives.** Proposal: Hermes (state and secrets are already there),
-   linked from biglobster. Alternative: biglobster, which would give it a database it does
-   not have today.
-3. **Pricing.** Same price on every platform, or Maintenance cheaper off bl-site (no
-   hosting, no test mode)? It changes what §6 lets us sell.
-4. **Undo outside WordPress.** Snapshots in Hermes mean *we* restore on request. Acceptable,
-   or must restore be self-serve from day one (a small "Historial" page on `/conectar`)?
+1. **Publish mode: both.** The customer chooses at connect time between posts going live
+   at once and posts waiting as drafts for them to publish. Live stays the default, and
+   every existing rental stays live. Built in phase 0 for bl-site (`SITE_PUBLISH_MODE`).
+2. **The connect page lives in Hermes**, linked from biglobster: state, secrets and the
+   provisioning webhook are already there, and biglobster stays a site with no database.
+3. **Same price on every platform.** §6 still decides *which* agents are sold where
+   (Website Maintenance includes hosting only on bl-site, and the daily form and order
+   tests need bl-site's test mode).
+4. **Customers restore agent edits themselves**, from day one of each platform being
+   sold, but built **after** phases 1-2 are stable. Until then a restore outside
+   WordPress (which has native revisions) is done by us from the adapter's snapshots.
+
+## 8b. Phase 0, as built
+
+Nothing a customer sees changed, on any site.
+
+- **bl-site-package 1.37.0:** `GET /api/agent/v1/manifest` (`src/api/agent.js`,
+  authenticated), described in CLAUDE.md. Public HTML untouched
+  (`single-language-snapshot.test.js` green).
+- **hermes-sandbox:** `tools/site_adapters/` with `base.py` (the contract constants,
+  `SITE_PLATFORM`, `SITE_PUBLISH_MODE`), `bl_site.py` (the manifest, with a fallback
+  derived from older APIs for sites before 1.37.0) and `detect.py` (URL → platform, for
+  the connect page). Every site tool refuses a platform it has no adapter for before
+  making any request. `bl_site_publish` gained `action="site_manifest"` and draft mode;
+  `provision_bl_client.py` gained `--publish-mode`. Both env keys are unset on every
+  existing profile, which means bl-site and live: exactly the behaviour before.
+- **Not done in phase 0, on purpose:** the bl-site request code still lives in the
+  `bl_site_*` tool modules rather than in the adapter. Moving it is mechanical, and is
+  better shaped against a second adapter, so it moves with WordPress in phase 1. No prompt
+  was changed yet either; each moves from version checks to capability checks when an
+  agent is first sold on a second platform.
 
 ## 9. Client-facing impact (when built, not now)
 
