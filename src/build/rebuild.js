@@ -1,5 +1,13 @@
 import { spawn } from "node:child_process";
-import { lstatSync, readlinkSync, renameSync, rmSync, symlinkSync } from "node:fs";
+import {
+  lstatSync,
+  promises as fsp,
+  readdirSync,
+  readlinkSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DB_PATH } from "../db/database.js";
@@ -8,28 +16,25 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "../..");
 const childEntry = join(__dirname, "eleventy-child.js");
 
-// _site/ — what express.static serves — is a symlink to one of two build
-// slots, and a build never writes into the slot being served.
+// _site/ — what express.static serves — is a symlink to a build directory, and
+// every build gets its own fresh one (`_site.<pid>.<startedAt>`), so two builds
+// can never write the same directory.
 //
-// Eleventy writes every output file in place: truncate, then write. While the
-// build ran in-process nobody could observe that, because the server answered
-// nothing until it was done. Now that it answers throughout, a visitor could
-// be served a half-written page or stylesheet out of the directory the build
-// is rewriting — and it rewrites all ~15,000 files, every publish. So the
-// child builds into the idle slot, from empty, and only once it has exited 0
-// is the _site symlink repointed. rename(2) over a symlink is atomic, so
-// every request sees either the whole old site or the whole new one. Building
-// from empty also means a deleted post or product disappears from the site,
-// which writing in place never did.
+// They did on 2026-12-12: on shoroban.com two server processes alive at once
+// (a Passenger restart overlap) both chose the same fixed slot, one published
+// it, and the other's child wiped and rewrote it while live — the site was
+// left half-written (sitemap only, every page 404). Eleventy writes each file
+// in place, so a build must also never touch the directory being served.
+// Publishing is rename(2) over the symlink, atomic, so every request sees the
+// whole old site or the whole new one; old directories are removed
+// afterwards, asynchronously, and never one another process may be writing.
+// Building from empty also means a deleted post or product disappears from
+// the site, which writing in place never did.
 //
-// On an instance upgraded from a version that had a real _site/ directory,
-// the first publication moves that directory into the other slot, where the
-// next build empties it. Slot names are stored relative in the link so a
-// checkout can move.
+// Directory names are stored relative in the link so a checkout can move.
 const liveLink = join(root, "_site");
-const SLOTS = ["_site.a", "_site.b"];
 
-function liveSlot() {
+function liveBuild() {
   try {
     return readlinkSync(liveLink);
   } catch {
@@ -37,23 +42,21 @@ function liveSlot() {
   }
 }
 
-function idleSlot() {
-  const live = liveSlot();
-  return SLOTS.find((slot) => slot !== live);
-}
-
-function publish(slot) {
-  const tmp = join(root, "_site.tmp");
+function publish(name) {
+  // The temp name is unique per build: a shared one is itself racy between
+  // two processes publishing at the same time.
+  const tmp = join(root, `${name}.link`);
   rmSync(tmp, { force: true });
-  symlinkSync(slot, tmp);
+  symlinkSync(name, tmp);
   let existing = null;
   try {
     existing = lstatSync(liveLink);
   } catch {}
   if (existing?.isDirectory()) {
-    const other = join(root, SLOTS.find((s) => s !== slot));
-    rmSync(other, { recursive: true, force: true });
-    renameSync(liveLink, other);
+    // An instance upgraded from a version that had a real _site/ directory:
+    // it cannot be replaced by a rename until it is out of the way. No
+    // synchronous recursive delete here — the cleanup below removes it later.
+    renameSync(liveLink, join(root, `_site.legacy.${Date.now()}`));
   }
   renameSync(tmp, liveLink);
 }
@@ -62,6 +65,81 @@ function publish(slot) {
 // the process and every later publish silently queued behind it. Ten
 // minutes is many times the ~30s a catalogue client's build takes.
 const BUILD_TIMEOUT_MS = 10 * 60_000;
+
+// A build directory older than the watchdog, plus a margin, has either
+// finished or been killed by it: nothing can still be writing into it.
+const STALE_BUILD_MS = BUILD_TIMEOUT_MS + 5 * 60_000;
+
+function isProcessAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === "EPERM"; // alive, just not ours to signal
+  }
+}
+
+// Which entries of the app root are old build output that can be deleted.
+// entries: [{ name, isDirectory, mtimeMs }].
+export function staleBuildDirs(entries, { live, now, pid, isAlive, staleMs }) {
+  const stale = [];
+  for (const { name, isDirectory, mtimeMs } of entries) {
+    if (!name.startsWith("_site.")) continue;
+    // Symlinks are another process's in-flight *.link, or anything else that
+    // is not a build directory; never touch them.
+    if (!isDirectory) continue;
+    if (name === live) continue;
+
+    const match = /^_site\.(\d+)\.(\d+)$/.exec(name);
+    if (match) {
+      // This process runs one build at a time, so its own earlier directories
+      // are finished; another process's are old once it is gone or its build
+      // started too long ago to still be running.
+      const owner = Number(match[1]);
+      const startedAt = Number(match[2]);
+      if (owner === pid || !isAlive(owner) || startedAt < now - staleMs) stale.push(name);
+    } else if (mtimeMs < now - staleMs) {
+      // Legacy _site.a / _site.b / _site.legacy.*: a process still on the
+      // previous version may be building into one right now, and it recreated
+      // that directory when its build started, so only age can tell.
+      stale.push(name);
+    }
+  }
+  return stale;
+}
+
+// Fire-and-forget cleanup: never delays a build's resolve(), never fails one.
+// fs.promises.rm rather than the sync call: a catalogue build is ~20,000
+// files, and a synchronous delete would block the event loop.
+async function removeStaleBuildDirs() {
+  try {
+    const entries = [];
+    for (const entry of readdirSync(root, { withFileTypes: true })) {
+      try {
+        const stats = lstatSync(join(root, entry.name));
+        entries.push({ name: entry.name, isDirectory: stats.isDirectory(), mtimeMs: stats.mtimeMs });
+      } catch {
+        // Raced with another process's cleanup; nothing to decide.
+      }
+    }
+    const stale = staleBuildDirs(entries, {
+      live: liveBuild(),
+      now: Date.now(),
+      pid: process.pid,
+      isAlive: isProcessAlive,
+      staleMs: STALE_BUILD_MS,
+    });
+    for (const name of stale) {
+      try {
+        await fsp.rm(join(root, name), { recursive: true, force: true });
+      } catch (err) {
+        console.error("[BUILD] could not remove old build", name, err.message);
+      }
+    }
+  } catch (err) {
+    console.error("[BUILD] could not clean up old builds:", err.message);
+  }
+}
 
 // The child in flight, for stopBuild().
 let current = null;
@@ -121,6 +199,10 @@ function runBuild() {
       settled = true;
       lastBuild = { at: new Date().toISOString(), ok };
       building = false;
+      // Every build, success or failure, clears out the directories earlier
+      // builds left behind. Not awaited: it must not delay resolve() or the
+      // queued rebuild.
+      void removeStaleBuildDirs();
       resolve();
       if (rebuildQueued) {
         rebuildQueued = false;
@@ -137,10 +219,10 @@ function runBuild() {
     // module, and one setConfig() at build time would spawn a grandchild.
     const env = { ...process.env, DB_PATH, BL_SITE_DISABLE_REBUILD: "1" };
 
-    const slot = idleSlot();
+    const name = `_site.${process.pid}.${Date.now()}`;
     let child;
     try {
-      child = spawn(process.execPath, [childEntry, join(root, slot)], {
+      child = spawn(process.execPath, [childEntry, join(root, name)], {
         cwd: root,
         env,
         stdio: ["ignore", "inherit", "inherit"],
@@ -175,7 +257,7 @@ function runBuild() {
         console.error(`[BUILD] Eleventy rebuild failed (${signal ?? `exit ${code}`})`);
       } else {
         try {
-          publish(slot);
+          publish(name);
         } catch (err) {
           ok = false;
           console.error("[BUILD] built but could not repoint _site:", err.message);
@@ -214,9 +296,9 @@ export async function buildOnStartup() {
 }
 
 // Node does not forward signals to children, so a server stopped mid-build
-// would leave the child running: on a Plesk host, still writing its slot while
-// the replacement process builds into the same one. server.js calls this from
-// its signal handlers.
+// would leave the child running: on a Plesk host, still writing its build
+// directory after the process is gone. server.js calls this from its signal
+// handlers.
 export function stopBuild() {
   current?.kill("SIGKILL");
 }

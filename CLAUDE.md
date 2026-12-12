@@ -40,11 +40,15 @@ one throw in an unwrapped async route takes the client's site down. `apiErrorHan
 mounted last in `server.js`, turns what reaches it into a JSON 500.
 `src/middleware/async-handler.test.js` fails if an unwrapped `async (req` handler appears.
 
-**`_site` is a symlink, and a build never writes into the slot being served.** The child
-builds into whichever of `_site.a` / `_site.b` is idle, from empty, and only on exit 0 is
-`_site` repointed (an atomic rename). Eleventy writes files in place, so a visitor served
-out of the directory being rebuilt could get a half-written page. `eleventy.config.mjs`
-therefore sets no `dir.output`: a value there overrides the slot the child asks for.
+**`_site` is a symlink, and every build writes its own fresh directory**
+(`_site.<pid>.<startedAt>`); only on exit 0 is `_site` repointed (an atomic rename). Eleventy
+writes files in place, so a visitor served out of the directory being rebuilt could get a
+half-written page. It used to be two fixed slots (`_site.a` / `_site.b`), and on 2026-12-12
+two Passenger processes alive at once picked the same one: shoroban.com served a half-built
+site, every page 404. Old directories are deleted after each build, asynchronously, and never
+one whose process is alive and whose build is younger than the watchdog (`staleBuildDirs`).
+`eleventy.config.mjs` therefore sets no `dir.output`: a value there overrides the directory
+the child asks for.
 
 ## Content — same rule as biglobster
 
