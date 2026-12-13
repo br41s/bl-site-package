@@ -308,6 +308,36 @@ Nothing a customer sees changed, on any site.
   was changed yet either; each moves from version checks to capability checks when an
   agent is first sold on a second platform.
 
+## 8c. Phase 1, first slice: WordPress publishing (hermes-sandbox)
+
+Nothing a customer sees changed, on any site; no bl-site-package code changed.
+
+- **Adapter:** `tools/site_adapters/wordpress.py` (REST client, manifest from the
+  connected user's capabilities, Markdown renderer) and `wordpress_publish.py` (the
+  `bl_site_publish` actions in the bl-site result shape). Signed in with an Application
+  Password (`WP_USERNAME` / `WP_APP_PASSWORD`), https only, never sent across a redirect.
+- **The XSS boundary moves into Hermes.** On bl-site, `formatContent` sanitises every
+  body. WordPress gives an administrator `unfiltered_html`, so Hermes renders the agent's
+  Markdown itself with raw HTML escaped and only `http(s)`, `mailto` and `tel` links.
+- **Narrower than the plan in §7, on purpose:** posts and media only. Pages are read-only
+  (a theme or page builder owns them; a text field written over an Elementor page breaks
+  it); an agent rewrites only the posts an agent wrote (`<!-- bl-agent -->`), never the
+  owner's; no proposal queue, translations or redirects. The manifest says so, and the tool
+  refuses those actions with a message the agent can act on. Redirects via the Redirection
+  plugin come with SEO On-Site on WordPress.
+- **Agents on WordPress:** Content Gap Hunter only, with its own prompt
+  (`gap-hunter/wordpress-gap-hunter.prompt`), whose writing rules a test holds word for
+  word to the bl-site one. The site reads it made over the shell are replaced by two new
+  read actions, `site_context` (pages, categories, shop categories with real URLs) and
+  `search_products` (WooCommerce Store API).
+- **Provisioning:** `provision_bl_client.py --platform wordpress --wp-user …
+  --wp-app-password …`, which checks the sign-in and the user's role before the profile
+  exists. By hand only: the payment webhook takes WordPress orders with the connect page.
+- **Still to do in phase 1:** the `/conectar` page (detection, WordPress's authorize-
+  application flow, OpenRouter PKCE) and the webhook's `platform`; SEO On-Site and
+  Maintenance on WordPress; scoped agent tokens in bl-site-package; moving the bl-site
+  request code behind its adapter; the client-facing copy (§9).
+
 ## 9. Client-facing impact (when built, not now)
 
 - `hermes-sandbox/voz/agents/biglobster/prompt.md`: the "no WordPress/Wix/Shopify" answer
