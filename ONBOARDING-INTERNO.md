@@ -8,6 +8,7 @@ Este documento es para el equipo de BigLobster. No compartir con el cliente.
 
 - [ ] Enviar formulario de recogida de datos al cliente (ver FORMULARIO-CLIENTE.md)
 - [ ] Confirmar plan de web, nivel de inteligencia y agentes adicionales elegidos (del formulario, o de su selección en biglobster.top/agentes-en-alquiler.html si vino por ahí)
+- [ ] Confirmar en qué plataforma está su web: una web de BigLobster sigue este checklist; **una web en WordPress no lleva instancia**, ver [Clientes con WordPress](#clientes-con-wordpress-sin-instancia); cualquier otra plataforma, todavía no (su camino es la oferta de web gratis o Site Launch)
 - [ ] Confirmar si tienen dominio propio o necesitan uno
 - [ ] Confirmar email donde quieren recibir los mensajes de contacto
 - [ ] Confirmar que tienen logo en PNG, JPG o WebP de máx. 2 MB (mejor PNG con fondo transparente; el panel no acepta SVG)
@@ -140,6 +141,54 @@ panel y el contacto (Cloudflare Turnstile)* de [`DEPLOY.md`](DEPLOY.md).
 
 ---
 
+## Clientes con WordPress (sin instancia)
+
+Un cliente con su propia web en WordPress **no recibe instancia de `bl-site-package`**: los
+agentes trabajan sobre su WordPress desde Hermes. Mismo precio que en una web de BigLobster.
+Nada de lo de arriba (setup técnico, entrega, Turnstile) aplica.
+
+**Qué funciona en WordPress**
+
+| Agente | Cómo se activa | Notas |
+| --- | --- | --- |
+| Content Gap Hunter | El cliente, con el enlace | Publica directamente o deja borradores, según elija. El primer artículo empieza 5 minutos después de conectar |
+| SEO y GEO On-Site | El cliente, con el enlace | Redirige solo las páginas rotas con una equivalente exacta (necesita el plugin Redirection y un usuario Administrador); el resto lo propone desactivado |
+| Website Maintenance | El cliente, con el enlace | Solo revisa: no cambia nada de su web y **no incluye alojamiento**. Informe diario de lo crítico y resumen mensual, por correo desde `mantenimiento@biglobster.top` |
+| Content Updater | El cliente, con el enlace | Solo reescribe artículos de los agentes, nunca los del cliente |
+| Infographic Engineer | El cliente, con el enlace | |
+| Product Guide Writer | El cliente, con el enlace | Solo tiendas WooCommerce |
+| Chat Assistant | **Nosotros** | Aprende del contenido de su propia web. Alta según `ops/chat-assistant-wordpress.md` (repo `hermes-sandbox`) |
+| Off-Site GEO Scout | **Nosotros** | No toca su web; hoy el enlace no lo incluye |
+| Product Sheet Writer | No disponible | Su camino es la oferta de web gratis (web nueva de BigLobster con su contenido migrado) |
+
+**Cómo llega el alta**
+
+- [ ] Tras el pago, el correo de bienvenida lleva el enlace `https://hermes.biglobster.top/conectar?o=…`,
+  válido 14 días. El cliente escribe la dirección de su web, autoriza a BigLobster en su
+  WordPress (contraseña de aplicación), conecta su cuenta de OpenRouter, y elige si publican
+  directamente o dejan borradores y cuántas veces por semana. No hay nada que teclear por
+  nuestra parte
+- [ ] El aviso «Alta pagada» que nos llega dice si se envió el enlace y qué agentes hay que
+  **activar a mano**. Esos (Chat Assistant, Off-Site GEO Scout) los damos de alta nosotros en
+  menos de 24 h laborables; el correo del cliente ya se lo anuncia
+- [ ] Antes de dar de alta nada a mano, comprobar si ha llegado el aviso «✅ Connect» de Hermes:
+  si llegó, el cliente ya lo hizo y un alta manual crearía un perfil duplicado
+- [ ] **Sin enlace** (el aviso no lo menciona, caducó o el cliente no puede usarlo): alta manual en Hermes con `--platform wordpress --wp-user … --wp-app-password …`
+  (`AGENT_RENTAL_SETUP.md` en `hermes-sandbox`), o un enlace nuevo con `scripts/bl_connect_link.py`
+- [ ] Website Maintenance manda los informes al email del pedido. Si el cliente quiere otro, se
+  cambia en su perfil de Hermes (`MAINT_REPORT_EMAIL`)
+
+**Primera semana**
+
+- [ ] Comprobar que el primer artículo salió (unos 15 minutos después de conectar) o quedó en
+  borradores, según lo que eligió
+- [ ] Si tiene Website Maintenance: confirmar que le llegó el primer informe diario (también
+  puede caer en spam la primera vez: que marque `mantenimiento@biglobster.top` como seguro)
+- [ ] Si tiene Chat Assistant: verificar que el widget aparece en su web y que contesta con
+  datos de su propio contenido
+
+---
+
 ## Actualizar el paquete en clientes ya activos
 
 Cuando hay un cambio en `bl-site-package` que hay que llevar a clientes que ya
@@ -165,6 +214,7 @@ seguro porque Express nunca sirve la raíz de la app.
 | -------------------- | ----------------------------- |
 | Empresa              |                               |
 | Sector               |                               |
+| Plataforma           | Web BigLobster / WordPress    |
 | URL de la instancia  |                               |
 | Dominio propio       |                               |
 | Web actual (opcional, para Agente de Contenido Inicial) |                               |
