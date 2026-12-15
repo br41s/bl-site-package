@@ -8,6 +8,7 @@ import { parseShippingZones } from "../shipping.js";
 import { shopPaymentLine, shopHeroLine } from "../content/shop-lines.js";
 import { isSmtpConfigured } from "../mail/mailer.js";
 import { isMoneiConfigured } from "../monei-config.js";
+import { getTurnstileSettings } from "../turnstile.js";
 import {
   CONTACT_RETENTION_MONTHS,
   ORDER_RETENTION_YEARS,
@@ -24,6 +25,10 @@ export function buildSite(lang) {
   const def = i18n.default;
   const config = { year: new Date().getFullYear() };
   for (const k of PUBLIC_CONFIG_KEYS) config[k] = getConfig(k) || "";
+  // The widget's key as the server resolves it (src/turnstile.js: env wins over the panel). Reading
+  // only the panel's value left a site whose keys are env vars (every Site Launch instance) with a
+  // contact page that rendered no widget while /api/contact required its token.
+  config.turnstile_site_key = getTurnstileSettings().siteKey;
   // Non-default languages read translatable fields from config_i18n; missing
   // translations stay empty (no fallback to the default language's text).
   if (lang !== def) {
