@@ -285,9 +285,9 @@ to be common, and then as a thin fix, not a second API.
 3. **Same price on every platform.** §6 still decides *which* agents are sold where
    (Website Maintenance includes hosting only on bl-site, and the daily form and order
    tests need bl-site's test mode).
-4. **Customers restore agent edits themselves**, from day one of each platform being
-   sold, but built **after** phases 1-2 are stable. Until then a restore outside
-   WordPress (which has native revisions) is done by us from the adapter's snapshots.
+4. ~~**Customers restore agent edits themselves**~~ — withdrawn on 2026-12-15, see §8d
+   point 4. Both platforms we sell on already give the customer an undo of their own, and
+   any other restore is done by us.
 
 ## 8b. Phase 0, as built
 
@@ -356,6 +356,13 @@ Nothing a customer sees changed, on any site; no bl-site-package code changed.
    platform's own paste format, and the manifest says `redirects: "propose"`. Only a
    CDN in front of the site would be the same everywhere, and it would mean the customer
    moving their DNS to us, which the self-serve connect is meant to avoid.
+4. **No customer self-restore of our own** (replaces decision 4 of §8). The customer
+   already has an undo on both platforms: WordPress's native revisions in their own
+   admin, and on bl-site the panel's history with «Restaurar» (post revisions,
+   `src/api/blog.js`). A restore of ours would duplicate those and could put an old
+   version back over the customer's own later edits. When an agent's edit has to be
+   undone anywhere else, we do it, from the adapter's snapshots once a platform with no
+   native revisions is built (§4.5).
 
 ## 9. Client-facing impact (when built, not now)
 
