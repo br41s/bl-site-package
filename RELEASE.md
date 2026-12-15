@@ -450,7 +450,9 @@ vuelve idéntica (portada, blog, imágenes, panel) en unos 90 s de arranque.
    a los de la fecha de la copia, así que las sesiones abiertas caducan y Hermes
    vuelve a iniciar sesión solo.
    La referencia está detrás de una contraseña de acceso (HTTP Basic): sin ella
-   todo da 401 menos `/api/setup/status`. `Content-Length` puede no llegar
+   las páginas públicas dan 401. `/api/*` y `/panel` quedan fuera de esa
+   protección (salvo `POST /api/setup/complete`), así que el `curl` de
+   `/api/site/config` responde igual. `Content-Length` puede no llegar
    detrás de Cloudflare: la integridad la da `X-Backup-Sha256`.
 
 Cuando todo esté bien, los ficheros `.antes-restauracion` se pueden borrar a mano.
