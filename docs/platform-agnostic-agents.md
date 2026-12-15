@@ -80,7 +80,7 @@ reference implementation.
   "languages": ["es"],
   "capabilities": {
     "posts": "rw", "pages": "rw", "media": "w",
-    "redirects": "rw" | "none",       // WP: only with Redirection / Yoast Premium / Rank Math
+    "redirects": "rw" | "none",       // WP: only with the Redirection plugin (§8d)
     "products": "r" | "none",         // WooCommerce, Shopify, bl-site catalogue
     "revisions": "native" | "snapshot",   // see 4.5
     "conditional_write": true,         // base_hash honoured by the platform or the adapter
@@ -257,19 +257,20 @@ Exit: every live rental (Shoroban, the reference instance) runs a week with iden
 output; existing tests green.
 
 **Phase 1 — WordPress, self-serve (≈3 weeks).**
-WordPress adapter (posts, pages, media, redirects via Redirection / Yoast / Rank Math when
-detected, WooCommerce products), Markdown→Gutenberg-safe HTML, snapshot store unused (WP has
+WordPress adapter (posts, pages, media, redirects via the Redirection plugin when detected
+(Yoast and Rank Math dropped, §8d), WooCommerce products), Markdown→Gutenberg-safe HTML, snapshot store unused (WP has
 revisions). The `/conectar` page with detection, the WP authorize flow and OpenRouter PKCE;
 the provisioning webhook accepts `platform`. Scoped agent tokens in bl-site-package.
 Exit: three real WordPress sites (one on cheap shared hosting, one WooCommerce, one with a
 security plugin) connected by their owners with no help from us, and a month of Gap Hunter +
 SEO On-Site + Maintenance on them.
 
-**Phase 2 — Shopify (≈3 weeks, mostly the app).**
+**Phase 2 — Shopify (≈3 weeks, mostly the app).** On hold (§8d): built only once a paying
+customer on Shopify arrives.
 Shopify Partner app with unlisted distribution first (no App Store review needed to start),
 GraphQL Admin adapter, snapshots. Product Guide on Shopify catalogues.
 
-**Phase 3 — the long tail.** Ghost, Webflow, Wix; generic `/api/knowledge` for the WhatsApp
+**Phase 3 — the long tail.** On hold under the same rule (§8d). Ghost, Webflow, Wix; generic `/api/knowledge` for the WhatsApp
 bot from any sitemap; WPML / Polylang for Translation Reviewer. Only build what customers ask
 for. A WordPress *plugin* (option B) only if hosts stripping the Authorization header turn out
 to be common, and then as a thin fix, not a second API.
@@ -337,6 +338,24 @@ Nothing a customer sees changed, on any site; no bl-site-package code changed.
   application flow, OpenRouter PKCE) and the webhook's `platform`; SEO On-Site and
   Maintenance on WordPress; scoped agent tokens in bl-site-package; moving the bl-site
   request code behind its adapter; the client-facing copy (§9).
+
+## 8d. Scope: bl-site and WordPress only (Brais, 2026-12-15)
+
+1. **No other platform is built until a paying customer arrives with it.** Phase 2
+   (Shopify) and phase 3 are on hold. WordPress is about 57 % of the sites with a known
+   CMS, against Shopify about 8 %, Wix about 6 % and Squarespace about 3.6 % (W3Techs,
+   2026-12-05, as charted by dev.co). A new platform costs one adapter in Hermes; the
+   agents and their prompts do not change.
+2. **Redirects on WordPress go through the Redirection plugin only.** Yoast's redirects
+   are a Premium feature, and neither Yoast nor Rank Math documents an API for creating
+   them. Redirection, which has a documented REST API, works alongside both.
+3. **When another platform does arrive**, its redirects go through the same
+   `bl_site_redirect` with that platform's native write (Shopify's Admin API URL
+   redirects, Wix's SEO Redirects API). A platform with no write API (Squarespace's URL
+   Mappings) gets a propose mode: the agent sends the customer the lines in the
+   platform's own paste format, and the manifest says `redirects: "propose"`. Only a
+   CDN in front of the site would be the same everywhere, and it would mean the customer
+   moving their DNS to us, which the self-serve connect is meant to avoid.
 
 ## 9. Client-facing impact (when built, not now)
 
