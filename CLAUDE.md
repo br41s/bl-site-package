@@ -749,6 +749,35 @@ agents read this instead of comparing version numbers. Older sites answer 404 an
 derives the same shape from `/api/site/config`, `/api/site/status` and
 `/api/products/count`. Tests: `src/api/agent.test.js`.
 
+## Site backups (`GET /api/site/backup`)
+
+Website Maintenance (hermes-sandbox) pulls one backup a day per site and keeps the last
+three; the site only produces it. `requireAuth`, the same panel token as `/status`. The
+contract Hermes depends on: `200`, `application/gzip`, `Content-Disposition: attachment;
+filename="bl-site-backup-<YYYYMMDD-HHMMSS>.tar.gz"` (UTC), `Content-Length`,
+`X-Backup-Sha256` (hex, whole file), `Cache-Control: private, no-store`; a second request
+while one runs gets `503 {"error":"backup_in_progress"}`. Change it only with the Hermes
+side in the same release.
+
+- **The archive** (`src/backup/site-backup.js`): `backup.json` (`format`, `app_version`,
+  `created_at`, `uploads`), `app.db`, `uploads/…`. Nothing regenerable (`_site*`,
+  `data/tmp`). The tar writer is ours (ustar, regular files and directories only) so no
+  client gets a new dependency; `src/api/site-backup.test.js` reads it back with the
+  system `tar`.
+- **`app.db` comes from `db.backup()`**, SQLite's online backup API, which copies in
+  steps between turns of the event loop and restarts if another connection writes.
+  Never a file copy (WAL) and never `VACUUM INTO` (synchronous: a catalogue client's DB
+  would freeze the site for seconds).
+- **Written to disk, then streamed**: a `.backup-*` temp directory beside `DB_PATH`,
+  the one place the code already guarantees is outside every served directory. That is
+  what lets the hash and length go in the headers. It is removed on success, on error
+  and when the client leaves (the `close` event aborts the work); one left by a killed
+  process is swept by the next backup after 6 h.
+- **Uploads**: every regular file under `UPLOADS_DIR`; symlinks are not followed and
+  hidden files (the logo route's `.logo-*.tmp`) are skipped.
+- **No restore endpoint, on purpose.** The manual procedure, the measured cost and what
+  the archive holds are in RELEASE.md, «Copias de seguridad».
+
 ## Daily maintenance test mode
 
 `POST /api/contact` and `POST /api/reservations` accept `test: true` (strict boolean; the

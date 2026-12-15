@@ -1,10 +1,11 @@
 import express from "express";
 import multer from "multer";
-import { readFileSync } from "node:fs";
+import { createReadStream, readFileSync } from "node:fs";
 import { writeFile, rename, unlink } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pipeline } from "node:stream/promises";
 import db, {
   getConfig,
   setConfig,
@@ -12,6 +13,7 @@ import db, {
   setConfigI18n,
   PUBLIC_CONFIG_KEYS,
   TRANSLATABLE_CONFIG_KEYS,
+  DB_PATH,
 } from "../db/database.js";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
@@ -37,6 +39,7 @@ import { isValidServiciosBlocks } from "../content/servicios-blocks.js";
 import { asyncHandler } from "../middleware/async-handler.js";
 import { resolveLanguages, SUPPORTED_LANGUAGES } from "../i18n/languages.js";
 import { LAYOUTS } from "../content/layouts.js";
+import { backupFilename, createSiteBackup } from "../backup/site-backup.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -498,6 +501,60 @@ router.get("/status", requireAuth, (req, res) => {
     last_visitor_email: getLastVisitorEmail(),
   });
 });
+
+// GET /api/site/backup — the whole site's data as one .tar.gz, for the
+// maintenance agent's daily backup (it keeps the last three).
+//
+// The archive holds `app.db` (a consistent snapshot, not a file copy),
+// `uploads/` and `backup.json`; src/backup/site-backup.js says why each and
+// how. It is the most sensitive response this server can give: the database
+// carries the panel password, the JWT secret, the client's API keys and every
+// customer's messages and orders. Same panel token as /status, never cached.
+//
+// One at a time per process: a second request gets a 503 instead of a second
+// full copy of the database on disk. The client leaving aborts the work, and
+// the temp directory is removed whatever happens.
+let backupRunning = false;
+
+router.get("/backup", requireAuth, asyncHandler(async (req, res) => {
+  if (backupRunning) {
+    return res.status(503).json({ error: "backup_in_progress" });
+  }
+  backupRunning = true;
+  const abort = new AbortController();
+  const onClose = () => {
+    if (!res.writableFinished) abort.abort(new Error("client_closed"));
+  };
+  res.on("close", onClose);
+  let backup;
+  try {
+    backup = await createSiteBackup({
+      db,
+      uploadsDir,
+      workParent: dirname(DB_PATH),
+      version: APP_VERSION,
+      signal: abort.signal,
+    });
+    res.set({
+      "Content-Type": "application/gzip",
+      "Content-Disposition": `attachment; filename="${backupFilename()}"`,
+      "Content-Length": String(backup.size),
+      "X-Backup-Sha256": backup.sha256,
+      "Cache-Control": "private, no-store",
+    });
+    await pipeline(createReadStream(backup.path), res);
+  } catch (err) {
+    // The client left: there is nobody to answer.
+    if (abort.signal.aborted) return;
+    console.error(`[backup] failed: ${err.code || err.name}: ${err.message}`);
+    if (!res.headersSent) res.status(500).json({ error: "backup_failed" });
+    else res.destroy(err);
+  } finally {
+    res.off("close", onClose);
+    await backup?.cleanup();
+    backupRunning = false;
+  }
+}));
 
 // Rate limit for /notify. The legitimate caller is the maintenance agent's
 // monthly report — one call a month — so a handful a day is generous by orders
