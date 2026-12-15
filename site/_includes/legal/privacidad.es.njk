@@ -5,7 +5,7 @@
 {%- set titular = site.legal_name or site.company_name or "El titular de este sitio web" %}
 {%- set contacto %}{% if site.legal_email %}a <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %}a través del <a href="{{ site.paths.contacto }}">formulario de contacto</a>{% endif %}{% endset %}
 {%- set whatsapp = site.whatsapp_bot_enabled == "1" %}
-{%- set chat = site.chat_widget_url and site.chat_widget_token %}
+{%- set chat = site.chat_widget_base_url and site.chat_widget_website_token %}
 {%- set turnstile = site.turnstile_site_key %}
 <main class="site-page"><div class="site-page-inner">
   <h1 class="reveal">Política de privacidad</h1>{{ i18n.pages.legal | legalNotice("es", "privacidad", i18n.default) | safe }}

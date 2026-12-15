@@ -7,13 +7,17 @@ Bienvenido a tu nuevo sitio web. Esta guía explica cómo gestionar tu web, publ
 Tu panel de administración está en:
 **https://tudominio.com/panel**
 
-Introduce la contraseña que configuraste durante el proceso de instalación.
+Cuando tu web está lista, la dirección del panel y su contraseña aparecen en la página de alta y te llegan también por email, al email que diste en el formulario. Guarda ese email: es tu acceso.
+
+Si instalaste la web tú mismo con el asistente de configuración, la contraseña es la que elegiste en él.
 
 ---
 
 ## Primeros pasos — Configuración inicial
 
-La primera vez que accedas a tu web verás el asistente de configuración en:
+Si pediste tu web con el formulario de alta, ya está configurada con tus respuestas y no verás este paso: entra directamente en el panel.
+
+Si tu web llega sin configurar, la primera vez que accedas verás el asistente de configuración en:
 **https://tudominio.com/setup**
 
 El asistente te pedirá:
@@ -80,13 +84,9 @@ Para recibir un aviso cada vez que alguien te envíe un mensaje desde tu web:
 
 ### Protección anti-spam del formulario de contacto y del acceso al panel (Turnstile)
 
-Tu sitio ya incluye un captcha de Cloudflare Turnstile en el formulario de contacto y en el acceso al panel, configurado durante el alta. Si quieres usar tu propia cuenta de Cloudflare en su lugar:
+Tu web ya incluye un captcha de Cloudflare Turnstile en el formulario de contacto y en el acceso al panel. Lo ponemos y lo mantenemos nosotros, sin coste. Cuando conectas tu dominio propio, lo añadimos también al captcha. No tienes que hacer nada.
 
-1. Crea una cuenta gratuita en [dash.cloudflare.com](https://dash.cloudflare.com/?to=/:account/turnstile) y da de alta tu dominio para conseguir una **Site key** y una **Secret key**
-2. Entra en el panel → **Mi sitio web** → pestaña **Integraciones** → bloque **Protección anti-spam (Turnstile)**
-3. Pega ambas claves y haz click en **Guardar configuración de Turnstile**
-
-En cuanto guardes, el formulario de contacto de tu web y la pantalla de acceso al panel mostrarán el captcha con tus propias claves — las mismas claves protegen ambos sitios.
+Las claves están en el panel → **Mi sitio web** → pestaña **Integraciones** → bloque **Protección anti-spam (Turnstile)**. No las cambies: si pones otras, ya no podremos añadir tu dominio al captcha por ti. Si quieres usar tu propia cuenta de Cloudflare, avísanos antes.
 
 ### Agente de marketing
 
@@ -208,13 +208,15 @@ Si una empresa olvida su contraseña también puede pedir el enlace ella misma, 
 
 Si tienes contratado el asistente, un chat flotante responde a tus visitantes al momento con la información publicada en tu web (páginas, productos, precios y artículos). Se presenta siempre como asistente de IA y pasa la conversación a tu equipo cuando el visitante pide hablar con una persona, deja sus datos o pregunta algo que no está en la web. Si nadie responde en 15 minutos, el asistente retoma la conversación.
 
-Para activarlo:
+Lo configuramos por ti:
 
-1. Pide el alta a tu proveedor y dile a qué email quieres los avisos de conversación. El asistente responde con tu propia clave de OpenRouter (el uso, normalmente céntimos, se carga a tu cuenta de OpenRouter): tu proveedor te enviará un enlace seguro para facilitarla. Nunca la envíes por email ni por chat. Recibirás la **dirección de la plataforma de chat** y el **token del chat**.
-2. En el panel → **Mi sitio web** → pestaña **Integraciones** → bloque **Asistente de IA: chat en tu web**, pega los dos datos, marca la casilla **Tengo contratado el asistente de IA** y pulsa **Guardar chat**.
-3. El botón de chat aparece en tu web tras la siguiente publicación. El icono **?** del bloque explica el funcionamiento con detalle.
+1. Al contratar el asistente, la página de alta te pide solo lo que falte: tu propia clave de OpenRouter, si aún no la tenemos. El asistente responde con ella (el uso, normalmente céntimos, se carga a tu cuenta de OpenRouter). Dala solo en esa página segura, nunca por email ni por chat.
+2. Nosotros creamos tu bandeja de chat y te llega un email de la plataforma de chat (Chatwoot) para que elijas tu contraseña. Los avisos de conversación van al email de tu pedido.
+3. El chat aparece en tu web en unos minutos, sin que tengas que hacer nada. En el panel → **Mi sitio web** → pestaña **Integraciones** → bloque **Asistente de IA: chat en tu web** verás los dos datos ya rellenos. El icono **?** del bloque explica el funcionamiento con detalle.
 
-Respondes a las conversaciones en la plataforma de chat (te damos acceso) o desde la pestaña **WhatsApp** de **Mensajes**. Con la casilla marcada, tu Política de privacidad, la Política de cookies y la página de Uso de IA describen el chat tal como funciona.
+Para quitar el chat de tu web, vacía cualquiera de los dos campos de ese bloque y pulsa **Guardar chat**.
+
+Respondes a las conversaciones en la plataforma de chat o desde la pestaña **WhatsApp** de **Mensajes**. Con la casilla marcada, tu Política de privacidad, la Política de cookies y la página de Uso de IA describen el chat tal como funciona.
 
 #### Responder a un cliente desde tu móvil (aviso por email y app de Chatwoot)
 
@@ -222,8 +224,8 @@ Cada vez que el asistente pasa una conversación a tu equipo, te llega un aviso 
 
 1. El aviso llega al email que diste al pedir el alta (pueden ser varias direcciones). Para cambiarlo, díselo a tu proveedor.
 2. Cada traspaso llega como un email: tu empresa, el canal (chat de la web o WhatsApp), el motivo (el cliente pide hablar con una persona, ha dejado sus datos, pregunta algo que no está en la web…), su último mensaje, los datos que haya dejado y un enlace **Responder en Chatwoot**.
-3. Pulsa el enlace. Se abre la conversación en la plataforma de chat; la primera vez te pedirá entrar con el usuario y la contraseña que te hemos dado. Escribe en la caja de abajo y pulsa enviar: el cliente lo ve al instante en el chat de tu web (o en WhatsApp).
-4. Para enterarte antes y no pasar por el navegador, instala la app **Chatwoot** (App Store o Google Play). En la pantalla de inicio indica la dirección de la plataforma que te hemos dado y entra con tu usuario: recibirás las notificaciones en el móvil y responderás desde ahí.
+3. Pulsa el enlace. Se abre la conversación en la plataforma de chat; la primera vez te pedirá entrar con tu email y la contraseña que elegiste. Escribe en la caja de abajo y pulsa enviar: el cliente lo ve al instante en el chat de tu web (o en WhatsApp).
+4. Para enterarte antes y no pasar por el navegador, instala la app **Chatwoot** (App Store o Google Play). En la pantalla de inicio indica la dirección de la plataforma (la que aparece en el email de Chatwoot) y entra con tu email: recibirás las notificaciones en el móvil y responderás desde ahí.
 5. Cuando termines, marca la conversación como **Resuelta**. Si vuelve a escribir, el asistente la atiende de nuevo y te avisa si hace falta.
 
 > Si nadie responde en 15 minutos, el asistente retoma la conversación para que el cliente no se quede sin respuesta; en cuanto una persona escribe, la conversación vuelve a ser suya.
@@ -247,12 +249,16 @@ Si tienes contratado el asistente de WhatsApp, en esta misma sección aparece un
 
 Si tienes un dominio (por ejemplo, tuempresa.com) y quieres usarlo para tu web:
 
-1. Dile a tu proveedor de servicio el dominio que quieres usar
-2. Tu proveedor configurará la conexión en el servidor
-3. En tu proveedor de dominio (donde lo compraste), añade el registro DNS que te indique tu proveedor
-4. En 5-60 minutos tu web estará disponible en tu dominio con HTTPS activado automáticamente
+1. Abre el enlace **Conectar tu dominio** que aparece en la página de alta y en el email del panel, y escribe tu dominio.
+2. La página te muestra los registros DNS que tienes que crear, con los valores listos para copiar. Créalos donde compraste el dominio:
+   - Registro **A**: nombre `@`, valor `62.83.91.62`
+   - Registro **CNAME**: nombre `www`, valor tu dominio (por ejemplo, `tuempresa.com`)
+   - Si usas un subdominio (por ejemplo, `tienda.tuempresa.com`), la página te pide un solo **CNAME** con el valor que te muestra.
+3. **Si tu dominio usa Cloudflare**, deja esos registros en gris (**DNS only**, sin el proxy naranja). Con el proxy activo no se puede emitir el certificado HTTPS.
+4. Solo si tu dominio ya apuntaba a nuestro servidor cuando lo escribiste, la página te pide además un registro **TXT** con nombre `_biglobster` (es decir, `_biglobster.tuempresa.com`) y el valor que te muestra. Sirve para comprobar que el dominio es tuyo.
+5. Comprobamos tus registros cada pocos minutos. Cuando están bien, activamos tu dominio con HTTPS y te avisamos por email: «tu web ya está en tu dominio». Si a los 3 días aún no están bien, te lo recordamos.
 
-Si no tienes dominio propio, tu web seguirá funcionando en la dirección que te proporcionó tu proveedor.
+Los cambios de DNS tardan a veces unas horas en verse. Mientras tanto, y también después, tu web sigue funcionando en la dirección que te dimos al principio.
 
 ---
 

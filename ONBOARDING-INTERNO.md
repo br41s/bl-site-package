@@ -4,6 +4,33 @@ Este documento es para el equipo de BigLobster. No compartir con el cliente.
 
 ---
 
+## Lo normal: alta automática (Site Launch)
+
+Una web pedida en biglobster.top se instala sola. Nadie del equipo toca nada salvo que
+llegue un aviso. Lo que antes eran los pasos 1-4, 6 y 7 de abajo lo hacen ahora el runner
+del host y Hermes:
+
+| Paso | Quién lo hace |
+| --- | --- |
+| 1-3. Instancia, entorno y volumen | El runner del host (`ops/sites-runner.py`) crea instancias en blanco en Coolify (Netcup, proyecto `sites`) y mantiene 3 libres. Receta en `DEPLOY.md`, «Dónde se aloja una web nueva» |
+| 4. `/setup` | Hermes, con el cuestionario que el cliente rellena en la página de alta (`/conectar`). La contraseña del panel sale en pantalla y en el email del panel |
+| 6. Dominio | El cliente, en `/conectar/dominio`; Hermes comprueba el DNS y el runner añade el dominio (`DEPLOY.md`, «Conectar dominio propio») |
+| 7. Turnstile | El runner pone el widget compartido; Hermes añade el dominio del cliente |
+| Chat Assistant | El runner crea la bandeja de Chatwoot y Hermes pone el widget en la web por la API del panel (`chat_widget_base_url`, `chat_widget_website_token`) |
+
+Runbook del runner (instalación, tareas, avisos): [`ops/README.md`](https://github.com/br41s/hermes-sandbox/blob/main/ops/README.md), sección «Sites runner (pool restock)», en `hermes-sandbox`.
+
+**El checklist de abajo queda para las excepciones:**
+
+- Pedidos que nos llegan directamente (por email o WhatsApp, con `FORMULARIO-CLIENTE.md`) y que
+  montamos nosotros.
+- Un cliente en otro hosting (p. ej. el Plesk de Shoroban).
+- Un alta automática que avisa de un fallo y hay que terminar a mano.
+- Lo que la alta automática no cubre: los pasos 5b-5d (catálogo, portada de la tienda, área de
+  profesionales), MONEI y los agentes que siguen siendo a mano.
+
+---
+
 ## Antes de la reunión de venta
 
 - [ ] Enviar formulario de recogida de datos al cliente (ver FORMULARIO-CLIENTE.md)
@@ -15,11 +42,13 @@ Este documento es para el equipo de BigLobster. No compartir con el cliente.
 
 ---
 
-## Setup técnico (20 minutos)
+## Setup técnico a mano (solo excepciones, 20 minutos)
 
 ### 1. Crear la instancia
 
-> **El alojamiento se decide con cada cliente** (Brais, 2026-11-05): no hay host por defecto.
+> **Host por defecto: Coolify en Netcup, proyecto `sites`**, con la receta del runner
+> (`DEPLOY.md`, «Dónde se aloja una web nueva»). Para una web que montamos nosotros, toma una
+> instancia libre del pool en vez de crear otra. Otro hosting se acuerda con el cliente.
 
 ### 2. Configurar variables de entorno
 
@@ -30,7 +59,7 @@ En el entorno de la app (variables de entorno):
 - [ ] `PORT` → `8080`
 - [ ] **NO** configures `OPENROUTER_API_KEY` aquí — el código la prioriza sobre la que el cliente introduce en `/setup`, así que si se pone aquí la del cliente queda ignorada en silencio. La API Key es BYOK: la introduce el cliente (o tú, temporalmente, ver paso 4).
 - [ ] Pago con tarjeta con MONEI (solo si está contratado): el cliente abre cuenta en MONEI y activa los métodos de pago que quiera; `MONEI_API_KEY` = clave de **Ajustes → Acceso API** del panel de MONEI (`pk_test_…` para probar, `pk_live_…` en producción) y `site_url`/`SITE_URL` con `https`. Reinicia la app (reconstruye las páginas legales). Prueba en modo test con la tarjeta `4444 4444 4444 4422` (12/34, CVC 123) y «Complete» en el simulador 3D Secure: el pedido debe quedar *Confirmada*. No hace falta dar de alta ninguna URL en MONEI: la dirección del aviso viaja con cada pago.
-- [ ] Complemento WhatsApp (solo si está contratado): `KNOWLEDGE_API_TOKEN`, `CHATWOOT_BASE_URL`, `CHATWOOT_ACCOUNT_ID` y `CHATWOOT_API_TOKEN` según [`ONBOARDING-WHATSAPP.md`](ONBOARDING-WHATSAPP.md). Sin ellas `/api/knowledge` responde 404 y la pestaña WhatsApp de Mensajes avisa de que no está configurada. Además hay que poner `whatsapp_bot_enabled` a `1` en la tabla `config` (activa los avisos de `/uso-de-ia` y `/privacidad`; todavía no hay control en el panel)
+- [ ] Complemento WhatsApp (solo si está contratado): `KNOWLEDGE_API_TOKEN`, `CHATWOOT_BASE_URL`, `CHATWOOT_ACCOUNT_ID` y `CHATWOOT_API_TOKEN` según [`ONBOARDING-WHATSAPP.md`](ONBOARDING-WHATSAPP.md). Sin ellas `/api/knowledge` responde 404 y la pestaña WhatsApp de Mensajes avisa de que no está configurada. Además hay que marcar la casilla **Tengo contratado el asistente de IA** en panel → Integraciones (`whatsapp_bot_enabled` = `1`, activa los avisos de `/uso-de-ia` y `/privacidad`). El chat de la web son dos datos del mismo bloque (`chat_widget_base_url`, `chat_widget_website_token`), que también se pueden guardar por `POST /api/site/texts` o fijar con `CHAT_WIDGET_BASE_URL` / `CHAT_WIDGET_WEBSITE_TOKEN`
 
 ### 3. Configurar volumen persistente
 
@@ -97,13 +126,15 @@ Avisa al cliente en la entrega de que **las empresas ven los precios sin IVA** y
 
 ### 6. Dominio (si procede)
 
-> **El alojamiento se decide con cada cliente** (Brais, 2026-11-05): no hay host por defecto.
+> **En una instancia del pool lo hace el cliente** con el enlace `/conectar/dominio` (ver
+> `DEPLOY.md`). A mano solo fuera del pool.
 - [ ] Pasar al cliente el registro DNS a configurar
 - [ ] Verificar que el dominio resuelve correctamente (esperar hasta 1h)
 - [ ] Verificar que HTTPS está activo
 
 ### 7. Protección anti-spam (Turnstile) — obligatorio
 
+En una instancia del pool ya viene puesto (widget compartido). A mano solo fuera del pool.
 Ya no es algo que se activa solo si el cliente empieza a recibir spam: se configura en toda
 alta nueva, antes de la entrega. Pasos completos en la sección *Protección anti-spam del
 panel y el contacto (Cloudflare Turnstile)* de [`DEPLOY.md`](DEPLOY.md).
@@ -172,15 +203,20 @@ Solo con `BL_CONNECT_SITE_LAUNCH=on` en biglobster; sin esa variable, el pack si
   legales, logo opcional), conecta OpenRouter y elige el modo de publicación. Hermes toma una
   instancia en blanco del pool, crea la web y activa los agentes. La contraseña del panel sale
   en pantalla y por correo a su email de avisos
-- [ ] Chat Assistant, Product Guide Writer y Product Sheet Writer siguen siendo a mano (el aviso
-  «Alta pagada» los nombra)
+- [ ] Chat Assistant se instala solo: el runner crea la bandeja de Chatwoot (`create_chat_inbox`)
+  y Hermes pone el widget en la web por la API del panel. Product Guide Writer y Product Sheet
+  Writer siguen siendo a mano (el aviso «Alta pagada» los nombra)
 - [ ] **Pool vacío o fallo al crearla**: al cliente se le dice que la terminamos en menos de
   24 h laborables y nos llega el aviso. Se arregla la causa (reponer
   `~/.hermes/bl_site_instances.json`, o lo que diga el aviso) y se termina con
   `scripts/bl_site_launch_retry.py <order_id>` en el contenedor de Hermes, sin pedirle nada
-- [ ] **Mantener el pool con existencias**: llega un aviso cuando quedan 2 libres o menos
-- [ ] **Dominio propio**: el correo le dice que responda si lo quiere; se conecta a mano
-  (fuera del producto)
+- [ ] **El pool se repone solo** (el runner, hasta 3 libres y 10 en total). Solo llega un
+  aviso si el runner lleva 30 min sin dar señales, la reposición falla dos veces, el pool
+  lleva más de una hora vacío o se llega al tope. Qué hacer en cada caso: runbook del runner
+  ([`ops/README.md`](https://github.com/br41s/hermes-sandbox/blob/main/ops/README.md), sección «Sites runner (pool restock)», en `hermes-sandbox`)
+- [ ] **Dominio propio**: lo conecta el cliente con `/conectar/dominio`. Nos llega un aviso
+  solo si se atasca (DNS bien y sin certificado a las 2 h, un error de API dos veces, o el
+  día 14 sin nada hecho)
 
 ---
 
@@ -200,7 +236,7 @@ Nada de lo de arriba (setup técnico, entrega, Turnstile) aplica.
 | Content Updater | El cliente, con el enlace | Solo reescribe artículos de los agentes, nunca los del cliente |
 | Infographic Engineer | El cliente, con el enlace | |
 | Product Guide Writer | El cliente, con el enlace | Solo tiendas WooCommerce |
-| Chat Assistant | **Nosotros** | Aprende del contenido de su propia web. Alta según `ops/chat-assistant-wordpress.md` (repo `hermes-sandbox`) |
+| Chat Assistant | El cliente, con el enlace | Aprende del contenido de su propia web. La página crea su bandeja de chat y le da el fragmento a pegar (con WPCode); Hermes comprueba que está en su portada y le recuerda los días 3 y 10 si no. Alta a mano, solo si falla: `ops/chat-assistant-wordpress.md` (repo `hermes-sandbox`) |
 | Off-Site GEO Scout | El cliente, con el enlace | No toca su web ni publica por él. Un correo semanal desde `mantenimiento@biglobster.top`, en su idioma: una pregunta de sus compradores, dónde responderla (el hilo o la página exacta) y el texto a pegar |
 | Product Sheet Writer | No disponible | Su camino es la oferta de web gratis (web nueva de BigLobster con su contenido migrado) |
 
@@ -212,8 +248,8 @@ Nada de lo de arriba (setup técnico, entrega, Turnstile) aplica.
   directamente o dejan borradores y cuántas veces por semana. No hay nada que teclear por
   nuestra parte
 - [ ] El aviso «Alta pagada» que nos llega dice si se envió el enlace y qué agentes hay que
-  **activar a mano**. Esos (hoy solo Chat Assistant) los damos de alta nosotros en
-  menos de 24 h laborables; el correo del cliente ya se lo anuncia
+  **activar a mano**. Esos los damos de alta nosotros en menos de 24 h laborables; el correo
+  del cliente ya se lo anuncia
 - [ ] Antes de dar de alta nada a mano, comprobar si ha llegado el aviso «✅ Connect» de Hermes:
   si llegó, el cliente ya lo hizo y un alta manual crearía un perfil duplicado
 - [ ] **Sin enlace** (el aviso no lo menciona, caducó o el cliente no puede usarlo): alta manual en Hermes con `--platform wordpress --wp-user … --wp-app-password …`

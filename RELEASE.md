@@ -111,6 +111,21 @@ asumas que "cliente" == "Plesk": cada uno se verifica por separado.
 Regla de oro: **nunca** se despliega directamente a un cliente sin que el
 cambio haya estado verde en pruebas primero.
 
+**Las instancias del pool de Site Launch siguen la release igual que la
+referencia.** Son las apps del proyecto `sites` de Coolify, libres o ya de un
+cliente (`DEPLOY.md`, «Dónde se aloja una web nueva»), y tienen el
+auto-deploy apagado a propósito: un merge a `main` no las toca. En el paso 7,
+con la referencia en verde, se redespliega cada una desde Coolify como un
+cliente más, con su smoke test. Una instancia del pool corre siempre la última
+release verde en la referencia, nunca `main` por delante de ella. Hermes avisa
+de una que se queda atrás (`app_drift` y las sondas horarias del registro).
+
+Ojo: el runner crea las instancias nuevas desde `main`. Entre un merge y el
+smoke test verde de la referencia, una instancia creada en ese hueco lleva una
+versión sin verificar. Mientras no se pueda fijar un tag (pendiente del plan
+de Site Launch: tag en la fuente de Coolify o imagen por `vX.Y.Z`), no
+mergees a `main` si no vas a seguir la release hasta el paso 6 ese mismo día.
+
 **Comprueba la versión tras el deploy** con el chequeo de flota:
 
 ```bash
@@ -395,9 +410,9 @@ de `app.db` más el del archivo comprimido, junto a `DB_PATH`.
 ### Restaurar una copia (manual, a propósito)
 
 No hay endpoint de restauración: sobrescribir la base de datos de un cliente por
-HTTP es demasiado peligroso. **Procedimiento aún no ensayado en la instancia de
-referencia** (`cliente.biglobster.top`): ensáyalo allí antes de necesitarlo en
-un cliente.
+HTTP es demasiado peligroso. **Ensayado en la instancia de referencia**
+(`cliente.biglobster.top`) el 2026-12-15 con 1.38.2: copia de 173 KB, la web
+vuelve idéntica (portada, blog, imágenes, panel) en unos 90 s de arranque.
 
 1. **Comprueba la copia.** `sha256sum bl-site-backup-….tar.gz` debe dar el
    `X-Backup-Sha256` que Hermes guardó con ella. `tar -tzf` debe listar
@@ -415,15 +430,30 @@ un cliente.
    `DB_PATH`), por ejemplo con el sufijo `.antes-restauracion`, y lo mismo con
    la carpeta de `UPLOADS_DIR`. Un `app.db-wal` viejo que se quede junto a la
    `app.db` restaurada se aplicaría encima y la corrompería.
+   Si prefieres no renombrar: copia los tres ficheros y la carpeta de uploads a
+   otra carpeta (`cp -a`), y después vacía `app.db-wal` y `app.db-shm`
+   (`: > app.db-wal`), nunca los dejes con su contenido. Un `-wal` vacío
+   equivale a no tenerlo.
 6. **Copia la copia en su sitio.** `~/restauracion/app.db` a la ruta de
    `DB_PATH`, y `~/restauracion/uploads/` como la nueva carpeta de
    `UPLOADS_DIR`, con el mismo propietario y permisos que tenían.
+   Si la carpeta de uploads actual tiene ficheros que no están en la copia,
+   sobran: la copia es la verdad. Quítalos o déjalos; no rompen nada, pero
+   ocupan sitio.
 7. **Arranca la app.** Reconstruye el sitio entero al arrancar.
+   Docker/Coolify: `docker start <contenedor>` arranca la misma imagen; no hace
+   falta redeploy. El arranque reconstruye la web con 11ty antes de escuchar
+   (unos 90 s en la referencia).
 8. **Verifica.** `scripts/smoke-test.sh https://<dominio>` en verde y
    `curl -s https://<dominio>/api/site/config | head -c 120` con el
    `company_name` del cliente. La contraseña del panel y el `jwt_secret` vuelven
    a los de la fecha de la copia, así que las sesiones abiertas caducan y Hermes
    vuelve a iniciar sesión solo.
+   La referencia está detrás de una contraseña de acceso (HTTP Basic): sin ella
+   las páginas públicas dan 401. `/api/*` y `/panel` quedan fuera de esa
+   protección (salvo `POST /api/setup/complete`), así que el `curl` de
+   `/api/site/config` responde igual. `Content-Length` puede no llegar
+   detrás de Cloudflare: la integridad la da `X-Backup-Sha256`.
 
 Cuando todo esté bien, los ficheros `.antes-restauracion` se pueden borrar a mano.
 

@@ -495,28 +495,75 @@ describe("POST /api/site/logo", () => {
   test("the AI assistant keys save through texts and are validated (origin only, plain token, 0/1 flag)", async () => {
     let res = await call("POST", "/api/site/texts", {
       token: TOKEN,
-      body: { chat_widget_url: "https://chat.example.com", chat_widget_token: "nhSoM4giGmmMeVZgqPY9CgFb", whatsapp_bot_enabled: "1" },
+      body: { chat_widget_base_url: "https://chat.example.com", chat_widget_website_token: "nhSoM4giGmmMeVZgqPY9CgFb", whatsapp_bot_enabled: "1" },
     });
     assert.equal(res.status, 200);
-    let cfg = await (await call("GET", "/api/site/config")).json();
-    assert.equal(cfg.chat_widget_url, "https://chat.example.com");
-    assert.equal(cfg.chat_widget_token, "nhSoM4giGmmMeVZgqPY9CgFb");
+    let cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.chat_widget_base_url, "https://chat.example.com");
+    assert.equal(cfg.chat_widget_website_token, "nhSoM4giGmmMeVZgqPY9CgFb");
     assert.equal(cfg.whatsapp_bot_enabled, "1");
 
     for (const body of [
-      { chat_widget_url: "http://chat.example.com" },
-      { chat_widget_url: "https://chat.example.com/widget" },
-      { chat_widget_url: "javascript:alert(1)" },
-      { chat_widget_token: "<script>" },
+      { chat_widget_base_url: "http://chat.example.com" },
+      { chat_widget_base_url: "https://chat.example.com/widget" },
+      { chat_widget_base_url: "https://chat.example.com/" },
+      { chat_widget_base_url: "https://chat.example.com?x=1" },
+      { chat_widget_base_url: "javascript:alert(1)" },
+      { chat_widget_website_token: "<script>" },
+      { chat_widget_website_token: "short123" },
+      { chat_widget_website_token: "with_underscore_token" },
+      { chat_widget_website_token: "a".repeat(65) },
+      { chat_widget_website_token: 12345678901 },
       { whatsapp_bot_enabled: "yes" },
     ]) {
       res = await call("POST", "/api/site/texts", { token: TOKEN, body });
       assert.equal(res.status, 400, JSON.stringify(body));
+      if (!("whatsapp_bot_enabled" in body)) assert.match((await res.json()).error, /chat debe/, JSON.stringify(body));
     }
-    cfg = await (await call("GET", "/api/site/config")).json();
-    assert.equal(cfg.chat_widget_url, "https://chat.example.com", "a rejected value must not overwrite");
+    cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.chat_widget_base_url, "https://chat.example.com", "a rejected value must not overwrite");
 
-    res = await call("POST", "/api/site/texts", { token: TOKEN, body: { chat_widget_url: "", chat_widget_token: "", whatsapp_bot_enabled: "0" } });
+    // A port is part of an origin; 10 and 64 characters are the token's bounds.
+    for (const body of [
+      { chat_widget_base_url: "https://chat.example.com:8443" },
+      { chat_widget_website_token: "a".repeat(10) },
+      { chat_widget_website_token: "Z9".repeat(32) },
+    ]) {
+      res = await call("POST", "/api/site/texts", { token: TOKEN, body });
+      assert.equal(res.status, 200, JSON.stringify(body));
+    }
+
+    res = await call("POST", "/api/site/texts", { token: TOKEN, body: { chat_widget_base_url: "", chat_widget_website_token: "", whatsapp_bot_enabled: "0" } });
     assert.equal(res.status, 200);
+    cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.chat_widget_base_url, "");
+    assert.equal(cfg.chat_widget_website_token, "");
+  });
+
+  test("the chat widget keys need the panel token to write and to read back", async () => {
+    let res = await call("POST", "/api/site/texts", {
+      body: { chat_widget_base_url: "https://chat.example.com", chat_widget_website_token: "nhSoM4giGmmMeVZgqPY9CgFb" },
+    });
+    assert.equal(res.status, 401);
+    res = await call("POST", "/api/site/texts", {
+      token: jwt.sign({ role: "admin" }, "another-secret"),
+      body: { chat_widget_base_url: "https://chat.example.com" },
+    });
+    assert.equal(res.status, 401);
+
+    res = await call("POST", "/api/site/texts", {
+      token: TOKEN,
+      body: { chat_widget_base_url: "https://chat.example.com", chat_widget_website_token: "nhSoM4giGmmMeVZgqPY9CgFb" },
+    });
+    assert.equal(res.status, 200);
+    // Not part of the unauthenticated public config, with or without a bad token.
+    for (const token of [undefined, "not-a-jwt"]) {
+      const cfg = await (await call("GET", "/api/site/config", { token })).json();
+      assert.equal("chat_widget_base_url" in cfg, false);
+      assert.equal("chat_widget_website_token" in cfg, false);
+      assert.equal("chat_widget_url" in cfg, false);
+      assert.equal("chat_widget_token" in cfg, false);
+    }
+    await call("POST", "/api/site/texts", { token: TOKEN, body: { chat_widget_base_url: "", chat_widget_website_token: "" } });
   });
 });

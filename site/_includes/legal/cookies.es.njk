@@ -25,7 +25,7 @@
       {%- if site.hero_game == "1" %}
       <li><strong><code>bl-game-best</code></strong> — almacenamiento local. Guarda tu mejor puntuación en el minijuego de la portada. Solo se guarda si juegas.</li>
       {%- endif %}
-      {%- if site.chat_widget_url and site.chat_widget_token %}
+      {%- if site.chat_widget_base_url and site.chat_widget_website_token %}
       <li><strong><code>cw_conversation</code></strong> — almacenamiento local, propio del chat de la web. Guarda un identificador de tu conversación para que puedas retomarla si vuelves. Solo se crea si abres el chat y escribes.</li>
       {%- endif %}
     </ul>
@@ -36,7 +36,7 @@
       {%- if products.length %}
       <li><strong>Imágenes de producto.</strong> Algunas fotografías de producto se cargan directamente desde los servidores de nuestro proveedor de catálogo. Como con cualquier imagen en internet, tu navegador se conecta a ese servidor, que recibe tu dirección IP y datos técnicos del navegador, y se rige por su propia política. No le cedemos ningún otro dato.</li>
       {%- endif %}
-      {%- if site.chat_widget_url and site.chat_widget_token %}
+      {%- if site.chat_widget_base_url and site.chat_widget_website_token %}
       <li><strong>Chat de la web.</strong> El botón de chat y la ventana de conversación se cargan desde la plataforma de conversaciones de nuestro proveedor de alojamiento y mantenimiento técnico, en servidores de la Unión Europea. Al abrir el chat, tu navegador se conecta a ese servidor, que recibe tu dirección IP y datos técnicos del navegador. No se cargan rastreadores ni publicidad.</li>
       {%- endif %}
       {%- if site.card_payments %}
