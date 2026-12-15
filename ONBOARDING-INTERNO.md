@@ -55,7 +55,7 @@ En el entorno de la app (variables de entorno):
 - [ ] Blog → crear 2-3 artículos iniciales con el agente
 - [ ] Verificar que la web pública muestra el contenido correctamente, incluidas `/aviso-legal`, `/privacidad`, `/cookies` y, si hay catálogo, `/condiciones` (con datos legales, o con el texto genérico si el cliente aún no los tiene)
 
-**Si el cliente contrató agentes adicionales** (Content Gap Hunter, SEO/GEO On-Site, Infographic Engineer, Off-Site GEO Scout, Product Sheet Writer): estos **no tienen aprovisionamiento automático todavía** — no hay nada que activar aquí. Hoy el alta es manual vía un perfil de Hermes dedicado (ver `AGENT_RENTAL_SETUP.md` en el repo `hermes-sandbox`); contacta con quien gestione Hermes para darlo de alta caso por caso. Los agentes que generan imágenes (Content Gap Hunter y el Agente de Contenido Inicial) necesitan además la **clave FAL del cliente** (BYOK, para facturarle las imágenes) — pásasela a quien gestione Hermes junto con el resto de datos. Sin clave FAL publican solo texto, sin imágenes.
+**Si el cliente contrató agentes adicionales** (Content Gap Hunter, SEO/GEO On-Site, Infographic Engineer, Off-Site GEO Scout, Product Sheet Writer): si los compró en biglobster.top, los conecta él mismo con el enlace del correo de bienvenida (ver [Altas por la web](#altas-por-la-web-web-de-biglobster)). Si no, o si el aviso dice que hay que activarlos a mano, el alta es manual vía un perfil de Hermes dedicado (ver `AGENT_RENTAL_SETUP.md` en el repo `hermes-sandbox`); contacta con quien gestione Hermes para darlo de alta caso por caso. Los agentes que generan imágenes (Content Gap Hunter y el Agente de Contenido Inicial) necesitan además la **clave FAL del cliente** (BYOK, para facturarle las imágenes) — pásasela a quien gestione Hermes junto con el resto de datos. Sin clave FAL publican solo texto, sin imágenes.
 
 ### 5b. Catálogo del distribuidor (solo si el cliente vende de un feed)
 
@@ -138,6 +138,48 @@ panel y el contacto (Cloudflare Turnstile)* de [`DEPLOY.md`](DEPLOY.md).
 - [ ] Verificar que los mensajes de contacto llegan al email configurado
 - [ ] Resolver dudas iniciales del cliente
 - [ ] Anotar feedback para mejoras del producto
+
+---
+
+## Altas por la web (web de BigLobster)
+
+Lo mismo que en WordPress, ahora también para webs de BigLobster: el cliente paga en
+biglobster.top y el correo de bienvenida lleva el enlace `https://hermes.biglobster.top/conectar?o=…`
+(válido 14 días). Nos llega un aviso solo si algo necesita nuestra mano.
+
+El correo presenta la instalación como algo que hace el cliente (se vende así, bajo el MoR de
+Stripe): ya no ofrece «ignora este enlace y lo hacemos nosotros», y termina con «Si algo falla
+durante la instalación, escríbenos a hola@biglobster.top». Esas consultas llegan a `hola@`.
+
+**Cliente que ya tiene web de BigLobster y compra agentes**
+
+- [ ] El cliente escribe la dirección de su web, la página la reconoce como web de BigLobster y
+  le pide la **contraseña de su panel**, que comprueba contra su propia web antes de crear nada.
+  Después conecta OpenRouter y elige publicar directamente o dejar borradores
+- [ ] **Si esa web ya tiene agentes con nosotros**, la página no crea un segundo perfil: le dice
+  que añadimos el nuevo en menos de 24 h laborables y nos avisa con el perfil existente. Se añade
+  el agente a ese perfil a mano
+- [ ] Si su panel no deja comprobar la contraseña desde fuera (p. ej. con Turnstile) o la
+  comprobación falla, también pasa a manual con aviso
+
+**Oferta de web gratis (pack de agentes anuales)**
+
+Solo con `BL_CONNECT_SITE_LAUNCH=on` en biglobster; sin esa variable, el pack sigue como antes
+(cuestionario por correo y alta a mano).
+
+- [ ] El cliente rellena en la página el cuestionario de Site Launch (datos del negocio y
+  legales, logo opcional), conecta OpenRouter y elige el modo de publicación. Hermes toma una
+  instancia en blanco del pool, crea la web y activa los agentes. La contraseña del panel sale
+  en pantalla y por correo a su email de avisos
+- [ ] Chat Assistant, Product Guide Writer y Product Sheet Writer siguen siendo a mano (el aviso
+  «Alta pagada» los nombra)
+- [ ] **Pool vacío o fallo al crearla**: al cliente se le dice que la terminamos en menos de
+  24 h laborables y nos llega el aviso. Se arregla la causa (reponer
+  `~/.hermes/bl_site_instances.json`, o lo que diga el aviso) y se termina con
+  `scripts/bl_site_launch_retry.py <order_id>` en el contenedor de Hermes, sin pedirle nada
+- [ ] **Mantener el pool con existencias**: llega un aviso cuando quedan 2 libres o menos
+- [ ] **Dominio propio**: el correo le dice que responda si lo quiere; se conecta a mano
+  (fuera del producto)
 
 ---
 
