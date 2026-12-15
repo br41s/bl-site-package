@@ -147,6 +147,10 @@ Lo mismo que en WordPress, ahora también para webs de BigLobster: el cliente pa
 biglobster.top y el correo de bienvenida lleva el enlace `https://hermes.biglobster.top/conectar?o=…`
 (válido 14 días). Nos llega un aviso solo si algo necesita nuestra mano.
 
+El correo presenta la instalación como algo que hace el cliente (se vende así, bajo el MoR de
+Stripe): ya no ofrece «ignora este enlace y lo hacemos nosotros», y termina con «Si algo falla
+durante la instalación, escríbenos a hola@biglobster.top». Esas consultas llegan a `hola@`.
+
 **Cliente que ya tiene web de BigLobster y compra agentes**
 
 - [ ] El cliente escribe la dirección de su web, la página la reconoce como web de BigLobster y
