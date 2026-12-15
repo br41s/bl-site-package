@@ -158,7 +158,7 @@ Nada de lo de arriba (setup técnico, entrega, Turnstile) aplica.
 | Infographic Engineer | El cliente, con el enlace | |
 | Product Guide Writer | El cliente, con el enlace | Solo tiendas WooCommerce |
 | Chat Assistant | **Nosotros** | Aprende del contenido de su propia web. Alta según `ops/chat-assistant-wordpress.md` (repo `hermes-sandbox`) |
-| Off-Site GEO Scout | **Nosotros** | No toca su web; hoy el enlace no lo incluye |
+| Off-Site GEO Scout | El cliente, con el enlace | No toca su web ni publica por él. Un correo semanal desde `mantenimiento@biglobster.top`, en su idioma: una pregunta de sus compradores, dónde responderla (el hilo o la página exacta) y el texto a pegar |
 | Product Sheet Writer | No disponible | Su camino es la oferta de web gratis (web nueva de BigLobster con su contenido migrado) |
 
 **Cómo llega el alta**
@@ -169,14 +169,14 @@ Nada de lo de arriba (setup técnico, entrega, Turnstile) aplica.
   directamente o dejan borradores y cuántas veces por semana. No hay nada que teclear por
   nuestra parte
 - [ ] El aviso «Alta pagada» que nos llega dice si se envió el enlace y qué agentes hay que
-  **activar a mano**. Esos (Chat Assistant, Off-Site GEO Scout) los damos de alta nosotros en
+  **activar a mano**. Esos (hoy solo Chat Assistant) los damos de alta nosotros en
   menos de 24 h laborables; el correo del cliente ya se lo anuncia
 - [ ] Antes de dar de alta nada a mano, comprobar si ha llegado el aviso «✅ Connect» de Hermes:
   si llegó, el cliente ya lo hizo y un alta manual crearía un perfil duplicado
 - [ ] **Sin enlace** (el aviso no lo menciona, caducó o el cliente no puede usarlo): alta manual en Hermes con `--platform wordpress --wp-user … --wp-app-password …`
   (`AGENT_RENTAL_SETUP.md` en `hermes-sandbox`), o un enlace nuevo con `scripts/bl_connect_link.py`
-- [ ] Website Maintenance manda los informes al email del pedido. Si el cliente quiere otro, se
-  cambia en su perfil de Hermes (`MAINT_REPORT_EMAIL`)
+- [ ] Website Maintenance y el Off-Site GEO Scout escriben al email del pedido. Si el cliente
+  quiere otro, se cambia en su perfil de Hermes (`MAINT_REPORT_EMAIL`, uno para los dos)
 
 **Primera semana**
 
@@ -186,6 +186,10 @@ Nada de lo de arriba (setup técnico, entrega, Turnstile) aplica.
   puede caer en spam la primera vez: que marque `mantenimiento@biglobster.top` como seguro)
 - [ ] Si tiene Chat Assistant: verificar que el widget aparece en su web y que contesta con
   datos de su propio contenido
+- [ ] Si tiene Off-Site GEO Scout: confirmar que le llegó el primer correo (sale una vez por
+  semana, de madrugada, un día fijo). Una semana sin nada que merezca la pena el correo lo dice
+  así, a propósito. Si pide que nunca le propongamos un sitio, se añade a mano en
+  `geo_scout/exclusiones.md` de su perfil de Hermes
 
 ---
 
