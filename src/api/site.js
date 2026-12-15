@@ -15,7 +15,7 @@ import db, {
   TRANSLATABLE_CONFIG_KEYS,
   DB_PATH,
 } from "../db/database.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, verifyRequestToken } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { optimizeToWebp } from "../media/optimize-image.js";
 import { UPLOADS_DIR as uploadsDir } from "../media/uploads-dir.js";
@@ -33,6 +33,7 @@ import {
   getLastVisitorEmail,
 } from "../mail/mailer.js";
 import { isTurnstileConfigured } from "../turnstile.js";
+import { CHAT_WIDGET_KEYS, CHAT_WIDGET_VALIDATORS, CHAT_WIDGET_ERRORS } from "../chat-widget.js";
 import { isValidBic, isValidIban } from "../utils/iban.js";
 import { isValidShippingZones } from "../shipping.js";
 import { isValidServiciosBlocks } from "../content/servicios-blocks.js";
@@ -199,6 +200,11 @@ router.get("/config", (req, res) => {
   }
   const config = {};
   for (const k of PUBLIC_CONFIG_KEYS) config[k] = getConfig(k);
+  // The chat widget's keys are for the panel's own form (src/chat-widget.js):
+  // the stored values, not the env override, and only with a panel session.
+  if (verifyRequestToken(req)) {
+    for (const k of CHAT_WIDGET_KEYS) config[k] = getConfig(k) || "";
+  }
   if (lang && lang !== def) {
     // Non-default language: expose translated values for translatable keys.
     // No fallback to the default — an empty string means "not translated yet".
@@ -280,8 +286,7 @@ router.post("/texts", requireAuth, (req, res) => {
     "turnstile_site_key",
     "turnstile_secret_key",
     "whatsapp_bot_enabled",
-    "chat_widget_url",
-    "chat_widget_token",
+    ...CHAT_WIDGET_KEYS,
     "bank_holder",
     "bank_iban",
     "bank_bic",
@@ -310,11 +315,8 @@ router.post("/texts", requireAuth, (req, res) => {
     shipping_zones: isValidShippingZones,
     servicios_blocks: isValidServiciosBlocks,
     whatsapp_bot_enabled: (v) => ["", "0", "1"].includes(v),
-    // Both are interpolated into every page's HTML and the chat URL also into
-    // the CSP header (src/csp.js): an origin only, https, no path or query;
-    // the token is Chatwoot's website token, a plain alphanumeric id.
-    chat_widget_url: (v) => v === "" || /^https:\/\/[a-z0-9.-]+(:[0-9]{2,5})?$/i.test(v),
-    chat_widget_token: (v) => /^[A-Za-z0-9_-]{0,64}$/.test(v),
+    // Interpolated into every page and the CSP header (src/chat-widget.js).
+    ...CHAT_WIDGET_VALIDATORS,
     ...SHOP_BLOCK_VALIDATORS,
   };
 
@@ -348,7 +350,7 @@ router.post("/texts", requireAuth, (req, res) => {
   for (const key of keys) {
     const validator = APPEARANCE_VALIDATORS[key];
     if (validator && !validator(req.body[key])) {
-      return res.status(400).json({ error: `Valor no válido para ${key}` });
+      return res.status(400).json({ error: CHAT_WIDGET_ERRORS[key] || `Valor no válido para ${key}` });
     }
   }
 

@@ -47,11 +47,10 @@ export const PUBLIC_CONFIG_KEYS = [
   // Feature flag for the rented AI assistant add-on (WhatsApp and/or web chat);
   // "1" = on, default off. Gates the AI sections of the legal pages.
   "whatsapp_bot_enabled",
-  // Web-chat widget of the assistant (Chatwoot): the base URL of the chat
-  // platform and the inbox's public website token. Both empty = no widget.
-  // Public by design: they end up in every page's HTML and in the CSP header.
-  "chat_widget_url",
-  "chat_widget_token",
+  // The web-chat widget's keys (chat_widget_base_url, chat_widget_website_token)
+  // are not here on purpose: env wins over them (src/chat-widget.js), so the
+  // build reads them through that resolver, and the unauthenticated
+  // GET /api/site/config does not list them.
   "legal_name",
   "legal_id",
   "legal_address",
@@ -661,6 +660,19 @@ const hasConfig = db.prepare("SELECT 1 FROM config WHERE key = ?");
 function seedConfigDefault(key, value) {
   if (hasConfig.get(key)) return;
   db.prepare("INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)").run(key, value);
+}
+
+// v1.39.0 renamed the chat widget's keys to the names of the Site Launch
+// contract (src/chat-widget.js). An old value is copied once; the old row is
+// kept, so a rollback to an older release still finds its widget. Same
+// read-first rule as seedConfigDefault: a settled database only SELECTs.
+for (const [from, to] of [
+  ["chat_widget_url", "chat_widget_base_url"],
+  ["chat_widget_token", "chat_widget_website_token"],
+]) {
+  if (hasConfig.get(to)) continue;
+  const old = db.prepare("SELECT value FROM config WHERE key = ?").get(from);
+  if (old) db.prepare("INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)").run(to, old.value);
 }
 
 seedConfigDefault("liderpapel_sftp_host", "sftp.liderpapel.com");

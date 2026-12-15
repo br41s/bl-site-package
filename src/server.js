@@ -2,6 +2,7 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import db, { getConfig, DB_PATH } from "./db/database.js";
+import { getChatWidgetSettings } from "./chat-widget.js";
 import { buildCsp } from "./csp.js";
 import { buildOnStartup, stopBuild } from "./build/rebuild.js";
 import { UPLOADS_DIR as uploadsDir } from "./media/uploads-dir.js";
@@ -76,7 +77,7 @@ if (process.env.STAGING === "true") {
 app.use((req, res, next) => {
   // Built per request from config: the chat widget's origin is a per-deploy
   // setting (panel -> Integraciones), and the header has to match it.
-  res.setHeader("Content-Security-Policy", buildCsp({ chatWidgetUrl: getConfig("chat_widget_url") }));
+  res.setHeader("Content-Security-Policy", buildCsp({ chatWidgetUrl: getChatWidgetSettings().baseUrl }));
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");

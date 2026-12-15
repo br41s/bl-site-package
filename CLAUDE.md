@@ -659,14 +659,24 @@ checklist: `ONBOARDING-WHATSAPP.md`.
 - `whatsapp_bot_enabled` is in `PUBLIC_CONFIG_KEYS` and gates the AI sections of
   `/uso-de-ia` and `/privacidad`; since v1.24.0 the panel sets it (Integraciones → "Asistente
   de IA", the checkbox) through `POST /api/site/texts`.
-- **The web-chat widget is two public config keys**, `chat_widget_url` (the Chatwoot origin)
-  and `chat_widget_token` (the inbox's website token), set in the same panel block, which also
-  has a `?` button opening a `<dialog>` with the customer instructions. With both set,
-  `base.njk` loads the Chatwoot SDK (left side; WhatsApp owns the right), `/cookies` lists
-  `cw_conversation`, `/privacidad` and `/uso-de-ia` describe the chat, and `src/csp.js`
-  adds the origin (script, frame, img, connect + `wss:`) to the CSP header, which `server.js`
-  now builds per request from config. The URL validator accepts an https origin only — it is
-  interpolated into every page and into the header.
+- **The web-chat widget is two config keys**, `chat_widget_base_url` (the Chatwoot origin)
+  and `chat_widget_website_token` (the inbox's website token: `^[A-Za-z0-9]{10,64}$`), set
+  in the same panel block or by Hermes through `POST /api/site/texts` with the panel token
+  (Site Launch step 8, Contract 2: Hermes provisions the inbox and sets them, nobody pastes
+  anything). Env `CHAT_WIDGET_BASE_URL` / `CHAT_WIDGET_WEBSITE_TOKEN` win over the panel,
+  key by key, through `getChatWidgetSettings()` (`src/chat-widget.js`, the shape of
+  `src/turnstile.js`); a malformed env value is ignored. They are **not** in
+  `PUBLIC_CONFIG_KEYS`: the build and the CSP read the resolver, and `GET /api/site/config`
+  returns the stored values only with a panel session. Until v1.39.0 they were
+  `chat_widget_url` / `chat_widget_token`; `database.js` copies an old value once at start
+  and keeps the old row so a rollback still finds it. The block has a `?` button opening a
+  `<dialog>` with the customer instructions. With both set, `base.njk` loads the Chatwoot
+  SDK (left side; WhatsApp owns the right), `/cookies` lists `cw_conversation`,
+  `/privacidad` and `/uso-de-ia` describe the chat, and `src/csp.js` adds the origin
+  (script, frame, img, connect + `wss:`) to the CSP header, which `server.js` builds per
+  request. Either cleared = no widget after the rebuild `setConfig` schedules. The URL
+  validator accepts an https origin only: it is interpolated into every page and into the
+  header. Tests: `src/build/chat-widget.test.js` (real builds) and `src/api/site.test.js`.
 - Visitor and lead content in the panel is built with `createElement`/`textContent`, never
   string-built `innerHTML`. An explicit `display` on a class that is also used with
   `[hidden]` needs a paired `.class[hidden] { display: none }` rule, or the element shows

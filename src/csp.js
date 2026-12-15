@@ -2,7 +2,7 @@
 // string, because it has to agree with what the pages load: Turnstile on the
 // contact page (opt-in, allowed unconditionally since the header is set
 // before any per-page config is known) and the chat widget (opt-in per
-// deploy: config `chat_widget_url`, the Chatwoot origin, which must be allowed
+// deploy: `chat_widget_base_url` via src/chat-widget.js, the Chatwoot origin, allowed
 // for its script, its iframe, its API calls and its websocket -- without the
 // wss entry the widget loads but never receives a reply).
 export function buildCsp({ chatWidgetUrl = "" } = {}) {

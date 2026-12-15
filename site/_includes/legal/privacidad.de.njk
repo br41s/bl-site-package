@@ -5,7 +5,7 @@
 {%- set titular = site.legal_name or site.company_name or "Der Inhaber dieser Website" %}
 {%- set contacto %}{% if site.legal_email %}an <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %}über das <a href="{{ site.paths.contacto }}">Kontaktformular</a>{% endif %}{% endset %}
 {%- set whatsapp = site.whatsapp_bot_enabled == "1" %}
-{%- set chat = site.chat_widget_url and site.chat_widget_token %}
+{%- set chat = site.chat_widget_base_url and site.chat_widget_website_token %}
 {%- set turnstile = site.turnstile_site_key %}
 <main class="site-page"><div class="site-page-inner">
   <h1 class="reveal">Datenschutzerklärung</h1>

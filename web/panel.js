@@ -1181,7 +1181,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function initMiSite() {
-    fetch("/api/site/config")
+    // With the session: the chat widget's keys come back only to the panel.
+    fetch("/api/site/config", { headers: authHeaders() })
       .then(function (r) {
         return r.json();
       })
@@ -1226,8 +1227,8 @@ document.addEventListener("DOMContentLoaded", function () {
         var chatUrlInput = document.getElementById("chat-widget-url-input");
         var chatTokenInput = document.getElementById("chat-widget-token-input");
         var assistantEnabledInput = document.getElementById("assistant-enabled-input");
-        if (chatUrlInput) chatUrlInput.value = cfg.chat_widget_url || "";
-        if (chatTokenInput) chatTokenInput.value = cfg.chat_widget_token || "";
+        if (chatUrlInput) chatUrlInput.value = cfg.chat_widget_base_url || "";
+        if (chatTokenInput) chatTokenInput.value = cfg.chat_widget_website_token || "";
         if (assistantEnabledInput) assistantEnabledInput.checked = cfg.whatsapp_bot_enabled === "1";
         var turnstileSitekeyInput = document.getElementById(
           "turnstile-sitekey-input",
@@ -1617,11 +1618,11 @@ document.addEventListener("DOMContentLoaded", function () {
       .addEventListener("click", async function () {
         var msg = document.getElementById("save-chat-widget-msg");
         var payload = {
-          chat_widget_url: document
+          chat_widget_base_url: document
             .getElementById("chat-widget-url-input")
             .value.trim()
             .replace(/\/+$/, ""),
-          chat_widget_token: document
+          chat_widget_website_token: document
             .getElementById("chat-widget-token-input")
             .value.trim(),
           whatsapp_bot_enabled: document.getElementById("assistant-enabled-input").checked ? "1" : "0",

@@ -9,6 +9,7 @@ import { shopPaymentLine, shopHeroLine } from "../content/shop-lines.js";
 import { isSmtpConfigured } from "../mail/mailer.js";
 import { isMoneiConfigured } from "../monei-config.js";
 import { getTurnstileSettings } from "../turnstile.js";
+import { getChatWidgetSettings } from "../chat-widget.js";
 import {
   CONTACT_RETENTION_MONTHS,
   ORDER_RETENTION_YEARS,
@@ -29,6 +30,11 @@ export function buildSite(lang) {
   // only the panel's value left a site whose keys are env vars (every Site Launch instance) with a
   // contact page that rendered no widget while /api/contact required its token.
   config.turnstile_site_key = getTurnstileSettings().siteKey;
+  // Same rule for the chat widget (src/chat-widget.js): base.njk renders it,
+  // and the legal pages describe it, only when both values are set.
+  const chat = getChatWidgetSettings();
+  config.chat_widget_base_url = chat.baseUrl;
+  config.chat_widget_website_token = chat.websiteToken;
   // Non-default languages read translatable fields from config_i18n; missing
   // translations stay empty (no fallback to the default language's text).
   if (lang !== def) {

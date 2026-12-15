@@ -24,7 +24,7 @@
       {%- endif %}
       <li><strong>Illustrative images.</strong> Some images on the site are artificially generated{% if site.image_model %} with {{ site.image_model }}{% endif %}. They do not depict real people, places or events, and must not be taken as documentary photographs.</li>
       {%- if site.whatsapp_bot_enabled == "1" %}
-      <li><strong>Conversations on WhatsApp{% if site.chat_widget_url and site.chat_widget_token %} and on the web chat{% endif %}.</strong> Conversations are processed by an artificial intelligence system (OpenRouter) that generates automatic replies based on the information published on this website. The AI system introduces itself at the start of the conversation and will automatically hand the conversation to a person to answer questions it cannot resolve safely or to handle purchase or reservation requests.</li>
+      <li><strong>Conversations on WhatsApp{% if site.chat_widget_base_url and site.chat_widget_website_token %} and on the web chat{% endif %}.</strong> Conversations are processed by an artificial intelligence system (OpenRouter) that generates automatic replies based on the information published on this website. The AI system introduces itself at the start of the conversation and will automatically hand the conversation to a person to answer questions it cannot resolve safely or to handle purchase or reservation requests.</li>
       {%- endif %}
       <li><strong>Contact form and orders.</strong> No AI systems are involved: messages are received and answered by a person.</li>
     </ul>
