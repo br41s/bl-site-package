@@ -579,6 +579,8 @@ async function main(argv) {
   if (needsSetup && args.write) {
     await apiRequest(args.baseUrl, "POST", "/api/setup/complete", {
       basic,
+      // An instance with RENTAL_AUTOMATION_KEY accepts setup only with it (src/api/setup.js).
+      extraHeaders: automationKey ? { "X-Automation-Key": automationKey } : {},
       body: {
         companyName: es.setup.companyName,
         sector: es.setup.sector,

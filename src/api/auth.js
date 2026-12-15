@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { getConfig } from '../db/database.js';
@@ -9,6 +8,7 @@ import {
   verifyTurnstileToken,
 } from '../turnstile.js';
 import { asyncHandler } from '../middleware/async-handler.js';
+import { isAutomationRequest } from '../middleware/automation-key.js';
 
 const router = Router();
 
@@ -19,19 +19,11 @@ const loginLimiter = rateLimit({
   message: 'Demasiados intentos de acceso. Espera unos minutos.',
 });
 
-// First-party rental automation (BigLobster's own agents, see hermes-sandbox
-// tools/bl_site_publish_tool.py) authenticates with the panel password like
-// anyone else, but can never solve a Turnstile challenge. This shared secret
-// lets it skip that check specifically — it does NOT bypass the password
-// check below, so a leaked key alone still can't log in on its own.
-function isAutomationRequest(req) {
-  const expected = process.env.RENTAL_AUTOMATION_KEY || '';
-  if (!expected) return false;
-  const provided = req.get('X-Automation-Key') || '';
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
+// First-party rental automation authenticates with the panel password like
+// anyone else, but can never solve a Turnstile challenge. Its key
+// (src/middleware/automation-key.js) lets it skip that check specifically: it
+// does NOT bypass the password check below, so a leaked key alone still can't
+// log in on its own.
 
 // Unauthenticated by necessity: the login screen needs the Turnstile site key
 // before there's a token to authenticate with. Only the public site key is

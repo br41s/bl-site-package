@@ -123,6 +123,10 @@ En cuanto el login tiene Turnstile activo, cualquier acceso automatizado necesit
 
 - [ ] Genera un valor aleatorio (`openssl rand -hex 32`) y config­úralo como
   `RENTAL_AUTOMATION_KEY` en las variables de entorno del servidor del cliente
+  **después** de completar `/setup`: mientras la instalación está sin configurar, esa
+  variable hace que `/api/setup/complete` exija la clave en `X-Automation-Key` y el
+  asistente del navegador responde 403. Es lo que protege las instancias en blanco del pool
+  de Site Launch, que esperan en una URL pública hasta que Hermes las configura
 - [ ] Pásaselo a quien gestione Hermes junto con el resto de credenciales del cliente, para
   que sus agentes lo manden en la cabecera `X-Automation-Key`
 - [ ] Añade `automation_key_env` a la entrada de este despliegue en `fleet/manifest.json`

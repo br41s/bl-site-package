@@ -2,6 +2,7 @@ import { Router } from "express";
 import { randomBytes } from "node:crypto";
 import db, { getConfig, setConfig } from "../db/database.js";
 import { requireAuth } from "../middleware/auth.js";
+import { isAutomationRequest } from "../middleware/automation-key.js";
 import { SUPPORTED_LANGUAGES } from "../i18n/languages.js";
 import { LAYOUTS } from "../content/layouts.js";
 
@@ -28,6 +29,20 @@ router.post("/complete", (req, res) => {
     return res
       .status(409)
       .json({ error: "La instalación ya está configurada" });
+  }
+
+  // A pool instance is deployed blank ahead of a Site Launch sale
+  // (hermes-sandbox hermes_cli/bl_rental_webhook.py) and waits, maybe for weeks,
+  // on a public URL whose hostname Certificate Transparency logs publish the
+  // moment it gets a certificate. Whoever completes setup first owns the site,
+  // so an instance deployed with RENTAL_AUTOMATION_KEY accepts setup only from
+  // BigLobster's automation. A manual install runs this wizard before the key
+  // is set (ONBOARDING-INTERNO.md) and never meets the check.
+  if (process.env.RENTAL_AUTOMATION_KEY && !isAutomationRequest(req)) {
+    return res.status(403).json({
+      error:
+        "Esta instalación la configura BigLobster automáticamente. Para usar el asistente, quita RENTAL_AUTOMATION_KEY del entorno.",
+    });
   }
 
   const {

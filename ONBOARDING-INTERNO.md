@@ -111,6 +111,7 @@ panel y el contacto (Cloudflare Turnstile)* de [`DEPLOY.md`](DEPLOY.md).
 - [ ] Widget creado en Cloudflare Turnstile para el dominio del cliente
 - [ ] Site key y secret key guardadas en el panel (o en variables de entorno)
 - [ ] `RENTAL_AUTOMATION_KEY` configurada y compartida con quien gestione Hermes
+  - Ponla **después** de completar `/setup` (paso 4): con `RENTAL_AUTOMATION_KEY` en el entorno, `/api/setup/complete` solo acepta peticiones que traigan esa clave (las instancias en blanco del pool de Site Launch las configura Hermes así), y el asistente del navegador responde 403
 - [ ] Entrada del despliegue en `fleet/manifest.json` actualizada con `automation_key_env`
 - [ ] Verificado: el widget aparece en `/panel` y en `/contacto`
 
