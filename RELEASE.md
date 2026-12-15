@@ -111,6 +111,21 @@ asumas que "cliente" == "Plesk": cada uno se verifica por separado.
 Regla de oro: **nunca** se despliega directamente a un cliente sin que el
 cambio haya estado verde en pruebas primero.
 
+**Las instancias del pool de Site Launch siguen la release igual que la
+referencia.** Son las apps del proyecto `sites` de Coolify, libres o ya de un
+cliente (`DEPLOY.md`, «Dónde se aloja una web nueva»), y tienen el
+auto-deploy apagado a propósito: un merge a `main` no las toca. En el paso 7,
+con la referencia en verde, se redespliega cada una desde Coolify como un
+cliente más, con su smoke test. Una instancia del pool corre siempre la última
+release verde en la referencia, nunca `main` por delante de ella. Hermes avisa
+de una que se queda atrás (`app_drift` y las sondas horarias del registro).
+
+Ojo: el runner crea las instancias nuevas desde `main`. Entre un merge y el
+smoke test verde de la referencia, una instancia creada en ese hueco lleva una
+versión sin verificar. Mientras no se pueda fijar un tag (pendiente del plan
+de Site Launch: tag en la fuente de Coolify o imagen por `vX.Y.Z`), no
+mergees a `main` si no vas a seguir la release hasta el paso 6 ese mismo día.
+
 **Comprueba la versión tras el deploy** con el chequeo de flota:
 
 ```bash

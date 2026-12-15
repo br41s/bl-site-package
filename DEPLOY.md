@@ -1,3 +1,28 @@
+# Dónde se aloja una web nueva
+
+**Host por defecto: Coolify en el servidor Netcup, proyecto `sites`** (decisión D1 del plan
+de Site Launch, 2026-12-15). Las instancias no se crean a mano: las crea el runner del host
+(`ops/sites-runner.py`, root, cron cada 5 min), que mantiene el pool de Site Launch en
+3 instancias libres y como mucho 10 en este servidor. Runbook, instalación y receta exacta:
+[`ops/README.md`](https://github.com/br41s/hermes-sandbox/blob/main/ops/README.md), sección «Sites runner (pool restock)», en `hermes-sandbox`.
+
+Cada instancia del pool:
+- App de `br41s/bl-site-package` por la GitHub App, rama `main`, **auto-deploy apagado**
+  (se actualiza con cada release, ver `RELEASE.md`), límite de 384 MB, volumen `/app/data`.
+- Entorno: `TRUST_PROXY_HOPS=1`, `RENTAL_AUTOMATION_KEY` y las claves del widget compartido
+  de Turnstile (`TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`). Sin `STAGING`.
+- Dirección `https://s-<6 caracteres>.sites.biglobster.top` (comodín DNS-only en
+  Cloudflare). No lleva el nombre del cliente, y sigue funcionando como dirección de
+  reserva cuando el cliente conecta su dominio.
+- Espera en blanco (`GET /api/setup/status` = `{"configured": false}`) hasta que Hermes la
+  configura con las respuestas del cliente en la página de alta. `RENTAL_AUTOMATION_KEY`
+  hace que nadie más pueda completar `/setup` mientras tanto.
+
+Otro hosting (p. ej. el Plesk de Shoroban) es una **excepción** que se acuerda con el
+cliente: entonces se sigue `ONBOARDING-INTERNO.md`, «Setup técnico a mano».
+
+---
+
 # Conectar dominio propio
 
 ## Requisitos
@@ -8,7 +33,22 @@
 
 ### 1. Añadir el dominio y configurar el DNS
 
-> **El alojamiento se decide con cada cliente** (Brais, 2026-11-05): no hay host por defecto.
+**En una instancia del pool es automático.** El cliente abre el enlace
+`/conectar/dominio?o=…` (en la página de alta y en el email del panel), escribe su dominio y
+la página le da los registros: `A @ → 62.83.91.62` y `CNAME www → <su dominio>`, o un solo
+`CNAME` a la dirección `s-…` si es un subdominio. Con Cloudflare, en gris (DNS only), o no se
+puede emitir el certificado. Solo si el dominio ya apuntaba a nuestro servidor al escribirlo,
+pide además un `TXT _biglobster.<dominio>` = `bl-verify=<token del pedido>`.
+
+Hermes comprueba el DNS cada 10 minutos (DoH, y CAA); cuando está bien, el runner añade el
+dominio (y `www`, con redirección al dominio sin `www`) a la app de Coolify, Traefik emite el
+certificado y Hermes fija `site_url` por el panel, añade el dominio al widget de Turnstile y
+avisa al cliente por email. Recordatorios al cliente los días 3 y 10; nos llega un aviso solo
+si se atasca. Detalle en `AGENT_RENTAL_SETUP.md` («The customer's own domain») de
+`hermes-sandbox`.
+
+**Fuera del pool** (otro hosting), el dominio se añade a mano en ese hosting y el cliente
+crea el registro que pida.
 
 ### 2. Verificar
 Una vez propagado el DNS (puede tardar hasta 24h, normalmente menos de 1h):
@@ -78,6 +118,11 @@ Detalles:
 ---
 
 # Protección anti-spam del panel y el contacto (Cloudflare Turnstile)
+
+**En las instancias del pool es automático:** el runner pone las claves de un widget
+compartido (cubre `sites.biglobster.top` y `cliente.biglobster.top`) y Hermes añade el dominio
+propio del cliente a un widget con hueco cuando lo conecta. Los pasos de abajo son para una
+instancia fuera del pool.
 
 **Obligatorio en toda alta nueva.** Hasta ahora Turnstile se activaba caso por caso, cuando
 un cliente ya sufría spam o intentos de acceso al panel (así llegó a activarse en Shoroban).

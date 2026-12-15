@@ -1,5 +1,12 @@
 # Formulario de información — Tu nuevo sitio web
 
+> **¿Has pedido tu web online?** Entonces no necesitas este formulario. Las mismas
+> preguntas están en la página de alta, la del enlace que te llegó por email tras el pago.
+> Rellénalas allí y tu web se crea sola.
+>
+> Este formulario es solo para las webs que nos encargas directamente, sin pasar por el
+> pedido online.
+
 Para preparar tu sitio web necesitamos los siguientes datos.
 Puedes responder a este documento y enviárnoslo por email o WhatsApp.
 
