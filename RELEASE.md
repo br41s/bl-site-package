@@ -350,6 +350,85 @@ esté referenciado.
 
 ---
 
+## Copias de seguridad (`GET /api/site/backup`) y cómo restaurar
+
+El agente Website Maintenance (Hermes) descarga **una copia al día** de cada
+sitio y guarda las **tres últimas**. El sitio solo la genera; guardarla, rotarla
+y avisar si falla es cosa de Hermes.
+
+**Qué devuelve.** `GET /api/site/backup` con el mismo token de panel que
+`/api/site/status` (`POST /api/auth/login`). Responde un `.tar.gz`
+(`bl-site-backup-AAAAMMDD-HHMMSS.tar.gz`, hora UTC) con `Content-Length` y
+`X-Backup-Sha256`, el SHA-256 del fichero entero: Hermes lo compara con lo que
+guardó antes de borrar la copia más antigua. Dentro:
+
+| Entrada | Qué es |
+|---|---|
+| `app.db` | Copia **consistente** de la base de datos (API de backup online de SQLite, no una copia del fichero). Un solo fichero, sin `-wal` ni `-shm`. |
+| `uploads/` | Todo `UPLOADS_DIR` (logo, portadas, imágenes de página), con sus rutas. Sin ficheros ocultos (los `.logo-*.tmp` a medio escribir) ni enlaces simbólicos. |
+| `backup.json` | `app_version` (la release que escribió la copia), `created_at`, número de ficheros en `uploads/`. |
+
+No incluye nada regenerable: ni `_site*` (se reconstruye al arrancar) ni
+`data/tmp` (el feed se vuelve a descargar). **La copia contiene secretos**:
+la contraseña del panel, el `jwt_secret`, la key de OpenRouter y los pedidos y
+mensajes de los clientes. Se guarda como la propia `app.db`: fuera de cualquier
+directorio servido y sin permisos de lectura para otros usuarios.
+
+**Cómo se genera.** En un directorio temporal `.backup-*` junto a `DB_PATH`
+(nunca en memoria ni en un directorio servido), y solo después se envía. Una
+petición a la vez por proceso: la segunda recibe `503 {"error":"backup_in_progress"}`.
+Si el cliente corta la descarga, el trabajo se aborta y el temporal se borra;
+si el proceso muere a medias (un reinicio de Passenger), la siguiente copia
+borra los temporales de más de 6 h.
+
+**Coste medido** (en local, catálogo sintético con la forma del de Shoroban,
+2026-12-15; la DB real de Shoroban no se ha medido):
+
+| Datos | `app.db` | Archivo | Tiempo | Pausa máx. del event loop |
+|---|---|---|---|---|
+| 20.444 productos, 150 imágenes | 49 MB | 23 MB | 1,4 s | 36 ms |
+| 81.776 productos, 1.000 imágenes | 193 MB | 115 MB | 5,9 s | 42 ms |
+
+Crece de forma lineal con la DB. En disco hace falta, mientras dura, el tamaño
+de `app.db` más el del archivo comprimido, junto a `DB_PATH`.
+
+### Restaurar una copia (manual, a propósito)
+
+No hay endpoint de restauración: sobrescribir la base de datos de un cliente por
+HTTP es demasiado peligroso. **Procedimiento aún no ensayado en la instancia de
+referencia** (`cliente.biglobster.top`): ensáyalo allí antes de necesitarlo en
+un cliente.
+
+1. **Comprueba la copia.** `sha256sum bl-site-backup-….tar.gz` debe dar el
+   `X-Backup-Sha256` que Hermes guardó con ella. `tar -tzf` debe listar
+   `backup.json`, `app.db` y `uploads/`.
+2. **Mira la versión.** `tar -xzOf bl-site-backup-….tar.gz backup.json`: el
+   código desplegado debe ser esa `app_version` o una posterior, nunca anterior.
+3. **Extrae fuera del document root**, p. ej. en `~/restauracion/`:
+   `tar -xzf bl-site-backup-….tar.gz -C ~/restauracion`. Si hay `sqlite3`,
+   `sqlite3 ~/restauracion/app.db "PRAGMA integrity_check"` debe decir `ok`.
+4. **Para la app.** Docker/Coolify: para el contenedor. Plesk: desactiva Node.js
+   en el dominio. Con la app en marcha, el proceso seguiría escribiendo en la
+   base de datos antigua.
+5. **Aparta los datos actuales, no los borres.** Renombra los **tres** ficheros
+   de la base de datos (`app.db`, `app.db-wal`, `app.db-shm` en la carpeta de
+   `DB_PATH`), por ejemplo con el sufijo `.antes-restauracion`, y lo mismo con
+   la carpeta de `UPLOADS_DIR`. Un `app.db-wal` viejo que se quede junto a la
+   `app.db` restaurada se aplicaría encima y la corrompería.
+6. **Copia la copia en su sitio.** `~/restauracion/app.db` a la ruta de
+   `DB_PATH`, y `~/restauracion/uploads/` como la nueva carpeta de
+   `UPLOADS_DIR`, con el mismo propietario y permisos que tenían.
+7. **Arranca la app.** Reconstruye el sitio entero al arrancar.
+8. **Verifica.** `scripts/smoke-test.sh https://<dominio>` en verde y
+   `curl -s https://<dominio>/api/site/config | head -c 120` con el
+   `company_name` del cliente. La contraseña del panel y el `jwt_secret` vuelven
+   a los de la fecha de la copia, así que las sesiones abiertas caducan y Hermes
+   vuelve a iniciar sesión solo.
+
+Cuando todo esté bien, los ficheros `.antes-restauracion` se pueden borrar a mano.
+
+---
+
 ## Estructura de directorios y document root (seguridad)
 
 **Regla de oro: el document root del servidor web solo puede servir estáticos
