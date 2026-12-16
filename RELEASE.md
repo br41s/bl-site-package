@@ -8,17 +8,23 @@ clientes.
 instancia de pruebas en Coolify **y** en el entorno de cada cliente. Por eso
 todo cambio pasa primero por pruebas antes de tocar a ningún cliente.
 
-**Nuestro entorno de pruebas** es la app `bl-site-package` de Coolify (proyecto
-`biglobster`), servida en `https://cliente.biglobster.top`. **Auto-despliega `main`**
-en cada push desde el 2026-12-04, cuando la app pasó a la fuente GitHub App
-`br41s-coolify` (antes, como «Public GitHub», no recibía webhooks y solo se
-desplegaba a mano). Es el canario: cada cambio llega ahí antes que a ningún cliente.
+**Nuestro entorno de pruebas** es el canario: la app `s-he6wun` de Coolify (una
+instancia del pool de Site Launch), servida en `https://cliente.biglobster.top` y
+en su dirección de pool `https://s-he6wun.sites.biglobster.top`. Desde el
+2026-12-16 es **un cliente de verdad del flujo de alta**: se creó como un
+cliente nuevo por `/conectar` (pedido `canary-20261215`, negocio ficticio
+«Bicicletas Ondina (demo)») y la sirve el perfil de Hermes `bl-canario`, con sus
+agentes. **Auto-despliega `main`** en cada push (fuente GitHub App
+`br41s-coolify`; las demás apps del pool no, ver el paso 7). Cada cambio llega
+ahí antes que a ningún cliente. La referencia anterior (app `bl-site-package`,
+perfil `bl-cliente`) está parada, no borrada.
 
 **Está oculta y no se indexa.** Corre con `STAGING=true` (cabecera `noindex` y
 `robots.txt`/sitemap cerrados) y con la protección de acceso
-(`SITE_ACCESS_USER` / `SITE_ACCESS_PASSWORD`, ver `DEPLOY.md`). Su contenido es un
-negocio ficticio que escribe `scripts/seed-demo.mjs` (sección «Contenido de la
-instancia de pruebas», abajo).
+(`SITE_ACCESS_USER` / `SITE_ACCESS_PASSWORD`, ver `DEPLOY.md`; el perfil
+`bl-canario` guarda las mismas como `BL_SITE_ACCESS_*`). Su contenido lo escriben
+sus propios agentes, como el de cualquier cliente: no le lances
+`scripts/seed-demo.mjs --write` (sección «Contenido de la instancia de pruebas»).
 
 **Los entornos de cliente son distintos entre sí.** El primer cliente,
 Shoroban, corre sobre **Plesk/Passenger (Debian)** en `shoroban.com`
@@ -74,6 +80,8 @@ asumas que "cliente" == "Plesk": cada uno se verifica por separado.
    ```bash
    FLEET_PASSWORD_BLCLIENTE=... node scripts/fleet-check.mjs
    ```
+   `FLEET_PASSWORD_BLCLIENTE` es la contraseña del panel del canario (la del
+   correo de alta de `canary-20261215`); el nombre de la variable se mantiene.
    Si sigue `DESACTUALIZADA` pasados unos minutos, el webhook no llegó:
    redespliega a mano desde Coolify. Sin esta comprobación, el smoke test podría
    estar mirando la versión anterior.
@@ -172,9 +180,11 @@ de estar sin configurar.
    código.
 3. **Canario obligatorio.** La instancia de referencia
    (`https://cliente.biglobster.top`, `role: reference` en
-   `fleet/manifest.json`) corre con **todas** las opciones encendidas y
-   vigilada. Todo cambio del repo se despliega ahí primero (pasos 5 y 6 del
-   flujo) y solo pasa a un cliente cuando está en verde: `fleet-check` y el
+   `fleet/manifest.json`) es un cliente de Site Launch y corre lo mismo que un
+   cliente recién dado de alta, vigilada (Brais, 2026-12-16; antes corría con
+   todas las opciones encendidas). Una opción se enciende ahí antes de dársela a
+   ningún cliente. Todo cambio del repo se despliega ahí primero (pasos 5 y 6
+   del flujo) y solo pasa a un cliente cuando está en verde: `fleet-check` y el
    agente de mantenimiento sin alertas. Si falla, se arregla ahí antes de
    seguir.
 4. Las opciones no se retiran por falta de uso.
@@ -266,6 +276,10 @@ de las dos puestas, sale con código 2 sin hacer ninguna petición.
 ---
 
 ## Contenido de la instancia de pruebas (`scripts/seed-demo.mjs`)
+
+> **Desde el 2026-12-16 no se usa contra `cliente.biglobster.top`.** La referencia
+> es ahora un cliente de Site Launch y su contenido lo escriben sus agentes;
+> `--write` lo pisaría. El script queda para una instancia de demo aparte.
 
 La instancia de pruebas muestra un negocio **ficticio** («Bicicletas Ondina (demo)»,
 en un pueblo inventado), para que cada superficie que la plataforma sabe pintar

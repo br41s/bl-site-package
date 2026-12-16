@@ -706,8 +706,10 @@ Customer-facing content and docs are in **Spanish**. Match the surrounding langu
   product count collapsed, which is the one failure every other check answers 200 through
 
 **Every change ships to the reference instance first** (`https://cliente.biglobster.top`,
-`role: reference` in `fleet/manifest.json`; Brais, 2026-12-09). It runs with every option
-on and is monitored; a change reaches a client only once it is green there (`fleet-check`
+`role: reference` in `fleet/manifest.json`; Brais, 2026-12-09). Since 2026-12-16 it is the
+canary: a Site Launch customer created through `/conectar` (Coolify app `s-he6wun`, Hermes
+profile `bl-canario`), running what a fresh customer gets, monitored; an option is switched
+on there before any client gets it; a change reaches a client only once it is green there (`fleet-check`
 and the maintenance agent without alerts). New features that change public HTML or URLs
 ship off for clients and are switched on per client; `single-language-snapshot.test.js`
 proves a client that switches nothing on sees no change. Options are not retired for lack
