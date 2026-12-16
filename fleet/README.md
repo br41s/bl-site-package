@@ -12,7 +12,7 @@ fichero, así que un manifest roto no llega a `main`.
 | `id` | Identificador único del despliegue (`<cliente>-<entorno>`). |
 | `name` | Nombre legible para informes. |
 | `customer` | Cliente al que pertenece, o `null` para instancias propias. |
-| `role` | `reference` (nuestra instancia de pruebas, `cliente.biglobster.top`: auto-despliega `main` en cada push desde el 2026-12-04; ver el paso 5 de `RELEASE.md`), `staging` o `production`. Debe existir exactamente una entrada `reference`. |
+| `role` | `reference` (el canario, `cliente.biglobster.top`: un cliente de Site Launch, app `s-he6wun`, que auto-despliega `main` en cada push; ver el paso 5 de `RELEASE.md`), `staging` o `production`. Debe existir exactamente una entrada `reference`. |
 | `url` | URL base, sin barra final. |
 | `host` | Dónde corre: `coolify`, `plesk-passenger`, … Informativo. |
 | `driver` | Cómo se despliega una actualización: `manual` (runbook). Los scripts solo exigen que `host` y `driver` no estén vacíos (`validateManifest` en `scripts/fleet-check.mjs`); ningún valor cambia su comportamiento. |

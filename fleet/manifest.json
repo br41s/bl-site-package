@@ -4,13 +4,13 @@
   "deployments": [
     {
       "id": "blcliente",
-      "name": "Instancia de pruebas BigLobster",
+      "name": "Canario BigLobster (Site Launch)",
       "customer": null,
       "role": "reference",
       "url": "https://cliente.biglobster.top",
       "host": "coolify",
       "driver": "manual",
-      "hermes_profile": "bl-cliente",
+      "hermes_profile": "bl-canario",
       "password_env": "FLEET_PASSWORD_BLCLIENTE"
     },
     {
