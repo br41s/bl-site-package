@@ -546,8 +546,9 @@ JSON, set through `POST /api/site/texts` (validated strictly) — `src/content/s
   cannot drift from the text; `anchorSections` writes the `id`s onto the **sanitized**
   HTML in `site/_data/site.js`, before any Cálida transform, and only when `overview`
   is set (every other deploy's HTML is byte-identical).
-- `ai`: `{title, intro, url, label, cards[{icon,title,text}]}` — partner cards plus one
-  outbound link (https only, no credentials, `rel="noopener"`). Content, not code: the
+- `ai`: `{title, intro, url, label, cards[{icon,title,text}]}` — partner cards plus an
+  optional outbound link (https only, no credentials, `rel="noopener"`; no `url` = no
+  button, which is how Shoroban states a tech partner without naming or linking it). Content, not code: the
   package carries no customer wording and no partner's name. The link adds no cookie
   and no request from the page (it is an `<a>`); `/cookies` and `/privacidad` need no
   change. If the cards describe a third party's service, say so in `intro`: the

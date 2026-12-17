@@ -7,7 +7,7 @@ import { splitBlocks, innerOf, textOf } from "./html-blocks.js";
 //     "overview": ["printer", "file", …],      // icon per section, in order
 //     "ai": {
 //       "title": "…", "intro": "…",
-//       "url": "https://…", "label": "…",
+//       "url": "https://…", "label": "…",   // optional: no url = no link
 //       "cards": [{ "icon": "shield", "title": "…", "text": "…" }, …]
 //     }
 //   }
@@ -16,8 +16,10 @@ import { splitBlocks, innerOf, textOf } from "./html-blocks.js";
 // carries no customer's wording and no third party's name. The overview is
 // derived from the body's own `##` sections (title, first paragraph, anchor),
 // so it cannot drift from the text below it; `overview` only picks the icons,
-// by position. `ai` is a set of cards plus one outbound link, for a customer
-// who resells or refers a partner's service.
+// by position. `ai` is a set of cards plus an optional outbound link, for a
+// customer who resells or refers a partner's service. Without `url` the block
+// names no one and links nowhere (Shoroban, 2026-12-17: "provided with a tech
+// partner", no partner site linked).
 //
 // Anchors are written onto the already-sanitized HTML (never onto Markdown),
 // so formatContent stays the one XSS boundary; ids are slugs of the heading
@@ -67,7 +69,7 @@ export function parseServiciosBlocks(raw) {
       .slice(0, MAX_CARDS);
     const url = httpsUrl(a.url);
     const title = str(a.title, MAX_TITLE);
-    if (cards.length && url && title) {
+    if (cards.length && title) {
       ai = { title, intro: str(a.intro, MAX_TEXT * 2), url, label: str(a.label, MAX_TITLE) || "Ver todos los servicios", cards };
     }
   }
@@ -87,7 +89,9 @@ export function isValidServiciosBlocks(raw) {
   if (obj.overview !== undefined && !(Array.isArray(obj.overview) && obj.overview.every((i) => ICON_NAMES.includes(i)))) return false;
   if (obj.ai !== undefined) {
     const a = obj.ai;
-    if (!a || typeof a !== "object" || !str(a.title, MAX_TITLE) || !httpsUrl(a.url)) return false;
+    if (!a || typeof a !== "object" || !str(a.title, MAX_TITLE)) return false;
+    // url is optional, but one that is given must be a clean https URL.
+    if (a.url !== undefined && a.url !== "" && !httpsUrl(a.url)) return false;
     if (!Array.isArray(a.cards) || !a.cards.length || a.cards.length > MAX_CARDS) return false;
     if (!a.cards.every((c) => c && str(c.title, MAX_TITLE) && str(c.text, MAX_TEXT) && ICON_NAMES.includes(c.icon))) return false;
   }

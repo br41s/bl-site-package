@@ -358,7 +358,6 @@
   padding-top: 1.25rem; border-top: 2px solid rgba(245,245,245,0.3); color: #d6d6d6; font-size: 0.9rem;
 }
 [data-style="studio"] .s-footer-ai,
-[data-style="studio"] .s-footer-credit { margin: 0; }
 
 /* Lang switch */
 [data-style="studio"] .site-lang-switch { display: inline-flex; gap: 0.2rem; align-items: center; }

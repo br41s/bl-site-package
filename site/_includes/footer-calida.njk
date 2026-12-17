@@ -1,7 +1,8 @@
 {#-
   Footer of the Cálida style (DESIGN.md §5.7): four columns from data the site
   already has. The social column renders only when the admin has set the links
-  in the panel; the AI transparency line and the Biglobster credit stay.
+  in the panel; the AI transparency line stays. No
+  credit to the package's maker: it would name the provider on every client site.
 -#}
 {%- set brandInitial = (site.company_name or "M") | truncate(1, true, "") | upper -%}
 {%- set fStreet = site.biz_street | trim -%}
@@ -81,6 +82,5 @@
     {# Transparencia del art. 50 del Reglamento (UE) 2024/1689: el aviso viaja en
        la plantilla y aparece en todas las páginas, igual que en el pie original. #}
     <p class="c-footer-ai">{{ site.t.footer_ai_notice }} <a href="{{ site.paths.uso_ia }}">{{ site.t.footer_ai_more }}</a>.</p>
-    <p class="c-footer-credit">{{ site.t.footer_credit }} <a href="https://biglobster.top/" target="_blank" rel="noopener noreferrer">Biglobster</a></p>
   </div>
 </footer>

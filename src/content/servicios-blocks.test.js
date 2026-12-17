@@ -15,6 +15,10 @@ describe("servicios blocks", () => {
   test("strict validation", () => {
     assert.ok(isValidServiciosBlocks(""));
     assert.ok(isValidServiciosBlocks(JSON.stringify({ overview: ["printer"], ai: AI })));
+    // No link at all is fine: "provided with a tech partner", nobody named.
+    const { url, ...noUrl } = AI;
+    assert.ok(isValidServiciosBlocks(JSON.stringify({ ai: noUrl })));
+    assert.ok(isValidServiciosBlocks(JSON.stringify({ ai: { ...AI, url: "" } })));
     for (const bad of [
       "not json", "[]", "{}", JSON.stringify({ overview: ["nope"] }),
       JSON.stringify({ ai: { ...AI, url: "http://example.com" } }),
@@ -28,8 +32,9 @@ describe("servicios blocks", () => {
   test("lenient parse drops bad pieces and never throws", () => {
     assert.equal(parseServiciosBlocks("garbage"), null);
     assert.equal(parseServiciosBlocks(""), null);
-    const p = parseServiciosBlocks({ ai: { ...AI, url: "ftp://x" } });
-    assert.equal(p, null);
+    // A bad url is dropped, not the block: it renders with no link.
+    assert.equal(parseServiciosBlocks({ ai: { ...AI, url: "ftp://x" } }).ai.url, "");
+    assert.equal(parseServiciosBlocks({ ai: { ...AI, title: "" } }), null);
     assert.equal(parseServiciosBlocks({ overview: ["zzz"] }).overview[0], "sparkle");
   });
 

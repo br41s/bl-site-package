@@ -27,7 +27,6 @@ export default {
   legal_language_en: "englische",
   footer_ai_notice: "Teile der Inhalte dieser Website werden mit Unterstützung von künstlicher Intelligenz erstellt.",
   footer_ai_more: "Mehr erfahren",
-  footer_credit: "Erstellt von",
 
   whatsapp_label: "Per WhatsApp kontaktieren",
   whatsapp_from_page: 'Guten Tag, ich komme von der Seite „{page}“ und interessiere mich für {company}',
