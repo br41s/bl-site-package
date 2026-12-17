@@ -349,3 +349,138 @@ describe("POST /api/chat/send — the agent writes every language", () => {
     }
   });
 });
+
+// 2026-12-17: asked to change one paragraph of Shoroban's Servicios, the agent
+// sent the whole page_servicios_desc as one sentence and every section vanished.
+describe("editing page texts without erasing them", () => {
+  const LONG = [
+    "## Impresión digital",
+    "Ofrecemos impresión para empresas. ".repeat(10),
+    "## Rotulación",
+    "Rótulos, vinilos y señalización. ".repeat(10),
+    "## Inteligencia artificial",
+    "Consulta el detalle en [su página](https://partner.example/big.html) o escríbenos.",
+  ].join("\n\n");
+  const AI_BLOCK = {
+    overview: ["printer"],
+    ai: {
+      title: "Servicios de IA",
+      intro: "Lo presta un socio; el detalle está en su web.",
+      url: "https://partner.example/big.html",
+      label: "Ver todos",
+      cards: [{ icon: "chat", title: "Asistente", text: "Responde a tus clientes." }],
+    },
+  };
+
+  async function agentReplies(text) {
+    const stub = stubOpenRouter(() => completion(text));
+    try {
+      const res = await send("cambia el texto");
+      return { body: await res.json(), calls: stub.calls };
+    } finally {
+      stub.restore();
+    }
+  }
+  const value = (key) => db.prepare("SELECT value FROM config WHERE key = ?").get(key)?.value;
+
+  test("a full rewrite that would drop most of a long body is refused", async () => {
+    setRawConfig("page_servicios_desc", LONG);
+    const { body } = await agentReplies(
+      'Hecho.\n<ACTION>{"type":"update_texts","data":{"page_servicios_desc":"Una sola frase."}}</ACTION>',
+    );
+    assert.equal(value("page_servicios_desc"), LONG);
+    assert.deepEqual(body.action.keys, []);
+    assert.ok(body.reply.includes("No sustituí el texto completo"));
+  });
+
+  test("a full rewrite of similar length still goes through", async () => {
+    setRawConfig("page_servicios_desc", LONG);
+    const rewritten = LONG.replace("Rotulación", "Rotulación y cartelería");
+    const { body } = await agentReplies(
+      `Hecho.\n<ACTION>${JSON.stringify({ type: "update_texts", data: { page_servicios_desc: rewritten } })}</ACTION>`,
+    );
+    assert.equal(value("page_servicios_desc"), rewritten);
+    assert.deepEqual(body.action.keys, ["page_servicios_desc"]);
+  });
+
+  test("replace_in_text changes one passage and leaves the rest", async () => {
+    setRawConfig("page_servicios_desc", LONG);
+    const action = {
+      type: "replace_in_text",
+      data: {
+        key: "page_servicios_desc",
+        find: "Consulta el detalle en [su página](https://partner.example/big.html) o escríbenos.",
+        replace: "Los presta un socio tecnológico. [Escríbenos](/contacto).",
+      },
+    };
+    const { body } = await agentReplies(`Hecho.\n<ACTION>${JSON.stringify(action)}</ACTION>`);
+    const after = value("page_servicios_desc");
+    assert.ok(after.includes("## Rotulación"));
+    assert.ok(after.endsWith("Los presta un socio tecnológico. [Escríbenos](/contacto)."));
+    assert.ok(!after.includes("partner.example"));
+    assert.deepEqual(body.action.keys, ["page_servicios_desc"]);
+  });
+
+  test("replace_in_text refuses a passage that is missing or repeated", async () => {
+    setRawConfig("page_servicios_desc", LONG);
+    for (const find of ["no existe", "Ofrecemos impresión para empresas."]) {
+      const action = { type: "replace_in_text", data: { key: "page_servicios_desc", find, replace: "x" } };
+      const { body } = await agentReplies(`<ACTION>${JSON.stringify(action)}</ACTION>`);
+      assert.equal(value("page_servicios_desc"), LONG, find);
+      assert.deepEqual(body.action.keys, [], find);
+      assert.ok(body.reply.includes("no cambié nada"), find);
+    }
+  });
+
+  test("update_servicios_ai rewrites the intro and removes the link, keeping the cards", async () => {
+    setRawConfig("servicios_blocks", JSON.stringify(AI_BLOCK));
+    const { body } = await agentReplies(
+      'Hecho.\n<ACTION>{"type":"update_servicios_ai","data":{"intro":"Lo presta un socio tecnológico.","url":""}}</ACTION>',
+    );
+    const saved = JSON.parse(value("servicios_blocks"));
+    assert.equal(saved.ai.intro, "Lo presta un socio tecnológico.");
+    assert.equal(saved.ai.url, undefined);
+    assert.equal(saved.ai.label, undefined);
+    assert.deepEqual(saved.ai.cards, AI_BLOCK.ai.cards);
+    assert.deepEqual(saved.overview, AI_BLOCK.overview);
+    assert.deepEqual(body.action.keys, ["servicios_blocks"]);
+  });
+
+  test("update_servicios_ai refuses a non-https link and a site without the block", async () => {
+    setRawConfig("servicios_blocks", JSON.stringify(AI_BLOCK));
+    let { body } = await agentReplies('<ACTION>{"type":"update_servicios_ai","data":{"url":"http://x.example"}}</ACTION>');
+    assert.equal(JSON.parse(value("servicios_blocks")).ai.url, AI_BLOCK.ai.url);
+    assert.deepEqual(body.action.keys, []);
+    db.prepare("DELETE FROM config WHERE key = 'servicios_blocks'").run();
+    ({ body } = await agentReplies('<ACTION>{"type":"update_servicios_ai","data":{"intro":"x"}}</ACTION>'));
+    assert.equal(value("servicios_blocks"), undefined);
+    assert.deepEqual(body.action.keys, []);
+  });
+
+  test("several ACTION blocks in one reply are all applied", async () => {
+    setRawConfig("page_servicios_desc", LONG);
+    setRawConfig("servicios_blocks", JSON.stringify(AI_BLOCK));
+    const a1 = { type: "update_servicios_ai", data: { url: "" } };
+    const a2 = {
+      type: "replace_in_text",
+      data: { key: "page_servicios_desc", find: "[su página](https://partner.example/big.html)", replace: "nuestro equipo" },
+    };
+    const { body } = await agentReplies(
+      `Hecho.\n<ACTION>${JSON.stringify(a1)}</ACTION>\n<ACTION>${JSON.stringify(a2)}</ACTION>`,
+    );
+    assert.deepEqual(body.action.keys.sort(), ["page_servicios_desc", "servicios_blocks"]);
+    assert.ok(!value("page_servicios_desc").includes("partner.example"));
+    assert.equal(JSON.parse(value("servicios_blocks")).ai.url, undefined);
+    assert.ok(!body.reply.includes("<ACTION>"));
+  });
+
+  test("the agent is shown the current texts and the partner block", async () => {
+    setRawConfig("page_servicios_desc", LONG);
+    setRawConfig("servicios_blocks", JSON.stringify(AI_BLOCK));
+    const { calls } = await agentReplies("Hola.");
+    const system = JSON.parse(calls[0].opts.body).messages[0].content;
+    assert.ok(system.includes("<<<page_servicios_desc\n## Impresión digital"));
+    assert.ok(system.includes("url: https://partner.example/big.html"));
+    assert.ok(system.includes("replace_in_text"));
+  });
+});
