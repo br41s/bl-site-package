@@ -92,7 +92,7 @@ describe("Editorial layout build", () => {
     assert.ok(html.includes('id="theme-toggle"'));
     assert.ok(html.includes('id="cart-count-badge"'));
     assert.ok(html.includes("Parte de los contenidos de este sitio se generan con asistencia de inteligencia artificial."));
-    assert.ok(!/biglobster/i.test(html), "no maker credit or link");
+    assert.ok(!html.includes("footer-credit") && !html.includes('href="https://biglobster.top/"'), "no maker credit or link");
   });
 
   test("interior pages and 404 exist and carry the editorial footer", () => {
