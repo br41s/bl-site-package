@@ -575,6 +575,55 @@ describe("GET /api/knowledge", () => {
     delete process.env.KNOWLEDGE_API_TOKEN;
   });
 
+  test("search counts two-letter brands and matches a model split by a space (HP 305 XL is not Epson XP-305)", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+    const ins = db.prepare("INSERT INTO products (sku, slug, name, description, category, price_cents, stock_qty, search_text, active, feed_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1)");
+    const add = (sku, name, category, stock) => ins.run(sku, `${sku.toLowerCase()}-x`, name, "", category, 1999, stock, `${name} ${category}`.toLowerCase());
+    // Shaped like the feed's own titles: Epson lists every compatible printer, XP-305 included.
+    add("E1", "Cartucho Epson 18 (Daisy) negro original — 175 páginas, XP-102/205/305/405", "Consumibles", 9);
+    add("E2", "Cartucho Epson 18XL (Daisy) negro original — 470 páginas, XP-102/205/305/405", "Consumibles", 9);
+    add("E3", "Cartucho Epson 18 (Daisy) cian original, XP-102/205/305/405", "Consumibles", 9);
+    add("E4", "Cartucho Epson 18 (Daisy) magenta original, XP-102/205/305/405", "Consumibles", 9);
+    add("H1", "Cartucho HP 305XL negro original", "Consumibles", 2);
+    add("H2", "Cartucho HP 305XL tricolor original", "Consumibles", 2);
+    add("H3", "Cartucho HP 305 negro original", "Consumibles", 2);
+    add("F1", "Folios A4 80 g 500 hojas", "Papel", 5);
+    add("F2", "Folios A3 80 g 500 hojas", "Papel", 5);
+    add("B1", "Bolígrafo BIC Cristal azul, caja 50", "Escritura", 5);
+    const search = async (q) =>
+      (await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent(q), { token: "test-token-123" })).json());
+
+    let r = await search("cartucho HP 305 XL negro");
+    assert.equal(r.products[0].sku, "H1", "the HP 305XL black first, not an Epson that fits an XP-305");
+    assert.ok(!r.products.some((p) => p.sku.startsWith("E")), "no Epson: HP is a word of the query");
+
+    r = await search("HP 305 XL");
+    assert.deepEqual(r.products.map((p) => p.sku).slice(0, 2).sort(), ["H1", "H2"], "305 XL finds 305XL");
+    assert.ok(!r.products.some((p) => p.sku.startsWith("E")));
+
+    r = await search("HP 305XL");
+    assert.deepEqual(r.products.map((p) => p.sku).sort(), ["H1", "H2"], "the joined form keeps working");
+
+    r = await search("cartucho hp 305 negro");
+    assert.deepEqual(r.products.map((p) => p.sku).slice(0, 2), ["H3", "H1"], "the plain 305 first, its XL next; no Epson");
+    assert.ok(!r.products.some((p) => p.sku.startsWith("E")));
+
+    r = await search("folios A4");
+    assert.deepEqual(r.products.map((p) => p.sku), ["F1"], "A4 is a word too");
+
+    // Two-letter function words stay out, or one "no" would sink the every-word search.
+    r = await search("¿no tenéis folios A4?");
+    assert.deepEqual(r.products.map((p) => p.sku), ["F1"]);
+
+    // A quantity then a three-letter brand is two words, not a model "50bic".
+    r = await search("caja 50 bic");
+    assert.deepEqual(r.terms, ["caja", "50", "bic"]);
+    assert.deepEqual(r.products.map((p) => p.sku), ["B1"]);
+    r = await search("HP 305 XL");
+    assert.deepEqual(r.terms, ["hp", "305xl"]);
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
   test("searchStem and wordVariants reduce simple inflections", () => {
     const stems = {
       lamparas: "lampara",
