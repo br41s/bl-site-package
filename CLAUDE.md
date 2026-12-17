@@ -693,6 +693,12 @@ checklist: `ONBOARDING-WHATSAPP.md`.
   plural or singular (`wordVariants`, through the `kw_has_word` SQL function), in the name
   first, before substring hits, then in stock: «coco» is no longer «cocodrilo» (2026-12-12;
   it is also the phone agent's live order lookup, so ~140 ms worst case on 20k rows matters).
+  Two-letter words count («HP», «A4», «XL»; two-letter function words are stopwords), and
+  digits followed by one or two letters are one model term matched joined, spaced or
+  hyphenated: «305 XL» finds «305XL» and the reverse, «50 ml» finds «50ml». Letters then
+  digits are never joined («HP 305» stays two words). Before this, «cartucho HP 305 XL
+  negro» ranked Epson cartridges listing «XP-305» first, since only «305» and «negro»
+  counted (Shoroban, 2026-12-17).
   Categories match the same stems with accents and case ignored: they are grouped in SQL and
   compared in JS through `normalizeForSearch`, since SQLite's `lower()` folds ASCII only and
   «lámparas» never found «Lámparas». Before

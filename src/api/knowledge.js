@@ -294,7 +294,8 @@ const MAX_SEARCH_LIMIT = 20;
 // calidad" must search for "pluma": the first version matched "de" and "una"
 // against 20,000 products and ranked foam board and a pencil case above the
 // only fountain pen (Shoroban, 2026-10-15). Spanish and English, since the
-// bot answers both; chat-speak included, product words never.
+// bot answers both; chat-speak included, product words never. Two-letter
+// words count since 2026-12, so function words of two letters are listed here.
 const SEARCH_STOPWORDS = new Set((
   "a al algo algun alguna algunas alguno algunos ante articulo articulos aqui bien buen buena buenas bueno buenos busco buscando " +
   "calidad como con cual cuales cuanto cuanta cuantos cuantas cuesta cuestan de del desde dias donde el ella ellas ellos en entre es esa ese " +
@@ -302,15 +303,35 @@ const SEARCH_STOPWORDS = new Set((
   "pero por porque precio precios que quien quiero quisiera se ser si sin sobre su sus tambien tardes te teneis tengo tiene tienen " +
   "tu tus un una unas uno unos vendeis vende venden vosotros y ya yo " +
   "an and any are as at be buy can could do does for from good have hello hi how i in is it its looking me much my need of on or " +
-  "please price prices quality sell some that the there this to want we what which with would you your"
+  "please price prices quality sell some that the there this to want we what which with would you your " +
+  "no ni ha he va ve da di vi fe ti oh eh ah ay ok na co ca xa eu " +
+  "am by go if so up us"
 ).split(/\s+/));
+
+// «HP 305 XL» returned Epson cartridges for an XP-305 first: hp and xl were
+// dropped as too short, and 305 alone decided (Shoroban, 2026-12-17). A model
+// typed with a space matches its joined and hyphenated forms.
+// Two letters at most: "305 xl", "50 ml", "80 g" are one model or size; "caja 50 bic"
+// is a quantity and a brand, and "50bic" would lose the brand.
+const MODEL_TERM = /^(\d+)(\p{L}{1,2})$/u;
 
 export function searchTerms(q) {
   // Punctuation is not part of a word: "hola," and "¿qué" are "hola" and "que".
-  return normalizeForSearch(String(q || "").replace(/[^\p{L}\p{N}\s]+/gu, " "))
+  const tokens = normalizeForSearch(String(q || "").replace(/[^\p{L}\p{N}\s]+/gu, " "))
     .split(/\s+/)
-    .filter((t) => t.length > 2 && !SEARCH_STOPWORDS.has(t))
-    .slice(0, MAX_SEARCH_TERMS);
+    .filter(Boolean);
+  const terms = [];
+  for (let i = 0; i < tokens.length; i++) {
+    // "305 xl" is one model, "hp 305" is two words: only digits plus 1-2
+    // letters join, and a model term is never dropped for being short.
+    if (/^\d+$/.test(tokens[i]) && /^\p{L}{1,2}$/u.test(tokens[i + 1] || "") && !SEARCH_STOPWORDS.has(tokens[i + 1])) {
+      terms.push(tokens[i] + tokens[i + 1]);
+      i++;
+    } else if (MODEL_TERM.test(tokens[i]) || (tokens[i].length > 1 && !SEARCH_STOPWORDS.has(tokens[i]))) {
+      terms.push(tokens[i]);
+    }
+  }
+  return terms.slice(0, MAX_SEARCH_TERMS);
 }
 
 // The part of a term every inflection shares, for the LIKE that decides what
@@ -332,7 +353,7 @@ export function wordVariants(term) {
   if (term.endsWith("ces") && term.length >= 5) variants.push(term.slice(0, -3) + "z");
   if (term.endsWith("z")) variants.push(term.slice(0, -1) + "ces");
   if (!term.endsWith("s")) variants.push(term + "s", term + "es");
-  return [...new Set(variants.filter((v) => v.length >= 3))];
+  return [...new Set(variants.filter((v) => v === term || v.length >= 3))];
 }
 
 // Whole-word test for ranking, as a SQL function so ORDER BY can use it.
@@ -364,18 +385,29 @@ db.function("kw_has_word", { deterministic: true }, (text, alternatives) => {
 // copy — hit counts alone put a xylophone «cocodrilo» first for «sustrato
 // coco» (Shoroban, 2026-12).
 export function searchCatalogue(q, limit = DEFAULT_SEARCH_LIMIT) {
-  const terms = searchTerms(q);
+  const matchers = searchTerms(q).map((term) => {
+    const model = MODEL_TERM.exec(term);
+    if (model) {
+      const spellings = [term, `${model[1]} ${model[2]}`, `${model[1]}-${model[2]}`];
+      return { term, spellings, likes: spellings.map((s) => `%${s}%`), words: spellings.join("|") };
+    }
+    return { term, likes: [`%${searchStem(term)}%`], words: wordVariants(term).join("|") };
+  });
+  const terms = matchers.map((m) => m.term);
   const n = Math.min(Math.max(Number(limit) || DEFAULT_SEARCH_LIMIT, 1), MAX_SEARCH_LIMIT);
   if (!terms.length) return { terms, products: [], categories: [] };
   const params = {};
-  terms.forEach((term, i) => {
-    params[`t${i}`] = `%${searchStem(term)}%`;
-    params[`w${i}`] = wordVariants(term).join("|");
+  matchers.forEach((m, i) => {
+    m.likes.forEach((like, j) => {
+      params[`t${i}_${j}`] = like;
+    });
+    params[`w${i}`] = m.words;
   });
-  const hit = (i) => `(p.search_text LIKE @t${i} OR c.search_text LIKE @t${i})`;
+  const likes = (i, col) => matchers[i].likes.map((_, j) => `${col} LIKE @t${i}_${j}`).join(" OR ");
+  const hit = (i) => `(${likes(i, "p.search_text")} OR ${likes(i, "c.search_text")})`;
   // A word in the product's name (ours or the feed's) is the product; a word
   // in its description is a mention. Name hits rank first.
-  const nameHit = (i) => `(lower(p.name) LIKE @t${i} OR lower(coalesce(c.display_name, '')) LIKE @t${i})`;
+  const nameHit = (i) => `(${likes(i, "lower(p.name)")} OR ${likes(i, "lower(coalesce(c.display_name, ''))")})`;
   // Whole words first: a substring hit is recall, a whole-word hit is relevance.
   const wordHit = (i) => `(kw_has_word(p.search_text, @w${i}) OR kw_has_word(c.search_text, @w${i}))`;
   const nameWordHit = (i) => `(kw_has_word(p.name, @w${i}) OR kw_has_word(c.display_name, @w${i}))`;
@@ -399,7 +431,16 @@ export function searchCatalogue(q, limit = DEFAULT_SEARCH_LIMIT) {
   // Categories are few (hundreds at most) and stored with accents, so group them in
   // SQL and match in JS with the same normalisation as the terms. SQLite's lower()
   // folds ASCII only: "Lámparas" never matched "%lampara%".
-  const stems = terms.map(searchStem);
+  const categoryMatchers = matchers.map((m) => {
+    if (m.spellings) return (name) => m.spellings.some((s) => name.includes(s));
+    const stem = searchStem(m.term);
+    // A two-letter word must be a whole word here: "hp" is not inside a brand.
+    if (stem.length < 3) {
+      const regex = new RegExp(`(?<![\\p{L}\\p{N}])${stem}(?![\\p{L}\\p{N}])`, "u");
+      return (name) => regex.test(name);
+    }
+    return (name) => name.includes(stem);
+  });
   const categoryRows = db
     .prepare(
       `SELECT category, COUNT(*) AS n FROM products
@@ -409,7 +450,7 @@ export function searchCatalogue(q, limit = DEFAULT_SEARCH_LIMIT) {
     .all()
     .filter((c) => {
       const name = normalizeForSearch(c.category);
-      return stems.some((s) => name.includes(s));
+      return categoryMatchers.some((matches) => matches(name));
     })
     .slice(0, 5);
   return {
