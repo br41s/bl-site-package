@@ -64,6 +64,7 @@ test("a plain single-language site without a catalogue", async () => {
   assert.equal(body.site_url, "https://example.test");
   assert.deepEqual(body.languages, { default: "es", live: ["es"] });
   assert.equal(body.capabilities.revisions, "native");
+  assert.equal(body.capabilities.page_revisions, "native");
   assert.equal(body.capabilities.conditional_write, true);
   assert.equal(body.capabilities.products, "none");
   assert.equal(body.capabilities.buy_buttons, "none");

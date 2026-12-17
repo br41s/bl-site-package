@@ -274,35 +274,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var data = await res.json();
       appendMessage("agent", data.reply || "Sin respuesta");
 
-      if (data.action) {
-        // An action whose every key was refused changed nothing: no banner.
-        if (data.action.type === "texts_updated" && data.action.keys?.length) {
-          appendMessage(
-            "system",
-            "✓ Textos actualizados en el sitio web. Los cambios ya son visibles para tus visitantes.",
-          );
-          if (
-            document
-              .querySelector('[data-section="misite"]')
-              ?.classList.contains("active")
-          ) {
-            initMiSite();
-          }
-        }
-        if (data.action.type === "article_created") {
-          appendMessage(
-            "system",
-            "✓ Artículo creado como borrador. Puedes revisarlo y publicarlo en la sección Blog.",
-          );
-          if (
-            document
-              .querySelector('[data-section="blog"]')
-              ?.classList.contains("active")
-          ) {
-            loadArticles();
-          }
-        }
-      }
+      if (data.proposal) renderProposal(data.proposal);
     } catch {
       appendMessage("agent", "Error de conexión. Intenta de nuevo.");
     }
@@ -324,6 +296,329 @@ document.addEventListener("DOMContentLoaded", function () {
       chatInput.focus();
     });
   });
+
+  // ── VISTA PREVIA DE LOS CAMBIOS DEL AGENTE ───────────────────────
+  // El agente no escribe en el sitio: propone. Aqui el cliente ve el antes y
+  // el despues de cada cambio y decide. Existe porque el 2026-12-17 el agente
+  // sustituyo todo el texto de Servicios de un cliente por una sola frase.
+
+  // Diff por lineas (LCS). Los textos de pagina son Markdown de unas decenas
+  // de lineas; para algo mucho mayor se muestra el antes y el despues enteros.
+  function lineDiff(before, after) {
+    var a = before ? before.split("\n") : [];
+    var b = after ? after.split("\n") : [];
+    if (a.length * b.length > 250000) {
+      return a
+        .map(function (l) { return { op: "del", text: l }; })
+        .concat(b.map(function (l) { return { op: "add", text: l }; }));
+    }
+    var n = a.length, m = b.length, i, j;
+    var dp = [];
+    for (i = 0; i <= n; i++) dp.push(new Array(m + 1).fill(0));
+    for (i = n - 1; i >= 0; i--)
+      for (j = m - 1; j >= 0; j--)
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    var out = [];
+    i = 0; j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) { out.push({ op: "same", text: a[i] }); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ op: "del", text: a[i] }); i++; }
+      else { out.push({ op: "add", text: b[j] }); j++; }
+    }
+    while (i < n) out.push({ op: "del", text: a[i++] });
+    while (j < m) out.push({ op: "add", text: b[j++] });
+    return out;
+  }
+
+  function prettyValue(key, value) {
+    if (key !== "servicios_blocks" || !value) return value || "";
+    try { return JSON.stringify(JSON.parse(value), null, 2); } catch (e) { return value; }
+  }
+
+  // Lineas iguales: se muestra una de contexto a cada lado y el resto se pliega.
+  function renderDiff(key, before, after) {
+    var box = document.createElement("div");
+    box.className = "diff-box";
+    var rows = lineDiff(prettyValue(key, before), prettyValue(key, after));
+    var k = 0;
+    while (k < rows.length) {
+      if (rows[k].op !== "same") {
+        var line = document.createElement("div");
+        line.className = "diff-line diff-" + rows[k].op;
+        line.textContent = (rows[k].op === "add" ? "+ " : "− ") + (rows[k].text || " ");
+        box.appendChild(line);
+        k++;
+        continue;
+      }
+      var start = k;
+      while (k < rows.length && rows[k].op === "same") k++;
+      var run = rows.slice(start, k);
+      var head = start === 0 ? 0 : 1;
+      var tail = k === rows.length ? 0 : 1;
+      if (run.length <= head + tail + 1) {
+        run.forEach(function (r) { box.appendChild(sameLine(r.text)); });
+      } else {
+        run.slice(0, head).forEach(function (r) { box.appendChild(sameLine(r.text)); });
+        var fold = document.createElement("div");
+        fold.className = "diff-fold";
+        fold.textContent = "… " + (run.length - head - tail) + " líneas sin cambios …";
+        box.appendChild(fold);
+        run.slice(run.length - tail).forEach(function (r) { box.appendChild(sameLine(r.text)); });
+      }
+    }
+    if (!rows.length) {
+      var empty = document.createElement("div");
+      empty.className = "diff-fold";
+      empty.textContent = "(vacío)";
+      box.appendChild(empty);
+    }
+    return box;
+  }
+
+  function sameLine(text) {
+    var line = document.createElement("div");
+    line.className = "diff-line diff-same";
+    line.textContent = "  " + (text || " ");
+    return line;
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function renderProposal(proposal) {
+    var card = el("div", "chat-message proposal-card");
+    var inner = el("div", "proposal-inner");
+    card.appendChild(inner);
+    inner.appendChild(el("p", "proposal-title", "Vista previa: aún no se ha cambiado nada"));
+
+    (proposal.changes || []).forEach(function (change) {
+      var item = el("div", "proposal-change");
+      item.appendChild(el("h4", null, change.label || change.key));
+      if (change.warning === "replaces_most") {
+        item.appendChild(
+          el(
+            "p",
+            "proposal-warning",
+            "⚠️ Este cambio sustituye la sección entera y borra más de la mitad del texto actual. Revísalo con cuidado.",
+          ),
+        );
+      }
+      (change.notes || []).forEach(function (note) {
+        // Lo que el cambio quita y no aparece en lo que pediste va en ambar:
+        // es justo lo que hay que mirar antes de pulsar Aplicar.
+        item.appendChild(
+          el(
+            "p",
+            note.unrequested ? "proposal-warning" : "proposal-note",
+            (note.unrequested ? "⚠️ " : "") + note.text + (note.unrequested ? " No lo mencionaste en tu mensaje." : ""),
+          ),
+        );
+      });
+      item.appendChild(renderDiff(change.key, change.before, change.after));
+      inner.appendChild(item);
+    });
+    (proposal.articles || []).forEach(function (article) {
+      var item = el("div", "proposal-change");
+      item.appendChild(
+        el("h4", null, article.status === "published" ? "Nuevo artículo (se publicará)" : "Nuevo artículo (borrador)"),
+      );
+      item.appendChild(el("p", "proposal-article-title", article.title));
+      if (article.excerpt) item.appendChild(el("p", "proposal-article-excerpt", article.excerpt));
+      inner.appendChild(item);
+    });
+
+    var actions = el("div", "proposal-actions");
+    var apply = el("button", "btn-primary-sm", "Aplicar");
+    var discard = el("button", "btn-ghost-sm", "Descartar");
+    var status = el("span", "proposal-status");
+    actions.appendChild(apply);
+    actions.appendChild(discard);
+    actions.appendChild(status);
+    inner.appendChild(actions);
+    chatMessages.appendChild(card);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    function settle(text) {
+      apply.remove();
+      discard.remove();
+      status.textContent = text;
+    }
+
+    apply.addEventListener("click", async function () {
+      apply.disabled = true;
+      discard.disabled = true;
+      status.textContent = "Aplicando…";
+      try {
+        var res = await fetch("/api/chat/proposals/" + proposal.id + "/apply", {
+          method: "POST",
+          headers: authHeaders(),
+        });
+        var data = await res.json();
+        if (!res.ok || !data.success) {
+          settle("");
+          appendMessage("agent", data.error || "No se pudieron aplicar los cambios.");
+          return;
+        }
+        settle("Aplicado");
+        afterApplied(data);
+      } catch (e) {
+        apply.disabled = false;
+        discard.disabled = false;
+        status.textContent = "Error de conexión. Intenta de nuevo.";
+      }
+    });
+
+    discard.addEventListener("click", async function () {
+      discard.disabled = true;
+      apply.disabled = true;
+      try {
+        await fetch("/api/chat/proposals/" + proposal.id + "/discard", {
+          method: "POST",
+          headers: authHeaders(),
+        });
+      } catch (e) {}
+      settle("Descartado: no se ha cambiado nada.");
+    });
+  }
+
+  function afterApplied(data) {
+    var lines = [];
+    if (data.keys && data.keys.length)
+      lines.push("✓ Cambios aplicados. Se verán en tu web en cuanto termine de regenerarse (unos segundos).");
+    if (data.articles && data.articles.length)
+      lines.push("✓ Artículo creado. Puedes revisarlo en la sección Blog.");
+    if (data.message) lines.push(data.message);
+    var div = el("div", "chat-message system-message");
+    div.appendChild(el("p", null, lines.join("\n")));
+    if (data.batch) {
+      var undo = el("button", "btn-ghost-sm proposal-undo", "Deshacer");
+      undo.addEventListener("click", async function () {
+        undo.disabled = true;
+        var res = await fetch("/api/site/texts/revert", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ batch: data.batch }),
+        });
+        var out = await res.json().catch(function () { return {}; });
+        if (res.ok && out.success) {
+          undo.remove();
+          appendMessage("system", "↩︎ Cambios deshechos. Tu web vuelve a estar como antes.");
+          refreshAfterContentChange();
+        } else {
+          undo.disabled = false;
+          appendMessage("agent", out.error || "No se pudo deshacer.");
+        }
+      });
+      div.appendChild(undo);
+    }
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    refreshAfterContentChange();
+    if (data.articles && data.articles.length && document.querySelector('[data-section="blog"]')?.classList.contains("active")) {
+      loadArticles();
+    }
+  }
+
+  function refreshAfterContentChange() {
+    if (document.querySelector('[data-section="misite"]')?.classList.contains("active")) {
+      initMiSite();
+    }
+  }
+
+  // ── HISTORIAL DE CAMBIOS DE LAS PAGINAS ──────────────────────────
+  // Cada escritura de un texto de pagina guarda antes el valor que reemplaza
+  // (config_revisions). Restaurar es otra escritura, asi que tambien se deshace.
+  function contentAuthor(author, batch) {
+    if (!author) return "Autor no registrado";
+    if (author === "panel") return "Edición manual desde el panel";
+    if (author === "revert") return "Restauración";
+    if (author === "translation") return "Traducción automática";
+    if (author === "agente") return "Agente de marketing";
+    return "Agente: " + author;
+  }
+
+  function loadContentHistory() {
+    var list = document.getElementById("content-history-list");
+    if (!list) return;
+    list.textContent = "Cargando…";
+    fetch("/api/site/texts/history", { headers: authHeaders() })
+      .then(function (r) {
+        // Un error no puede parecer un historial vacio: es la red de seguridad.
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var revisions = data.revisions || [];
+        list.textContent = "";
+        if (!revisions.length) {
+          list.appendChild(
+            el("p", "article-history-hint", "Todavía no hay cambios guardados. Aparecerán aquí a partir del próximo cambio de un texto."),
+          );
+          return;
+        }
+        revisions.forEach(function (rev) {
+          var row = el("div", "article-row");
+          var info = el("div", "article-row-info");
+          info.appendChild(el("span", "article-row-title", rev.label || rev.key));
+          info.appendChild(
+            el(
+              "span",
+              "article-history-meta",
+              historyWhen(rev.created_at) + " · " + contentAuthor(rev.author) + " · antes decía: " + (rev.preview || "(vacío)"),
+            ),
+          );
+          row.appendChild(info);
+          var actions = el("div", "article-row-actions");
+          var view = el("button", "btn-ghost-sm", "Ver");
+          var restore = el("button", "btn-ghost-sm", "Restaurar");
+          actions.appendChild(view);
+          actions.appendChild(restore);
+          row.appendChild(actions);
+          list.appendChild(row);
+
+          view.addEventListener("click", async function () {
+            var next = row.nextElementSibling;
+            if (next && next.classList.contains("content-history-diff")) {
+              next.remove();
+              return;
+            }
+            var res = await fetch("/api/site/texts/revisions/" + rev.id, { headers: authHeaders() });
+            var full = await res.json();
+            var wrap = el("div", "content-history-diff");
+            wrap.appendChild(el("p", "article-history-hint", "Lo que cambiaría al restaurar (− el texto actual, + esta versión):"));
+            wrap.appendChild(renderDiff(full.key, full.current || "", full.value || ""));
+            row.after(wrap);
+          });
+
+          restore.addEventListener("click", async function () {
+            if (!confirm("Se va a dejar «" + (rev.label || rev.key) + "» como estaba en esa fecha. El texto actual se guarda también, así que podrás volver a él.")) return;
+            restore.disabled = true;
+            var res = await fetch("/api/site/texts/revert", {
+              method: "POST",
+              headers: authHeaders(),
+              body: JSON.stringify({ revision_id: rev.id }),
+            });
+            var out = await res.json().catch(function () { return {}; });
+            restore.disabled = false;
+            if (res.ok && out.success) {
+              initMiSite();
+            } else {
+              alert(out.error || "No se pudo restaurar");
+            }
+          });
+        });
+      })
+      .catch(function () {
+        list.textContent = "No se pudo cargar el historial. Vuelve a entrar en el panel e inténtalo de nuevo.";
+      });
+  }
+
+  var contentHistoryRefresh = document.getElementById("content-history-refresh");
+  if (contentHistoryRefresh) contentHistoryRefresh.addEventListener("click", loadContentHistory);
 
   // ── BLOG ─────────────────────────────────────────────────────────
   var articleFormWrap = document.getElementById("article-form-wrap");
@@ -1198,6 +1493,7 @@ document.addEventListener("DOMContentLoaded", function () {
           langFetchToken++;
         }
         renderPageForm(activePage);
+        loadContentHistory();
         renderPageLangSelector();
         renderSiteLanguagesBlock();
         if (typeof syncBlogLangFields === "function") syncBlogLangFields();
@@ -1291,7 +1587,7 @@ document.addEventListener("DOMContentLoaded", function () {
           img.style.display = "block";
           document.getElementById("logo-placeholder").style.display = "none";
         }
-        if (cfg.ai_model && cfg.ai_model !== "openai/gpt-oss-120b") {
+        if (cfg.ai_model && cfg.ai_model !== "anthropic/claude-haiku-5.5") {
           var customLabel = document.getElementById("model-custom-label");
           var customInput = document.getElementById("model-custom");
           customInput.value = cfg.ai_model;

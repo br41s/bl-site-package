@@ -13,7 +13,7 @@ Paquete web deployable para clientes SMB. Incluye sitio público, panel de gesti
 
 ## Modelo por defecto
 
-El agente usa por defecto `openai/gpt-oss-120b`, un modelo de pago de OpenRouter con un coste por uso muy bajo, que se carga a la cuenta de OpenRouter del cliente. En «Modelo IA» del panel se puede elegir otro, gratuito o de pago; si el modelo está saturado (429) o la clave no tiene crédito (402), el agente prueba modelos gratuitos de reserva.
+El agente usa por defecto `anthropic/claude-haiku-5.5` (Claude Haiku 5.5), un modelo de pago de OpenRouter con un coste por uso muy bajo, que se carga a la cuenta de OpenRouter del cliente. En «Modelo IA» del panel se puede elegir otro, gratuito o de pago; si el modelo está saturado (429) o la clave no tiene crédito (402), el agente prueba modelos gratuitos de reserva, que pueden conversar pero no proponen cambios en la web.
 
 ## Páginas incluidas
 
@@ -181,7 +181,7 @@ descuento, menos el IVA.
 | `PANEL_PASSWORD`      | Contraseña del panel, opcional si se guarda desde el wizard | vacío              |
 | `JWT_SECRET`          | Secret JWT, opcional si se genera desde el wizard           | vacío              |
 | `OPENROUTER_API_KEY`  | API key de OpenRouter                                       | vacío              |
-| `CONTENT_AGENT_MODEL` | **No se lee.** El modelo se elige en el panel › Modelo IA; el valor por defecto está en `src/ai/agent-config.js` | `openai/gpt-oss-120b` |
+| `CONTENT_AGENT_MODEL` | **No se lee.** El modelo se elige en el panel › Modelo IA; el valor por defecto está en `src/ai/agent-config.js` | `anthropic/claude-haiku-5.5` |
 | `CLIENT_COMPANY_NAME` | Nombre de la empresa                                        | vacío              |
 | `CLIENT_SECTOR`       | Sector de la empresa                                        | vacío              |
 | `DB_PATH`             | Ruta a la base de datos SQLite                              | `./data/app.db`    |

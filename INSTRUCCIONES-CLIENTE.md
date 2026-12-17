@@ -51,6 +51,14 @@ Gestiona los artículos de tu web:
 - **Historial** — mira cómo estaba un artículo antes de cada cambio, y vuelve atrás si hace falta
 - **Eliminar** — borra artículos que ya no necesites
 
+#### Volver atrás en los textos de tus páginas
+
+Lo mismo vale para los textos de tus páginas (Inicio, Quiénes somos, Servicios,
+Contacto, Blog y los bloques de Servicios): en **Mi sitio web** → **Páginas** →
+**Historial de cambios** ves cada cambio, con su fecha y quién lo hizo (tú, el
+agente de marketing o una traducción automática). **Ver** te enseña qué cambiaría
+y **Restaurar** deja ese texto como estaba. Restaurar también se puede deshacer.
+
 #### Volver atrás en un artículo
 
 Cada vez que se edita un artículo — lo edites tú o lo haga uno de tus agentes —
@@ -93,7 +101,7 @@ Las claves están en el panel → **Mi sitio web** → pestaña **Integraciones*
 El agente de inteligencia artificial puede ayudarte a:
 
 - **Crear artículos de blog** — dile el tema y lo escribe por ti (quedará como borrador para que lo revises)
-- **Mejorar textos de tu web** — pídele que cambie el título o descripción de cualquier página y lo aplicará directamente
+- **Mejorar textos de tu web** — pídele que cambie un párrafo, un título, los puntos destacados de la portada o los bloques de Servicios (tarjetas, botón y enlace del socio). Antes de tocar nada te enseña una **vista previa** con lo que se quita (en rojo) y lo que se añade (en verde); solo se aplica si pulsas **Aplicar**, y después aún puedes pulsar **Deshacer**
 - **Redactar copies** — textos para redes sociales, emails o cualquier comunicación
 
 Si tu web está en varios idiomas, el agente traduce cada artículo y cada texto que escribe a todos los idiomas que tengas activos, con el mismo estado (borrador o publicado). Si una traducción falla, te dice en qué idioma: el texto en tu idioma principal ya está guardado y esa traducción la puedes añadir tú desde el selector de idioma. Los agentes que tengas contratados hacen lo mismo con lo que publican.
@@ -271,7 +279,7 @@ Contacta con tu proveedor de servicio para que restablezca la contraseña desde 
 Actualmente la contraseña se cambia desde el servidor. Próximamente estará disponible desde el propio panel.
 
 **¿El agente de IA tiene coste?**
-El modelo por defecto (`openai/gpt-oss-120b`) es de pago, con un coste muy bajo por uso (normalmente céntimos por artículo) que se carga a tu cuenta de OpenRouter, por lo que necesitas crédito en ella. Si tu web está en varios idiomas, cada idioma más es una consulta más por artículo, normalmente de una fracción de céntimo. En la sección Modelo IA puedes elegir otro modelo, también gratuito.
+El modelo por defecto (Claude Haiku 5.5, `anthropic/claude-haiku-5.5`) es de pago, con un coste muy bajo por uso (normalmente céntimos por artículo) que se carga a tu cuenta de OpenRouter, por lo que necesitas crédito en ella. Si tu web está en varios idiomas, cada idioma más es una consulta más por artículo, normalmente de una fracción de céntimo. En la sección Modelo IA puedes elegir otro modelo, también gratuito. Si tienes crédito en OpenRouter y está saturado, el agente sigue contestando con un modelo gratuito de reserva, pero ese no prepara cambios en tu web.
 
 **¿Qué pasa si el agente dice "El agente está saturado"?**
 Si el modelo principal está saturado o tu cuenta de OpenRouter no tiene crédito, el sistema prueba automáticamente con modelos alternativos gratuitos, que tienen límites de uso por minuto. Espera unos segundos y vuelve a intentarlo, y comprueba el saldo de tu cuenta de OpenRouter.

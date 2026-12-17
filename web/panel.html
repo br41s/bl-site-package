@@ -827,6 +827,23 @@
                   style="font-size: 0.8125rem; display: none"
                 ></span>
               </div>
+
+              <!-- Historial de cambios. Cada cambio de un texto de pagina -- tuyo,
+                   del agente de marketing o de otro agente -- guarda antes el
+                   texto que reemplaza, asi que aqui siempre se puede volver atras. -->
+              <div class="article-history-wrap content-history" id="content-history">
+                <div class="article-history-head">
+                  <h3>Historial de cambios</h3>
+                  <button type="button" class="btn-ghost-sm" id="content-history-refresh">Actualizar</button>
+                </div>
+                <p class="article-history-hint">
+                  Cada vez que cambia un texto de tus páginas (tú, el agente de
+                  marketing u otro agente), guardamos antes cómo estaba.
+                  Restaurar lo deja como estaba en esa fecha, y también se puede
+                  deshacer.
+                </p>
+                <div id="content-history-list"></div>
+              </div>
             </div>
 
             <!-- TAB: MODELO IA -->
@@ -835,9 +852,9 @@
                 <h3>Modelo de IA para el agente</h3>
                 <p class="misite-hint">
                   El modelo seleccionado se usará para generar artículos y
-                  textos. GPT OSS 120B (de pago, a tu cuenta de OpenRouter) está
-                  preseleccionado y es suficiente para la mayoría de usos; en
-                  «Usar otro modelo» puedes elegir uno gratuito.
+                  textos. Claude Haiku 5.5 (de pago, a tu cuenta de OpenRouter) está
+                  preseleccionado: sigue bien las instrucciones y solo cambia lo
+                  que le pides. En «Usar otro modelo» puedes elegir otro.
                 </p>
 
                 <div class="model-featured">
@@ -845,18 +862,17 @@
                     <input
                       type="radio"
                       name="ai-model"
-                      value="openai/gpt-oss-120b"
+                      value="anthropic/claude-haiku-5.5"
                       id="model-free"
                       checked
                     />
                     <div class="model-info">
-                      <span class="model-name">GPT OSS 120B</span>
+                      <span class="model-name">Claude Haiku 5.5</span>
                       <span class="model-badge paid">De pago</span>
                     </div>
                     <span class="model-desc"
-                      >openai/gpt-oss-120b · Recomendado para la mayoría de
-                      tareas. Coste mínimo por uso, a cargo de tu cuenta de
-                      OpenRouter.</span
+                      >anthropic/claude-haiku-5.5 · Recomendado. Coste muy bajo
+                      por uso, a cargo de tu cuenta de OpenRouter.</span
                     >
                   </label>
                 </div>

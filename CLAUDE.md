@@ -601,28 +601,59 @@ The pages state what the code does, so a code change can make them false:
   /productos/ hero: payment plus the delivery zones, free ones first) both come from
   `src/content/shop-lines.js`; never promise "sin pago por adelantado" again.
 
-## Panel agent (`src/api/chat.js`)
+## Panel agent (`src/api/chat.js`): propose, preview, apply, undo
 
-The «Agente de marketing» in the panel writes through `<ACTION>` blocks, every one in a
-reply applied in order: `update_texts` (whole values), `replace_in_text` (one exact
-passage of a page text, which must occur once) and `update_servicios_ai` (title, intro,
-label, url of `servicios_blocks.ai`; `url: ""` drops the button), plus `create_article`.
-It is shown the current page texts (capped at 8,000 characters each) so it can quote
-them. **A whole-value rewrite of a `_desc`/`_body` of 400+ characters that keeps less
-than half is refused**: on 2026-12-17 a one-paragraph request for Shoroban's Servicios
-replaced `page_servicios_desc` with one sentence and erased the page. Config texts keep
-no history (only articles do); the daily Hermes backup is the way back.
+The «Agente de marketing» never writes on its own. Its `<ACTION>` blocks (every one in a
+reply, in order, against a working copy so two edits of one key chain) are **planned**
+into `{key, before, after}` changes and stored as a `chat_proposals` row; the panel shows
+a line diff and nothing reaches the site until the customer presses «Aplicar»
+(`POST /api/chat/proposals/:id/apply`) — the preview is the confirmation. Apply refuses
+(409) if any key no longer equals the `before` the customer read; a newer proposal
+supersedes a pending one. On 2026-12-17 a one-paragraph request for Shoroban's Servicios
+replaced `page_servicios_desc` with one sentence and erased the page; a whole rewrite
+that keeps less than half of a long `_desc`/`_body` is now flagged in the preview
+(`warning: "replaces_most"`) instead of refused, because the customer sees it and can undo it.
+
+- Actions: `replace_in_text` (one exact passage, must occur once), `update_texts` (whole
+  values: page texts, highlights, alt texts, `biz_hours`, and the shop block titles only
+  on a site with a catalogue; `KEY_LABELS` in `src/content/content-labels.js` is the
+  list), `update_servicios_ai` (title/intro/label/url/cards of `servicios_blocks.ai`;
+  `url: ""` drops the button) and `update_servicios_blocks` (the whole JSON, `null`
+  clears), plus `create_article`. Structured values go through `isValidServiciosBlocks`.
+- The agent is shown the current texts (8,000 characters each) and `servicios_blocks`
+  pretty-printed, so it can quote them.
+- Translations run after apply, tagged with the same batch.
+- **Scope, not just safety** (`src/content/scope-check.js`). Each change carries `notes`:
+  the `##`/`###` sections, links, partner cards or button it removes, each marked
+  `unrequested` when the customer's own message did not name it (shown in amber). A reply
+  that says it cannot do something (`refusesInText`) and sends an action anyway proposes
+  nothing: that was the 2026-12-17 reply. The prompt opens its action list with scope
+  rules: change only what was asked, keep everything else word for word, ask when
+  ambiguous, say «no puedo» with no action.
+
+**Content history (`config_revisions`).** `setConfig` / `setConfigI18n` keep the value
+they replace, in the same transaction, for every key in `CONTENT_HISTORY_KEYS`
+(`TRANSLATABLE_CONFIG_KEYS` + the shop titles; never settings, secrets or legal data),
+30 per key and language. `opts.author` labels the row (`panel`, `agente`, `translation`,
+`revert`, or the `author` a caller sends to `POST /api/site/texts`); `opts.batch` groups
+one change. `POST /api/site/texts/revert` restores one revision (`revision_id`) or undoes
+a batch (`batch`), refusing with 409 when a key of the batch was written again later.
+The panel shows it in Mi sitio → Páginas → Historial de cambios, and a «Deshacer» under
+every applied proposal. A restore is itself a write, so it can be undone too.
 
 ## Customer configuration
 
 Per-customer setup runs through `/setup` and the panel, not through code. Company name,
 sector, OpenRouter key and panel password are wizard inputs.
 
-The agent defaults to `openai/gpt-oss-120b` on OpenRouter (`DEFAULT_AGENT_MODEL` in
-`src/ai/agent-config.js`, shared by the chat and the translations; the panel's featured option posts the same id). It is paid: a few cents per
-article, billed to the customer's own OpenRouter key. Brais decided this on 2026-10-09 so the
-default works under OpenRouter's `data_collection: deny` policy (free models train on prompts
-and `deny` excludes every one of them) and answers better than the 20B. The free models in
+The agent defaults to `anthropic/claude-haiku-5.5` on OpenRouter (`DEFAULT_AGENT_MODEL` in
+`src/ai/agent-config.js`, shared by the chat and the translations; the panel's featured option posts the same id; $0.10 / $0.50 per million tokens on 2026-12-17). It is paid,
+billed to the customer's own OpenRouter key. Brais moved it from `openai/gpt-oss-120b` on 2026-12-17,
+after gpt-oss ignored "change only this" and erased Shoroban's Servicios; a paid default exists since
+2026-10-09 because free models train on prompts. A customer with `gpt-oss-120b` saved keeps it (it
+shows as their custom model). **Only the configured model may propose changes**: a reply from a
+`FREE_MODELS_FALLBACK` model is text only, and `chat_history.model` records who answered.
+`scripts/eval-panel-agent.mjs` runs the Shoroban scenarios against the real model (a few cents). The free models in
 `FREE_MODELS_FALLBACK` are now only the last resort when the paid one is rate-limited (429) or the key has no
 credit (402); any other upstream error is still a 502. A customer who saved the old free default keeps it (it shows as their custom model).
 `CONTENT_AGENT_MODEL` is documented but never read; the model lives in the `ai_model` config

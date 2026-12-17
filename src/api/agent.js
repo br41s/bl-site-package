@@ -64,6 +64,10 @@ export function buildManifest() {
       // Every PUT /api/blog/posts/:id stores the body it replaced (panel →
       // Blog → Historial) and honours base_hash.
       revisions: "native",
+      // Every write to a page text or the Servicios blocks keeps the value it
+      // replaced (panel → Mi sitio → Páginas → Historial de cambios). POST
+      // /api/site/texts takes an optional `author` for that history.
+      page_revisions: "native",
       conditional_write: true,
       propose_edit: true,
       // formatContent keeps an agent's inline <svg> infographic.

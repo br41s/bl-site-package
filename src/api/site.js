@@ -14,6 +14,7 @@ import db, {
   PUBLIC_CONFIG_KEYS,
   TRANSLATABLE_CONFIG_KEYS,
   DB_PATH,
+  isContentHistoryKey,
 } from "../db/database.js";
 import { requireAuth, verifyRequestToken } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
@@ -41,6 +42,7 @@ import { asyncHandler } from "../middleware/async-handler.js";
 import { resolveLanguages, SUPPORTED_LANGUAGES } from "../i18n/languages.js";
 import { LAYOUTS } from "../content/layouts.js";
 import { backupFilename, createSiteBackup } from "../backup/site-backup.js";
+import { contentLabel } from "../content/content-labels.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -131,7 +133,9 @@ export function currentLanguages() {
 // language, one OpenRouter call per language. Only prose keys are eligible;
 // site_url, the sector chip, the hours line and the Servicios blocks are not
 // page prose and are reported as skipped.
-export async function translateConfigTexts(keys) {
+// opts.batch / opts.author tag the translation writes in the content history,
+// so undoing an agent's change also undoes the translations made from it.
+export async function translateConfigTexts(keys, opts = {}) {
   const { default: def, codes } = currentLanguages();
   const targets = codes.filter((code) => code !== def);
   if (!targets.length) {
@@ -182,7 +186,12 @@ export async function translateConfigTexts(keys) {
     }
     // Overwriting an older translation is intended: the default text it was
     // made from just changed.
-    for (const key of fieldKeys) setConfigI18n(key, lang, result.fields[key]);
+    for (const key of fieldKeys) {
+      setConfigI18n(key, lang, result.fields[key], {
+        author: opts.author || "translation",
+        batch: opts.batch,
+      });
+    }
     translated.push({ lang, keys: fieldKeys });
   }
 
@@ -370,12 +379,132 @@ router.post("/texts", requireAuth, (req, res) => {
     req.body.site_languages = parts.join(",");
   }
 
+  // Who wrote it, for the content history. The panel sends nothing ("panel");
+  // an agent writing with the panel token (Hermes) may name itself.
+  const author = historyAuthor(req.body.author);
   if (isTranslation) {
-    for (const key of keys) setConfigI18n(key, lang, req.body[key]);
+    for (const key of keys) setConfigI18n(key, lang, req.body[key], { author });
   } else {
-    for (const key of keys) setConfig(key, req.body[key]);
+    for (const key of keys) setConfig(key, req.body[key], { author });
   }
   res.json({ success: true });
+});
+
+function historyAuthor(raw) {
+  if (typeof raw !== "string") return "panel";
+  const clean = raw.replace(/[^\p{L}\p{N} _.:-]/gu, "").trim().slice(0, 40);
+  return clean || "panel";
+}
+
+// ── Content history (config_revisions) ──────────────────────────────
+//
+// Every write to a content key keeps the value it replaced (setConfig in
+// database.js). These routes list it and put an old value back; putting it
+// back is itself a write, so a restore can be undone the same way.
+
+function revisionPreview(value) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  return text.length > 160 ? text.slice(0, 160) + "…" : text;
+}
+
+function currentValue(key, lang) {
+  return lang ? getConfigI18n(key, lang) : getConfig(key);
+}
+
+// GET /api/site/texts/history?key=&lang= — newest first, at most 100.
+router.get("/texts/history", requireAuth, (req, res) => {
+  const where = [];
+  const args = [];
+  if (typeof req.query.key === "string" && req.query.key) {
+    where.push("key = ?");
+    args.push(req.query.key);
+  }
+  if (typeof req.query.lang === "string") {
+    where.push("lang = ?");
+    args.push(req.query.lang);
+  }
+  const rows = db
+    .prepare(
+      `SELECT id, key, lang, value, author, batch, created_at FROM config_revisions
+        ${where.length ? "WHERE " + where.join(" AND ") : ""}
+        ORDER BY id DESC LIMIT 100`,
+    )
+    .all(...args);
+  res.json({
+    revisions: rows.map(({ value, ...row }) => ({
+      ...row,
+      label: contentLabel(row.key, row.lang),
+      preview: revisionPreview(value),
+      length: value === null ? 0 : value.length,
+    })),
+  });
+});
+
+// GET /api/site/texts/revisions/:id — one revision with its full value, and
+// the value the key holds now, so the panel can show what a restore changes.
+router.get("/texts/revisions/:id", requireAuth, (req, res) => {
+  const rev = db.prepare("SELECT * FROM config_revisions WHERE id = ?").get(req.params.id);
+  if (!rev) return res.status(404).json({ error: "Versión no encontrada" });
+  res.json({ ...rev, label: contentLabel(rev.key, rev.lang), current: currentValue(rev.key, rev.lang) });
+});
+
+// Undo a whole batch: every key it touched goes back to the value it had
+// before the batch, but only if nothing wrote that key afterwards, or the
+// undo would silently erase a later edit. Checked for every key before any
+// is written.
+export function revertBatch(batch, author = "revert") {
+  const rows = db
+    .prepare("SELECT * FROM config_revisions WHERE batch = ? ORDER BY id ASC")
+    .all(batch);
+  if (!rows.length) return { ok: false, status: 404, error: "No hay cambios que deshacer" };
+  const first = new Map();
+  for (const row of rows) {
+    const id = `${row.key}\u0000${row.lang}`;
+    if (!first.has(id)) first.set(id, row);
+  }
+  const lastId = rows[rows.length - 1].id;
+  const later = db.prepare(
+    "SELECT 1 FROM config_revisions WHERE key = ? AND lang = ? AND id > ? AND (batch IS NULL OR batch != ?) LIMIT 1",
+  );
+  for (const row of first.values()) {
+    if (later.get(row.key, row.lang, lastId, batch)) {
+      return {
+        ok: false,
+        status: 409,
+        error:
+          "Ese texto se ha vuelto a cambiar después, así que no lo deshago para no perder el cambio posterior. Puedes restaurar una versión concreta desde Mi sitio → Páginas → Historial de cambios.",
+      };
+    }
+  }
+  const undoBatch = `undo-${batch}`.slice(0, 60);
+  const keys = [];
+  db.transaction(() => {
+    for (const row of first.values()) {
+      const value = row.value ?? "";
+      if (row.lang) setConfigI18n(row.key, row.lang, value, { author, batch: undoBatch });
+      else setConfig(row.key, value, { author, batch: undoBatch });
+      keys.push(row.lang ? `${row.key} (${row.lang})` : row.key);
+    }
+  })();
+  return { ok: true, keys };
+}
+
+// POST /api/site/texts/revert — { revision_id } restores one version;
+// { batch } undoes a whole change (an agent proposal and its translations).
+router.post("/texts/revert", requireAuth, (req, res) => {
+  const { revision_id, batch } = req.body || {};
+  if (typeof batch === "string" && batch) {
+    const result = revertBatch(batch);
+    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    return res.json({ success: true, keys: result.keys });
+  }
+  const rev = db.prepare("SELECT * FROM config_revisions WHERE id = ?").get(revision_id);
+  if (!rev) return res.status(404).json({ error: "Versión no encontrada" });
+  if (!isContentHistoryKey(rev.key)) return res.status(400).json({ error: "Campo no restaurable" });
+  const value = rev.value ?? "";
+  if (rev.lang) setConfigI18n(rev.key, rev.lang, value, { author: "revert" });
+  else setConfig(rev.key, value, { author: "revert" });
+  res.json({ success: true, key: rev.key, lang: rev.lang });
 });
 
 // POST /api/site/texts/translate — translate the default-language page texts
