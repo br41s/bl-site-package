@@ -601,6 +601,18 @@ The pages state what the code does, so a code change can make them false:
   /productos/ hero: payment plus the delivery zones, free ones first) both come from
   `src/content/shop-lines.js`; never promise "sin pago por adelantado" again.
 
+## Panel agent (`src/api/chat.js`)
+
+The «Agente de marketing» in the panel writes through `<ACTION>` blocks, every one in a
+reply applied in order: `update_texts` (whole values), `replace_in_text` (one exact
+passage of a page text, which must occur once) and `update_servicios_ai` (title, intro,
+label, url of `servicios_blocks.ai`; `url: ""` drops the button), plus `create_article`.
+It is shown the current page texts (capped at 8,000 characters each) so it can quote
+them. **A whole-value rewrite of a `_desc`/`_body` of 400+ characters that keeps less
+than half is refused**: on 2026-12-17 a one-paragraph request for Shoroban's Servicios
+replaced `page_servicios_desc` with one sentence and erased the page. Config texts keep
+no history (only articles do); the daily Hermes backup is the way back.
+
 ## Customer configuration
 
 Per-customer setup runs through `/setup` and the panel, not through code. Company name,

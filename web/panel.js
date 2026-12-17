@@ -275,7 +275,8 @@ document.addEventListener("DOMContentLoaded", function () {
       appendMessage("agent", data.reply || "Sin respuesta");
 
       if (data.action) {
-        if (data.action.type === "texts_updated") {
+        // An action whose every key was refused changed nothing: no banner.
+        if (data.action.type === "texts_updated" && data.action.keys?.length) {
           appendMessage(
             "system",
             "✓ Textos actualizados en el sitio web. Los cambios ya son visibles para tus visitantes.",
