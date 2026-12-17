@@ -1,7 +1,7 @@
 {#-
   Optional blocks above the Servicios body (src/content/servicios-blocks.js):
-  an overview of the page's own sections, and a set of partner cards with one
-  outbound link. Both come from the `servicios_blocks` config key and render
+  an overview of the page's own sections, and a set of partner cards with an
+  optional outbound link. Both come from the `servicios_blocks` config key and render
   nothing without it. Same classes in Clásico and Cálida (.svc-*), coloured
   by the tokens each style already defines.
 -#}
@@ -32,6 +32,8 @@
     </li>
     {%- endfor %}
   </ul>
+  {%- if ai.url %}
   <a class="site-btn svc-ai-cta" href="{{ ai.url }}" target="_blank" rel="noopener">{{ ai.label }}<span class="visually-hidden"> {{ site.t.new_tab }}</span></a>
+  {%- endif %}
 </section>
 {%- endif %}

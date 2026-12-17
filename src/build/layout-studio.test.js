@@ -81,7 +81,7 @@ describe("Studio layout build", () => {
     assert.ok(html.includes('class="site-footer s-footer"'), "footer root class");
     assert.ok(html.includes('id="theme-toggle"'), "theme toggle");
     assert.ok(html.includes('id="cart-count-badge"'), "cart badge");
-    assert.ok(html.includes("Biglobster"), "credit");
+    assert.ok(!html.includes("footer-credit") && !html.includes('href="https://biglobster.top/"'), "no maker credit or link");
     // AI transparency notice (footer_ai_notice rendered in footer)
     assert.ok(html.includes('s-footer-ai') || html.includes("Reglamento (UE) 2024/1689") || html.includes("inteligencia artificial"), "AI notice");
   });

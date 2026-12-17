@@ -118,7 +118,7 @@ describe("despacho layout build", () => {
     assert.ok(html.includes('id="theme-toggle"'), "theme toggle hook");
     assert.ok(html.includes('id="cart-count-badge"'), "cart badge hook");
     assert.ok(html.includes("Parte de los contenidos de este sitio se generan con asistencia de inteligencia artificial."), "AI notice");
-    assert.ok(html.includes("Biglobster"), "Biglobster credit");
+    assert.ok(!html.includes("footer-credit") && !html.includes('href="https://biglobster.top/"'), "no maker credit or link");
   });
 
   test("interior pages exist and use the despacho footer", () => {

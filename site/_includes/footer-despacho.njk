@@ -1,6 +1,6 @@
 {#-
   Footer of the Despacho layout: dark navy ground, four columns, gold rule,
-  bottom bar with the mandatory AI transparency notice and Biglobster credit.
+  bottom bar with the mandatory AI transparency notice (no maker credit).
 -#}
 {%- set fStreet = site.biz_street | trim -%}
 {%- set fCity = site.biz_city | trim -%}
@@ -76,6 +76,5 @@
   <div class="site-footer-inner d-footer-bottom">
     <span>{% if site.company_name %}© {{ site.year }} {{ site.company_name }}{% endif %}</span>
     <p class="d-footer-ai">{{ site.t.footer_ai_notice }} <a href="{{ site.paths.uso_ia }}">{{ site.t.footer_ai_more }}</a>.</p>
-    <p class="d-footer-credit">{{ site.t.footer_credit }} <a href="https://biglobster.top/" target="_blank" rel="noopener noreferrer">Biglobster</a></p>
   </div>
 </footer>

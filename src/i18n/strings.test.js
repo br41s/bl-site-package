@@ -56,7 +56,6 @@ describe("i18n strings", () => {
     assert.equal(es.form_send, "Enviar");
     assert.equal(es.footer_ai_notice, "Parte de los contenidos de este sitio se generan con asistencia de inteligencia artificial.");
     assert.equal(es.footer_ai_more, "Más información");
-    assert.equal(es.footer_credit, "Creado por");
     assert.equal(es.notfound_title, "Página no encontrada");
     assert.equal(es.notfound_desc, "Esta página no existe o ha cambiado de dirección.");
     assert.equal(es.whatsapp_label, "Contactar por WhatsApp");

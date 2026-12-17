@@ -27,7 +27,6 @@ export default {
   legal_language_en: "English",
   footer_ai_notice: "Some of the content on this site is created with the assistance of artificial intelligence.",
   footer_ai_more: "Learn more",
-  footer_credit: "Created by",
 
   whatsapp_label: "Contact via WhatsApp",
   whatsapp_from_page: 'Hi, I\'m coming from the "{page}" page and I\'m interested in {company}',

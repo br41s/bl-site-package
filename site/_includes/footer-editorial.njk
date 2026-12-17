@@ -1,6 +1,6 @@
 {#-
   Footer of the Editorial style: a wordmark, four ruled columns, and the
-  mandatory AI transparency notice and Biglobster credit.
+  mandatory AI transparency notice (no maker credit).
 -#}
 {%- set fStreet = site.biz_street | trim -%}
 {%- set fCity = site.biz_city | trim -%}
@@ -83,7 +83,6 @@
       {# Transparencia del art. 50 del Reglamento (UE) 2024/1689: el aviso viaja en
          la plantilla y aparece en todas las páginas, igual que en el pie original. #}
       <p class="e-footer-ai">{{ site.t.footer_ai_notice }} <a href="{{ site.paths.uso_ia }}">{{ site.t.footer_ai_more }}</a>.</p>
-      <p class="e-footer-credit">{{ site.t.footer_credit }} <a href="https://biglobster.top/" target="_blank" rel="noopener noreferrer">Biglobster</a></p>
     </div>
   </div>
 </footer>

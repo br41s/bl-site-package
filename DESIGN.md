@@ -189,7 +189,7 @@ data.
 circle, name, `biz_street` / `biz_postal_code` / `biz_city`, hours, phone); Navegación;
 Legal (plus Condiciones with a catalogue and Área de profesionales with `b2b_enabled`);
 Síguenos with Instagram and Facebook icons **only when the admin has set the links**.
-Bottom row: ©, the AI transparency line and the Biglobster credit, all kept.
+Bottom row: © and the AI transparency line. No maker credit or link (removed 2026-12-17, privacy: it named the provider on every client site).
 
 ### 5.8 Interior pages
 
