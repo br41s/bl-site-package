@@ -51,6 +51,14 @@ Gestiona los artículos de tu web:
 - **Historial** — mira cómo estaba un artículo antes de cada cambio, y vuelve atrás si hace falta
 - **Eliminar** — borra artículos que ya no necesites
 
+#### Volver atrás en los textos de tus páginas
+
+Lo mismo vale para los textos de tus páginas (Inicio, Quiénes somos, Servicios,
+Contacto, Blog y los bloques de Servicios): en **Mi sitio web** → **Páginas** →
+**Historial de cambios** ves cada cambio, con su fecha y quién lo hizo (tú, el
+agente de marketing o una traducción automática). **Ver** te enseña qué cambiaría
+y **Restaurar** deja ese texto como estaba. Restaurar también se puede deshacer.
+
 #### Volver atrás en un artículo
 
 Cada vez que se edita un artículo — lo edites tú o lo haga uno de tus agentes —
@@ -93,7 +101,7 @@ Las claves están en el panel → **Mi sitio web** → pestaña **Integraciones*
 El agente de inteligencia artificial puede ayudarte a:
 
 - **Crear artículos de blog** — dile el tema y lo escribe por ti (quedará como borrador para que lo revises)
-- **Mejorar textos de tu web** — pídele que cambie el título o descripción de cualquier página y lo aplicará directamente
+- **Mejorar textos de tu web** — pídele que cambie un párrafo, un título, los puntos destacados de la portada o los bloques de Servicios (tarjetas, botón y enlace del socio). Antes de tocar nada te enseña una **vista previa** con lo que se quita (en rojo) y lo que se añade (en verde); solo se aplica si pulsas **Aplicar**, y después aún puedes pulsar **Deshacer**
 - **Redactar copies** — textos para redes sociales, emails o cualquier comunicación
 
 Si tu web está en varios idiomas, el agente traduce cada artículo y cada texto que escribe a todos los idiomas que tengas activos, con el mismo estado (borrador o publicado). Si una traducción falla, te dice en qué idioma: el texto en tu idioma principal ya está guardado y esa traducción la puedes añadir tú desde el selector de idioma. Los agentes que tengas contratados hacen lo mismo con lo que publican.

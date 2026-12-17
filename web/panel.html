@@ -827,6 +827,23 @@
                   style="font-size: 0.8125rem; display: none"
                 ></span>
               </div>
+
+              <!-- Historial de cambios. Cada cambio de un texto de pagina -- tuyo,
+                   del agente de marketing o de otro agente -- guarda antes el
+                   texto que reemplaza, asi que aqui siempre se puede volver atras. -->
+              <div class="article-history-wrap content-history" id="content-history">
+                <div class="article-history-head">
+                  <h3>Historial de cambios</h3>
+                  <button type="button" class="btn-ghost-sm" id="content-history-refresh">Actualizar</button>
+                </div>
+                <p class="article-history-hint">
+                  Cada vez que cambia un texto de tus páginas (tú, el agente de
+                  marketing u otro agente), guardamos antes cómo estaba.
+                  Restaurar lo deja como estaba en esa fecha, y también se puede
+                  deshacer.
+                </p>
+                <div id="content-history-list"></div>
+              </div>
             </div>
 
             <!-- TAB: MODELO IA -->

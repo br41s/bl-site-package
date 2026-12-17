@@ -224,6 +224,41 @@ db.exec(`
     PRIMARY KEY (key, lang)
   );
 
+  -- The value a content key held immediately BEFORE a write replaced it: page
+  -- texts, the Servicios blocks, highlights, alt texts, shop block titles
+  -- (CONTENT_HISTORY_KEYS). Same idea as article_revisions, for the config
+  -- table: on 2026-12-17 the panel agent replaced Shoroban's whole Servicios
+  -- body with one sentence and nothing could bring it back but a backup.
+  -- Written by setConfig / setConfigI18n in the same transaction as the write.
+  -- lang '' is the default language (the config table); value NULL means the
+  -- key had no value yet. batch groups the rows of one change (an agent
+  -- proposal and its translations), so "Deshacer" undoes all of it at once.
+  CREATE TABLE IF NOT EXISTS config_revisions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL,
+    lang TEXT NOT NULL DEFAULT '',
+    value TEXT,
+    author TEXT,
+    batch TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_config_revisions_key
+    ON config_revisions(key, lang, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_config_revisions_batch
+    ON config_revisions(batch);
+
+  -- A change the panel agent proposed, shown to the customer as before/after
+  -- and applied only when they press «Aplicar» (POST /api/chat/proposals/:id/apply).
+  -- plan is JSON: { changes: [{key, before, after}], articles: [...] }.
+  CREATE TABLE IF NOT EXISTS chat_proposals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    plan TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT DEFAULT (datetime('now')),
+    resolved_at TEXT
+  );
+
   CREATE TABLE IF NOT EXISTS chat_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     role TEXT NOT NULL,
@@ -731,11 +766,54 @@ export function getConfig(key) {
   return row ? row.value : null;
 }
 
-export function setConfig(key, value) {
+// Revisions kept per key and language. A page body is a few KB; 30 versions
+// of each content key is well under a megabyte on any site.
+export const CONFIG_REVISIONS_PER_KEY = 30;
+
+const insertConfigRevision = db.prepare(
+  "INSERT INTO config_revisions (key, lang, value, author, batch) VALUES (?, ?, ?, ?, ?)",
+);
+const pruneConfigRevisions = db.prepare(
+  `DELETE FROM config_revisions
+    WHERE key = ? AND lang = ?
+      AND id NOT IN (
+        SELECT id FROM config_revisions WHERE key = ? AND lang = ?
+        ORDER BY id DESC LIMIT ${CONFIG_REVISIONS_PER_KEY}
+      )`,
+);
+
+// Snapshot the value being replaced, unless nothing changes. Returns the
+// revision id, or null when no row was written.
+function snapshotConfig(key, lang, previous, next, { author, batch } = {}) {
+  if (!isContentHistoryKey(key)) return null;
+  if ((previous ?? "") === (next ?? "")) return null;
+  const { lastInsertRowid } = insertConfigRevision.run(
+    key,
+    lang,
+    previous,
+    author ? String(author).slice(0, 60) : null,
+    batch ? String(batch).slice(0, 60) : null,
+  );
+  pruneConfigRevisions.run(key, lang, key, lang);
+  return Number(lastInsertRowid);
+}
+
+const writeConfig = db.transaction((key, value, opts) => {
+  const previous = getConfig(key);
+  const revisionId = snapshotConfig(key, "", previous, value, opts);
   db.prepare(
     "INSERT OR REPLACE INTO config (key, value, updated_at) VALUES (?, ?, datetime('now'))",
   ).run(key, value);
+  return revisionId;
+});
+
+// opts.author: who made this write ("panel", "agente", "hermes:…", "revert"),
+// shown in the panel's history. opts.batch groups several writes into one
+// change that can be undone together. Returns the revision id or null.
+export function setConfig(key, value, opts = {}) {
+  const revisionId = writeConfig(key, value, opts);
   scheduleRebuild();
+  return revisionId;
 }
 
 export const TRANSLATABLE_CONFIG_KEYS = [
@@ -771,11 +849,34 @@ export function getConfigI18n(key, lang) {
   return row ? row.value : null;
 }
 
-export function setConfigI18n(key, lang, value) {
+const writeConfigI18n = db.transaction((key, lang, value, opts) => {
+  const revisionId = snapshotConfig(key, lang, getConfigI18n(key, lang), value, opts);
   db.prepare(
     "INSERT OR REPLACE INTO config_i18n (key, lang, value, updated_at) VALUES (?, ?, ?, datetime('now'))",
   ).run(key, lang, value);
+  return revisionId;
+});
+
+export function setConfigI18n(key, lang, value, opts = {}) {
+  const revisionId = writeConfigI18n(key, lang, value, opts);
   scheduleRebuild();
+  return revisionId;
+}
+
+// Keys whose every write is versioned: everything a visitor reads as the
+// site's content. Settings, secrets and legal data are not (legal data is
+// edited by hand in its own form, and a secret must not linger in a history).
+export const CONTENT_HISTORY_KEYS = new Set([
+  ...TRANSLATABLE_CONFIG_KEYS,
+  "shop_vendidos_title",
+  "shop_destacados_title",
+  "shop_novedades_title",
+  "shop_categorias_title",
+  "shop_marcas_title",
+]);
+
+export function isContentHistoryKey(key) {
+  return CONTENT_HISTORY_KEYS.has(key);
 }
 
 export default db;

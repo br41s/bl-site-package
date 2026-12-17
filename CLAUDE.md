@@ -601,17 +601,38 @@ The pages state what the code does, so a code change can make them false:
   /productos/ hero: payment plus the delivery zones, free ones first) both come from
   `src/content/shop-lines.js`; never promise "sin pago por adelantado" again.
 
-## Panel agent (`src/api/chat.js`)
+## Panel agent (`src/api/chat.js`): propose, preview, apply, undo
 
-The «Agente de marketing» in the panel writes through `<ACTION>` blocks, every one in a
-reply applied in order: `update_texts` (whole values), `replace_in_text` (one exact
-passage of a page text, which must occur once) and `update_servicios_ai` (title, intro,
-label, url of `servicios_blocks.ai`; `url: ""` drops the button), plus `create_article`.
-It is shown the current page texts (capped at 8,000 characters each) so it can quote
-them. **A whole-value rewrite of a `_desc`/`_body` of 400+ characters that keeps less
-than half is refused**: on 2026-12-17 a one-paragraph request for Shoroban's Servicios
-replaced `page_servicios_desc` with one sentence and erased the page. Config texts keep
-no history (only articles do); the daily Hermes backup is the way back.
+The «Agente de marketing» never writes on its own. Its `<ACTION>` blocks (every one in a
+reply, in order, against a working copy so two edits of one key chain) are **planned**
+into `{key, before, after}` changes and stored as a `chat_proposals` row; the panel shows
+a line diff and nothing reaches the site until the customer presses «Aplicar»
+(`POST /api/chat/proposals/:id/apply`) — the preview is the confirmation. Apply refuses
+(409) if any key no longer equals the `before` the customer read; a newer proposal
+supersedes a pending one. On 2026-12-17 a one-paragraph request for Shoroban's Servicios
+replaced `page_servicios_desc` with one sentence and erased the page; a whole rewrite
+that keeps less than half of a long `_desc`/`_body` is now flagged in the preview
+(`warning: "replaces_most"`) instead of refused, because the customer sees it and can undo it.
+
+- Actions: `replace_in_text` (one exact passage, must occur once), `update_texts` (whole
+  values: page texts, highlights, alt texts, `biz_hours`, and the shop block titles only
+  on a site with a catalogue; `KEY_LABELS` in `src/content/content-labels.js` is the
+  list), `update_servicios_ai` (title/intro/label/url/cards of `servicios_blocks.ai`;
+  `url: ""` drops the button) and `update_servicios_blocks` (the whole JSON, `null`
+  clears), plus `create_article`. Structured values go through `isValidServiciosBlocks`.
+- The agent is shown the current texts (8,000 characters each) and `servicios_blocks`
+  pretty-printed, so it can quote them.
+- Translations run after apply, tagged with the same batch.
+
+**Content history (`config_revisions`).** `setConfig` / `setConfigI18n` keep the value
+they replace, in the same transaction, for every key in `CONTENT_HISTORY_KEYS`
+(`TRANSLATABLE_CONFIG_KEYS` + the shop titles; never settings, secrets or legal data),
+30 per key and language. `opts.author` labels the row (`panel`, `agente`, `translation`,
+`revert`, or the `author` a caller sends to `POST /api/site/texts`); `opts.batch` groups
+one change. `POST /api/site/texts/revert` restores one revision (`revision_id`) or undoes
+a batch (`batch`), refusing with 409 when a key of the batch was written again later.
+The panel shows it in Mi sitio → Páginas → Historial de cambios, and a «Deshacer» under
+every applied proposal. A restore is itself a write, so it can be undone too.
 
 ## Customer configuration
 
