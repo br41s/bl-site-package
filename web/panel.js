@@ -407,6 +407,17 @@ document.addEventListener("DOMContentLoaded", function () {
           ),
         );
       }
+      (change.notes || []).forEach(function (note) {
+        // Lo que el cambio quita y no aparece en lo que pediste va en ambar:
+        // es justo lo que hay que mirar antes de pulsar Aplicar.
+        item.appendChild(
+          el(
+            "p",
+            note.unrequested ? "proposal-warning" : "proposal-note",
+            (note.unrequested ? "⚠️ " : "") + note.text + (note.unrequested ? " No lo mencionaste en tu mensaje." : ""),
+          ),
+        );
+      });
       item.appendChild(renderDiff(change.key, change.before, change.after));
       inner.appendChild(item);
     });
@@ -1576,7 +1587,7 @@ document.addEventListener("DOMContentLoaded", function () {
           img.style.display = "block";
           document.getElementById("logo-placeholder").style.display = "none";
         }
-        if (cfg.ai_model && cfg.ai_model !== "openai/gpt-oss-120b") {
+        if (cfg.ai_model && cfg.ai_model !== "anthropic/claude-haiku-5.5") {
           var customLabel = document.getElementById("model-custom-label");
           var customInput = document.getElementById("model-custom");
           customInput.value = cfg.ai_model;

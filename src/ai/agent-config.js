@@ -3,7 +3,10 @@ import { getConfig } from "../db/database.js";
 // Paid by default (the client's own OpenRouter credit, a few cents per article).
 // Do not change without an explicit decision: it changes the unit economics of
 // every deployment.
-export const DEFAULT_AGENT_MODEL = "openai/gpt-oss-120b";
+// Claude Haiku 5.5 since 1.41.0 (Brais, 2026-12-17): gpt-oss-120b ignored scope
+// rules like "change only this paragraph" and erased Shoroban's Servicios page.
+// A customer who saved a model in the panel (gpt-oss-120b included) keeps it.
+export const DEFAULT_AGENT_MODEL = "anthropic/claude-haiku-5.5";
 
 // The env var wins so a deploy can override the key without touching config;
 // an empty string counts as absent, never as a key.

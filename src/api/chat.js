@@ -14,6 +14,7 @@ import { isValidServiciosBlocks, ICON_NAMES } from "../content/servicios-blocks.
 import { SHOP_BLOCKS, SHOP_BLOCK_VALIDATORS } from "../content/shop-blocks.js";
 import { TRANSLATABLE_TEXT_KEYS } from "../content/translate.js";
 import { KEY_LABELS } from "../content/content-labels.js";
+import { scopeNotes, refusesInText } from "../content/scope-check.js";
 
 const router = Router();
 
@@ -171,13 +172,15 @@ class Plan {
   fail(msg) {
     this.feedback.push("⚠️ " + msg);
   }
-  changes() {
+  changes(request) {
     const out = [];
     for (const [key, after] of this.working) {
       const before = getConfig(key) ?? "";
       if (before === after) continue;
       const change = { key, label: KEY_LABELS[key] || key, before, after };
       if (isDestructiveRewrite(key, before, after)) change.warning = "replaces_most";
+      const notes = scopeNotes(key, before, after, request);
+      if (notes.length) change.notes = notes;
       out.push(change);
     }
     return out;
@@ -304,7 +307,7 @@ const PLANNERS = {
 const BAD_FORMAT =
   "⚠️ Intenté preparar cambios en el sitio pero la respuesta no tenía el formato correcto. Puedes pedirme que lo intente de nuevo.";
 
-export function planFromReply(reply) {
+export function planFromReply(reply, request = "") {
   const plan = new Plan();
   for (const match of reply.matchAll(/<ACTION>([\s\S]*?)<\/ACTION>/g)) {
     let action;
@@ -317,7 +320,7 @@ export function planFromReply(reply) {
     const planner = action && PLANNERS[action.type];
     if (planner) planner(plan, action.data);
   }
-  return { changes: plan.changes(), articles: plan.articles, feedback: plan.feedback };
+  return { changes: plan.changes(request), articles: plan.articles, feedback: plan.feedback };
 }
 
 // One proposal waits at a time: a newer one supersedes it, so «Aplicar» on an
@@ -335,20 +338,41 @@ function storeProposal(changes, articles) {
 function proposalView(id, changes, articles) {
   return {
     id,
-    changes: changes.map(({ key, label, before, after, warning }) => ({
+    changes: changes.map(({ key, label, before, after, warning, notes }) => ({
       key,
       label,
       before,
       after,
       ...(warning ? { warning } : {}),
+      ...(notes ? { notes } : {}),
     })),
     articles: articles.map(({ title, excerpt, status }) => ({ title, excerpt, status })),
   };
 }
 
-function prepareAgentReply(reply) {
+// Only the model the customer chose (or the default) may propose changes. The
+// free fallbacks exist so the chat keeps answering when the paid model is
+// saturated or the key has no credit; some are 2-9B models, which cannot be
+// trusted to edit a live page.
+const FALLBACK_NO_EDIT =
+  "⚠️ Ahora mismo estoy respondiendo con un modelo de respaldo más limitado, así que no preparo cambios en tu web. Vuelve a pedírmelo en unos minutos (o revisa el saldo de tu clave de OpenRouter) y te enseñaré la propuesta.";
+
+const REFUSED_AND_ACTED =
+  "⚠️ En esta respuesta te he dicho que no podía hacer algo y a la vez he preparado un cambio, así que lo he descartado para no tocar nada que no pediste. Dime de nuevo, con tus palabras, qué quieres cambiar exactamente.";
+
+function prepareAgentReply(reply, { request = "", canEdit = true } = {}) {
   const cleanReply = reply.replace(/<ACTION>[\s\S]*?<\/ACTION>/g, "").trim();
-  const { changes, articles, feedback } = planFromReply(reply);
+  const hasActions = /<ACTION>[\s\S]*?<\/ACTION>/.test(reply);
+  if (hasActions && !canEdit) {
+    return { reply: (cleanReply || reply.trim()) + "\n\n" + FALLBACK_NO_EDIT, proposal: null };
+  }
+  // The 2026-12-17 reply said it could not change the block and wiped the
+  // page in the same breath. A reply that contradicts itself is not trusted
+  // to know what it is changing: nothing is proposed.
+  if (hasActions && refusesInText(cleanReply)) {
+    return { reply: (cleanReply || reply.trim()) + "\n\n" + REFUSED_AND_ACTED, proposal: null };
+  }
+  const { changes, articles, feedback } = planFromReply(reply, request);
   let text = cleanReply || reply.trim();
   if (feedback.length) text += "\n\n" + feedback.join("\n\n");
   if (!changes.length && !articles.length) return { reply: text, proposal: null };
@@ -555,6 +579,15 @@ Tienes acceso al sitio web del cliente a través de acciones. Cuando el cliente 
 
 Cómo funciona: tus acciones NO se aplican al instante. El panel le enseña al cliente una vista previa con el antes y el después de cada cambio, y solo se aplican si pulsa «Aplicar». Además, todo cambio aplicado se puede deshacer. Por eso puedes proponer cambios amplios cuando te los pidan, pero no digas que ya está hecho: di que le enseñas la propuesta para que la revise. No pidas confirmación por escrito antes de enviar la acción: la vista previa es la confirmación. Si no puedes hacer un cambio, dilo y no envíes ninguna acción.
 
+Reglas de alcance (las más importantes; cúmplelas siempre):
+- Cambia SOLO lo que el cliente ha pedido en su último mensaje. Todo lo que no mencionó (otras secciones, párrafos, enlaces, tarjetas, botones) se queda exactamente igual, palabra por palabra.
+- Para cambiar una parte de un texto largo usa replace_in_text con el fragmento exacto. Usa update_texts sobre un cuerpo largo solo si el cliente pide reescribir la página entera, y entonces conserva todas sus secciones "## " salvo las que pidió quitar.
+- Nunca quites una sección, un enlace, una tarjeta ni un botón que el cliente no haya pedido quitar.
+- Si la petición se puede entender de dos maneras, o no sabes a qué texto se refiere, pregunta antes y no envíes ninguna acción.
+- Si no puedes hacer lo que pide (no hay acción para ello, o el texto no está en los textos actuales), dilo con claridad y NO envíes ninguna acción. Nunca envíes una acción "aproximada" en su lugar.
+- Lo que escribes en una acción es el texto que verán los visitantes: nunca metas ahí explicaciones para el cliente, disculpas ni notas.
+- Antes de cada acción, comprueba mentalmente: ¿qué texto queda después del cambio? ¿Sigue estando todo lo que el cliente no mencionó? Si no, corrígela.
+
 Acciones disponibles:
 
 1. Cambiar un fragmento de un texto (lo preferible para párrafos, frases o enlaces):
@@ -690,17 +723,21 @@ router.post("/send", requireAuth, chatLimiter, asyncHandler(async (req, res) => 
       }
 
       if (result.ok && result.reply) {
-        const prepared = prepareAgentReply(result.reply);
+        const prepared = prepareAgentReply(result.reply, {
+          request: message,
+          canEdit: candidateModel === model,
+        });
         db.prepare(
           "INSERT INTO chat_history (role, content) VALUES (?, ?)",
         ).run("user", message);
         db.prepare(
-          "INSERT INTO chat_history (role, content) VALUES (?, ?)",
+          "INSERT INTO chat_history (role, content, model) VALUES (?, ?, ?)",
         ).run(
           "assistant",
           prepared.proposal
             ? prepared.reply + "\n\n[Propuesta enviada a la vista previa del cliente; pendiente de que la aplique.]"
             : prepared.reply,
+          candidateModel,
         );
 
         return res.json({

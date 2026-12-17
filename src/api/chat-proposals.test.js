@@ -346,4 +346,49 @@ describe("agent edits: preview, apply, undo", () => {
     assert.ok(system.includes("update_servicios_blocks"));
     assert.ok(system.includes("vista previa"));
   });
+
+  test("Shoroban, 2026-12-17: «no puedo» plus a page-wiping action proposes nothing", async () => {
+    setRawConfig("page_servicios_desc", LONG);
+    const { body } = await agentReplies(
+      'Lo siento, no puedo modificar el bloque del socio desde aquí.\n<ACTION>{"type":"update_texts","data":{"page_servicios_desc":"Los servicios de IA los prestamos con un socio."}}</ACTION>',
+    );
+    assert.equal(body.proposal, null);
+    assert.ok(body.reply.includes("lo he descartado"));
+    assert.equal(value("page_servicios_desc"), LONG);
+  });
+
+  test("sections the request did not mention are flagged in the preview", async () => {
+    setRawConfig("page_servicios_desc", LONG);
+    const stub = stubOpenRouter(() =>
+      completion('Te lo enseño.\n<ACTION>{"type":"update_texts","data":{"page_servicios_desc":"Una sola frase."}}</ACTION>'),
+    );
+    try {
+      const body = await (await send("cambia el párrafo de inteligencia artificial")).json();
+      const notes = change(body, "page_servicios_desc").notes;
+      const sections = notes.find((n) => n.kind === "removed_sections");
+      assert.equal(sections.unrequested, true);
+      assert.match(sections.text, /Impresión digital, Rotulación/);
+    } finally {
+      stub.restore();
+    }
+  });
+
+  test("a free fallback model may talk but proposes no change, and the model is recorded", async () => {
+    setRawConfig("page_index_title", "Viejo");
+    const stub = stubOpenRouter((call) =>
+      call === 1
+        ? { ok: false, status: 429, text: async () => "" }
+        : completion('Hecho.\n<ACTION>{"type":"update_texts","data":{"page_index_title":"Nuevo"}}</ACTION>'),
+    );
+    try {
+      const body = await (await send("cambia el título")).json();
+      assert.equal(body.proposal, null);
+      assert.ok(body.reply.includes("modelo de respaldo"));
+      assert.notEqual(body.model, "anthropic/claude-haiku-5.5");
+      const row = db.prepare("SELECT model FROM chat_history WHERE role = 'assistant' ORDER BY id DESC").get();
+      assert.equal(row.model, body.model);
+    } finally {
+      stub.restore();
+    }
+  });
 });

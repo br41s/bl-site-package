@@ -167,12 +167,12 @@ describe("POST /api/chat/send — upstream deadlines", () => {
 });
 
 describe("POST /api/chat/send — which model is asked first", () => {
-  test("with no model configured it asks for the paid gpt-oss-120b", async () => {
+  test("with no model configured it asks for the paid Claude Haiku 5.5", async () => {
     const stub = stubOpenRouter(() => completion("Hola"));
 
     const res = await send();
     assert.equal(res.status, 200);
-    assert.equal(JSON.parse(stub.calls[0].opts.body).model, "openai/gpt-oss-120b");
+    assert.equal(JSON.parse(stub.calls[0].opts.body).model, "anthropic/claude-haiku-5.5");
 
     stub.restore();
   });
@@ -198,7 +198,7 @@ describe("POST /api/chat/send — which model is asked first", () => {
 
     const res = await send();
     assert.equal(res.status, 200);
-    assert.equal(JSON.parse(stub.calls[0].opts.body).model, "openai/gpt-oss-120b");
+    assert.equal(JSON.parse(stub.calls[0].opts.body).model, "anthropic/claude-haiku-5.5");
     assert.match(JSON.parse(stub.calls[1].opts.body).model, /:free$/);
 
     stub.restore();

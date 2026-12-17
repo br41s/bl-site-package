@@ -527,6 +527,9 @@ function ensureColumn(table, column, definition) {
   if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
 
+// Which model wrote each agent reply: on 2026-12-17 nobody could tell whether
+// the reply that erased a page came from the paid model or a free fallback.
+ensureColumn("chat_history", "model", "TEXT");
 ensureColumn("articles", "cta_url", "TEXT");
 ensureColumn("articles", "cta_label", "TEXT");
 // Cover image URL (points at an /uploads/*.webp produced by the upload

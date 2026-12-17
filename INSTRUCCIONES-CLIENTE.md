@@ -279,7 +279,7 @@ Contacta con tu proveedor de servicio para que restablezca la contraseña desde 
 Actualmente la contraseña se cambia desde el servidor. Próximamente estará disponible desde el propio panel.
 
 **¿El agente de IA tiene coste?**
-El modelo por defecto (`openai/gpt-oss-120b`) es de pago, con un coste muy bajo por uso (normalmente céntimos por artículo) que se carga a tu cuenta de OpenRouter, por lo que necesitas crédito en ella. Si tu web está en varios idiomas, cada idioma más es una consulta más por artículo, normalmente de una fracción de céntimo. En la sección Modelo IA puedes elegir otro modelo, también gratuito.
+El modelo por defecto (Claude Haiku 5.5, `anthropic/claude-haiku-5.5`) es de pago, con un coste muy bajo por uso (normalmente céntimos por artículo) que se carga a tu cuenta de OpenRouter, por lo que necesitas crédito en ella. Si tu web está en varios idiomas, cada idioma más es una consulta más por artículo, normalmente de una fracción de céntimo. En la sección Modelo IA puedes elegir otro modelo, también gratuito. Si tienes crédito en OpenRouter y está saturado, el agente sigue contestando con un modelo gratuito de reserva, pero ese no prepara cambios en tu web.
 
 **¿Qué pasa si el agente dice "El agente está saturado"?**
 Si el modelo principal está saturado o tu cuenta de OpenRouter no tiene crédito, el sistema prueba automáticamente con modelos alternativos gratuitos, que tienen límites de uso por minuto. Espera unos segundos y vuelve a intentarlo, y comprueba el saldo de tu cuenta de OpenRouter.
