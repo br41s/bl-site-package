@@ -36,6 +36,7 @@ import {
 } from "../mail/mailer.js";
 import { isTurnstileConfigured } from "../turnstile.js";
 import { CHAT_WIDGET_KEYS, CHAT_WIDGET_VALIDATORS, CHAT_WIDGET_ERRORS } from "../chat-widget.js";
+import { BUSINESS_RULES_KEYS, BUSINESS_RULES_VALIDATORS, BUSINESS_RULES_ERRORS } from "../business-rules.js";
 import { isValidBic, isValidIban } from "../utils/iban.js";
 import { isValidShippingZones } from "../shipping.js";
 import { isValidServiciosBlocks } from "../content/servicios-blocks.js";
@@ -214,6 +215,7 @@ router.get("/config", (req, res) => {
   // the stored values, not the env override, and only with a panel session.
   if (verifyRequestToken(req)) {
     for (const k of CHAT_WIDGET_KEYS) config[k] = getConfig(k) || "";
+    for (const k of BUSINESS_RULES_KEYS) config[k] = getConfig(k) || "";
   }
   if (lang && lang !== def) {
     // Non-default language: expose translated values for translatable keys.
@@ -297,6 +299,7 @@ router.post("/texts", requireAuth, (req, res) => {
     "turnstile_secret_key",
     "whatsapp_bot_enabled",
     ...CHAT_WIDGET_KEYS,
+    ...BUSINESS_RULES_KEYS,
     "bank_holder",
     "bank_iban",
     "bank_bic",
@@ -327,6 +330,7 @@ router.post("/texts", requireAuth, (req, res) => {
     whatsapp_bot_enabled: (v) => ["", "0", "1"].includes(v),
     // Interpolated into every page and the CSP header (src/chat-widget.js).
     ...CHAT_WIDGET_VALIDATORS,
+    ...BUSINESS_RULES_VALIDATORS,
     ...SHOP_BLOCK_VALIDATORS,
   };
 
@@ -360,7 +364,7 @@ router.post("/texts", requireAuth, (req, res) => {
   for (const key of keys) {
     const validator = APPEARANCE_VALIDATORS[key];
     if (validator && !validator(req.body[key])) {
-      return res.status(400).json({ error: CHAT_WIDGET_ERRORS[key] || `Valor no válido para ${key}` });
+      return res.status(400).json({ error: CHAT_WIDGET_ERRORS[key] || BUSINESS_RULES_ERRORS[key] || `Valor no válido para ${key}` });
     }
   }
 

@@ -1556,6 +1556,105 @@
                   ></span>
                 </div>
 
+                <h4>Reglas de tu asistente</h4>
+                <p class="misite-hint">
+                  Lo que tu asistente debe saber y que tu web no dice.
+                  Escríbelo como se lo explicarías a una persona nueva. Los
+                  datos de tu web (horario, productos, precios) ya los lee
+                  solo.
+                </p>
+
+                <div class="misite-page-form" style="max-width: 560px">
+                  <div>
+                    <label for="rules-sells-input"
+                      >Qué vendes y a quién</label
+                    >
+                    <textarea
+                      id="rules-sells-input"
+                      rows="3"
+                      maxlength="500"
+                      placeholder="Ej.: material de oficina y papelería para empresas y particulares"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label style="display: flex; gap: 0.5rem; align-items: center; cursor: pointer">
+                      <input type="checkbox" id="rules-takes-orders-input" />
+                      Mi asistente puede tomar pedidos (una persona de tu equipo
+                      los confirma después)
+                    </label>
+                  </div>
+                  <div>
+                    <label for="rules-orders-how-input"
+                      >Cómo se hacen los pedidos</label
+                    >
+                    <textarea
+                      id="rules-orders-how-input"
+                      rows="3"
+                      maxlength="500"
+                      placeholder="Ej.: solo productos del catálogo; los trabajos a medida son presupuestos"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label for="rules-payment-input">Cómo se paga</label>
+                    <textarea
+                      id="rules-payment-input"
+                      rows="2"
+                      maxlength="300"
+                      placeholder="Ej.: transferencia; enviamos los datos al confirmar el pedido"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label for="rules-handoff-input"
+                      >Cuándo debe pasar la conversación a una persona</label
+                    >
+                    <textarea
+                      id="rules-handoff-input"
+                      rows="3"
+                      maxlength="500"
+                      placeholder="Ej.: presupuestos, quejas, pedidos ya hechos"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label for="rules-never-promise-input"
+                      >Lo que nunca debe prometer</label
+                    >
+                    <textarea
+                      id="rules-never-promise-input"
+                      rows="2"
+                      maxlength="300"
+                      placeholder="Ej.: plazos de entrega, descuentos"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label for="rules-notes-input"
+                      >Otras notas para tu asistente (máx. 1.500
+                      caracteres)</label
+                    >
+                    <textarea
+                      id="rules-notes-input"
+                      rows="5"
+                      maxlength="1500"
+                    ></textarea>
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    margin-top: 1.5rem;
+                    display: flex;
+                    gap: 1rem;
+                    align-items: center;
+                  "
+                >
+                  <button class="btn-primary-sm" id="save-rules-btn">
+                    Guardar reglas
+                  </button>
+                  <span
+                    id="save-rules-msg"
+                    style="font-size: 0.8125rem; display: none"
+                  ></span>
+                </div>
+
                 <dialog
                   id="chat-help-dialog"
                   aria-labelledby="chat-help-title"

@@ -213,6 +213,73 @@ describe("GET /api/knowledge", () => {
     delete process.env.KNOWLEDGE_API_TOKEN;
   });
 
+  test("omits business_rules when the client has filled nothing", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+
+    const res = await call("GET", "/api/knowledge", { token: "test-token-123" });
+    const body = await res.json();
+
+    assert.equal("business_rules" in body, false);
+
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
+  test("includes business_rules trimmed when the client has set them", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+
+    const ins = db.prepare("INSERT INTO config (key, value) VALUES (?, ?)");
+    ins.run("rules_sells", "  Material de oficina y papelería  ");
+    ins.run("rules_takes_orders", "1");
+    ins.run("rules_orders_how", "  Solo productos del catálogo  ");
+    ins.run("rules_payment", "  Transferencia  ");
+    ins.run("rules_handoff", "  Presupuestos y quejas  ");
+    ins.run("rules_never_promise", "  Plazos de entrega  ");
+    ins.run("rules_notes", "  Atender en horario de oficina  ");
+
+    const res = await call("GET", "/api/knowledge", { token: "test-token-123" });
+    const body = await res.json();
+
+    assert.deepEqual(body.business_rules, {
+      sells: "Material de oficina y papelería",
+      takes_orders: true,
+      orders_how: "Solo productos del catálogo",
+      payment: "Transferencia",
+      handoff: "Presupuestos y quejas",
+      never_promise: "Plazos de entrega",
+      notes: "Atender en horario de oficina",
+    });
+
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
+  test("omits business_rules when takes_orders is 0 and every text is empty", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+
+    const ins = db.prepare("INSERT INTO config (key, value) VALUES (?, ?)");
+    ins.run("rules_takes_orders", "0");
+    ins.run("rules_sells", "   ");
+    ins.run("rules_notes", "");
+
+    const res = await call("GET", "/api/knowledge", { token: "test-token-123" });
+    const body = await res.json();
+
+    assert.equal("business_rules" in body, false);
+
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
+  test("etag changes when a business rule changes", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+    const a = await (await call("GET", "/api/knowledge", { token: "test-token-123" })).json();
+    db.prepare("INSERT INTO config (key, value) VALUES ('rules_notes', 'Nota uno')").run();
+    const b = await (await call("GET", "/api/knowledge", { token: "test-token-123" })).json();
+    assert.notEqual(a.etag, b.etag);
+    db.prepare("UPDATE config SET value = 'Nota dos' WHERE key = 'rules_notes'").run();
+    const c = await (await call("GET", "/api/knowledge", { token: "test-token-123" })).json();
+    assert.notEqual(b.etag, c.etag);
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
   test("includes pages when configured", async () => {
     process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
 

@@ -226,6 +226,10 @@ Para quitar el chat de tu web, vacía cualquiera de los dos campos de ese bloque
 
 Respondes a las conversaciones en la plataforma de chat o desde la pestaña **WhatsApp** de **Mensajes**. Con la casilla marcada, tu Política de privacidad, la Política de cookies y la página de Uso de IA describen el chat tal como funciona.
 
+#### Reglas de tu asistente
+
+En el panel → **Mi sitio web** → pestaña **Integraciones** → bloque **Asistente de IA: chat en tu web** → **Reglas de tu asistente** puedes explicar cómo trabaja tu negocio para que el asistente lo sepa aunque no esté en tu web: qué vendes y a quién, si puede tomar pedidos (una persona de tu equipo los confirma después), cómo se hacen los pedidos, cómo se paga, cuándo debe pasar la conversación a una persona, lo que nunca debe prometer y otras notas (hasta 1.500 caracteres). Escríbelo como se lo explicarías a una persona nueva: el asistente las sigue al atender a tus clientes, y los cambios se aplican en unos minutos tras pulsar **Guardar reglas**.
+
 #### Responder a un cliente desde tu móvil (aviso por email y app de Chatwoot)
 
 Cada vez que el asistente pasa una conversación a tu equipo, te llega un aviso por email y, si instalas la app de Chatwoot, una notificación en el móvil. Así funciona:
