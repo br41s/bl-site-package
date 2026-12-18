@@ -876,6 +876,10 @@ the Netcup server drops 587/465). A client who saves their own SMTP takes over w
 removing the relay; a half-filled panel falls back to the relay whole, never mixed.
 `settings.from` is the sender address (`RELAY_SMTP_FROM` / `SMTP_FROM`, else the login: a
 Brevo login is not a valid sender). Every send builds its From with `fromHeader(settings,
-name)` (an object, so nodemailer quotes visitor-typed names) and sets Reply-To: the visitor or
-customer on an owner notification, `notify_email` on a mail to a visitor. `/api/site/status`
-adds `smtp_relayed`.
+name)` (an object, so nodemailer quotes visitor-typed names); an owner notification sets
+Reply-To to the visitor or customer, only when `isPlainAddress` (the forms do not validate it).
+**Mail to an address a visitor typed never goes through the relay** (`canMailVisitors`): the
+contact form's copy and the order confirmation need the client's own SMTP, and
+`site.mail_configured` (what the legal pages promise) follows that. Otherwise the relay would
+mail any address and text a stranger submits, from our sender, on every pool site at once.
+`/api/site/status` adds `smtp_relayed`.

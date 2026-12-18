@@ -3,6 +3,7 @@ import db, { getConfig } from "../db/database.js";
 import { requireAuth, verifyRequestToken } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import {
+  canMailVisitors,
   fromHeader,
   getMailSettings,
   isSmtpConfigured,
@@ -199,14 +200,13 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
   // needs SMTP itself configured. Swallowed on failure like the owner
   // notification above: a visitor must not see the client's SMTP problems, and
   // the message is already stored either way.
-  if (isSmtpConfigured(settings)) {
+  if (canMailVisitors(settings)) {
     try {
       const companyName = getConfig("company_name") || "Web";
       await sendMail(
         {
           from: fromHeader(settings, companyName),
           to: email,
-          replyTo: settings.notifyEmail,
           subject: `Hemos recibido tu mensaje — ${companyName}`,
           text: `Hola ${name},\n\nHemos recibido tu mensaje y te responderemos lo antes posible.\n\nCopia de tu mensaje:\n${message}\n\n— ${companyName}`,
           html: `<p>Hola ${escapeHtml(name)},</p><p>Hemos recibido tu mensaje y te responderemos lo antes posible.</p><p><strong>Copia de tu mensaje:</strong></p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><p>— ${escapeHtml(companyName)}</p>`,

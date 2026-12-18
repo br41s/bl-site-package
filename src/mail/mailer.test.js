@@ -10,8 +10,10 @@ process.env.DB_PATH = join(mkdtempSync(join(tmpdir(), "bl-mailer-")), "app.db");
 
 const db = (await import("../db/database.js")).default;
 const {
+  canMailVisitors,
   fromHeader,
   getMailSettings,
+  isPlainAddress,
   isSmtpConfigured,
   isNotifyEmailConfigured,
   recordContactEmailResult,
@@ -119,6 +121,34 @@ describe("shared relay fallback", () => {
     process.env.SMTP_PASS = "secret";
     process.env.SMTP_FROM = "hola@example.com";
     assert.equal(getMailSettings().from, "hola@example.com");
+  });
+});
+
+describe("visitor mail stays off the relay", () => {
+  test("the relay alone sends to the owner, never to a visitor", () => {
+    setRelayEnv();
+    assert.equal(isSmtpConfigured(), true);
+    assert.equal(canMailVisitors(), false);
+  });
+
+  test("the client's own SMTP mails visitors", () => {
+    setRelayEnv();
+    setRawConfig("smtp_host", "smtp.client.example");
+    setRawConfig("smtp_user", "me@client.example");
+    setRawConfig("smtp_pass", "secret");
+    assert.equal(canMailVisitors(), true);
+  });
+});
+
+describe("isPlainAddress (Reply-To)", () => {
+  test("one plain address passes", () => {
+    assert.equal(isPlainAddress("ana@example.com"), true);
+  });
+
+  test("lists, display names, newlines and junk do not", () => {
+    for (const bad of ["a@b.c, evil@x.y", "Ana <a@b.c>", "a@b.c\r\nBcc: x@y.z", "a@b.c;x@y.z", "", "nope", undefined]) {
+      assert.equal(isPlainAddress(bad), false, String(bad));
+    }
   });
 });
 

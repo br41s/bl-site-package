@@ -272,7 +272,6 @@ async function sendPasswordLink(account, base) {
       {
         from: fromHeader(settings, companyName),
         to: account.email,
-        replyTo: settings.notifyEmail,
         subject: `Acceso al área de profesionales — ${companyName}`,
         text:
           `Hola${account.contact_name ? ` ${account.contact_name}` : ""},\n\n` +
