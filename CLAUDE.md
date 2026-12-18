@@ -866,3 +866,16 @@ The caller is hermes-sandbox's `tools/bl_site_health_tool.py`, once each morning
   comes from config, never from the request.
 - `GET /api/site/status` reports `test_mode: true`, so the agent can tell an instance that
   supports this from an older one.
+
+### Outbound mail: own SMTP first, the pool's relay as a fallback
+
+`src/mail/mailer.js` `getMailSettings()` resolves SMTP in three tiers: `SMTP_*` env over the
+panel's `smtp_*` field by field (as always), and only when that is incomplete the shared
+relay `RELAY_SMTP_*` that the BigLobster pool sets on every new instance (Brevo, port 2525:
+the Netcup server drops 587/465). A client who saves their own SMTP takes over without anyone
+removing the relay; a half-filled panel falls back to the relay whole, never mixed.
+`settings.from` is the sender address (`RELAY_SMTP_FROM` / `SMTP_FROM`, else the login: a
+Brevo login is not a valid sender). Every send builds its From with `fromHeader(settings,
+name)` (an object, so nodemailer quotes visitor-typed names) and sets Reply-To: the visitor or
+customer on an owner notification, `notify_email` on a mail to a visitor. `/api/site/status`
+adds `smtp_relayed`.

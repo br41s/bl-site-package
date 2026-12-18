@@ -4,20 +4,52 @@ import { getConfig } from "../db/database.js";
 // Single outbound-mail pathway for the whole instance. Both the public contact
 // form (src/api/contact.js) and the authenticated notify endpoint
 // (src/api/site.js) go through here, so there is one place that knows how SMTP
-// is resolved (env var first, panel config second) and one place that can be
+// is resolved (env var, panel config, then the pool relay) and one place that can be
 // swapped if a client ever needs a different transport.
 
-// Reads the SMTP settings the same way contact.js always has: an env var wins
-// over the value the client saved in the panel, so a Zeabur-level override
-// doesn't need a panel edit.
+// Three tiers, first complete one wins:
+//   1. SMTP_* env vars, field by field over the panel's smtp_* (as always: an
+//      env var wins over the value the client saved, so a host-level override
+//      doesn't need a panel edit);
+//   2. the client's own panel SMTP (same mixing);
+//   3. RELAY_SMTP_*, the shared relay a hosting pool hands every instance so a
+//      new site can send mail before its owner configures anything. It only
+//      applies while tiers 1+2 are incomplete, so a client who sets up their
+//      own SMTP takes over without anyone removing the relay.
+// `from` is the sender address. A relay login is usually not a valid sender
+// (Brevo's is …@smtp-brevo.com), hence SMTP_FROM / RELAY_SMTP_FROM; without
+// one the login is the sender, as before.
 export function getMailSettings() {
-  return {
+  const own = {
     host: process.env.SMTP_HOST || getConfig("smtp_host") || "",
     port: parseInt(process.env.SMTP_PORT || getConfig("smtp_port") || "587", 10),
     user: process.env.SMTP_USER || getConfig("smtp_user") || "",
     pass: process.env.SMTP_PASS || getConfig("smtp_pass") || "",
+  };
+  const relay = {
+    host: process.env.RELAY_SMTP_HOST || "",
+    port: parseInt(process.env.RELAY_SMTP_PORT || "587", 10),
+    user: process.env.RELAY_SMTP_USER || "",
+    pass: process.env.RELAY_SMTP_PASS || "",
+  };
+  const relayed = !isSmtpConfigured(own) && isSmtpConfigured(relay);
+  const smtp = relayed ? relay : own;
+  const from = (relayed ? process.env.RELAY_SMTP_FROM : process.env.SMTP_FROM) || smtp.user;
+  return {
+    ...smtp,
+    from,
+    relayed,
     notifyEmail: process.env.NOTIFY_EMAIL || getConfig("notify_email") || "",
   };
+}
+
+// The From header for a send: a display name (the company, or the visitor on
+// an owner notification) over the instance's sender address. An object, not a
+// `"name" <addr>` string, so nodemailer does the quoting: the name can be
+// visitor input, and a stray quote must not turn into a second address.
+export function fromHeader(settings, displayName) {
+  const name = String(displayName || "").replace(/[\r\n]/g, " ").trim() || "Web";
+  return { name, address: settings.from };
 }
 
 // Presence checks, deliberately split from the values. GET /api/site/status
@@ -36,7 +68,7 @@ export function isNotifyEmailConfigured(settings = getMailSettings()) {
 // the contact form swallows it (a visitor must not see the client's SMTP
 // problems), the notify endpoint surfaces it (its caller is a monitoring
 // agent that exists to find exactly this).
-export async function sendMail({ from, to, bcc, subject, text, html }, settings = getMailSettings()) {
+export async function sendMail({ from, to, bcc, replyTo, subject, text, html }, settings = getMailSettings()) {
   const transporter = nodemailer.createTransport({
     host: settings.host,
     port: settings.port,
@@ -47,7 +79,7 @@ export async function sendMail({ from, to, bcc, subject, text, html }, settings 
     connectionTimeout: 10_000,
   });
 
-  await transporter.sendMail({ from, to, subject, text, html, bcc });
+  await transporter.sendMail({ from, to, subject, text, html, bcc, ...(replyTo ? { replyTo } : {}) });
 }
 
 // Outcome of the most recent contact-form notification attempt.

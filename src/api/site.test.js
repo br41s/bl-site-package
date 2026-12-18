@@ -108,6 +108,7 @@ describe("GET /api/site/status", () => {
       "notify_email_configured",
       "posts",
       "smtp_configured",
+      "smtp_relayed",
       "test_mode",
       "turnstile_configured",
       "version",

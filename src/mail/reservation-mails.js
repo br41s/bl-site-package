@@ -1,5 +1,5 @@
 import { getConfig } from "../db/database.js";
-import { getMailSettings, isNotifyEmailConfigured, isSmtpConfigured, sendMail } from "./mailer.js";
+import { fromHeader, getMailSettings, isNotifyEmailConfigured, isSmtpConfigured, sendMail } from "./mailer.js";
 
 // The two emails a reservation sends (owner notification, customer copy).
 // Moved out of src/api/reservations.js so the MONEI callback can send them too:
@@ -87,8 +87,9 @@ export async function sendReservationMails({
         : "";
       await sendMail(
         {
-          from: `"${customer_name}" <${settings.user}>`,
+          from: fromHeader(settings, customer_name),
           to: settings.notifyEmail,
+          replyTo: customer_email,
           subject,
           text: `${testIntro}${b2bLine}${paymentLine}Cliente: ${customer_name}\nEmail: ${customer_email}\nTeléfono: ${customer_phone}\n${addressLine}\nProductos:\n${itemsList}\n\n${totals}\n\nNotas: ${notes}`,
         },
@@ -111,8 +112,9 @@ export async function sendReservationMails({
       const addressBlock = shipping_address ? `Dirección de entrega:\n${shipping_address}\n\n` : "";
       await sendMail(
         {
-          from: `"${companyName}" <${settings.user}>`,
+          from: fromHeader(settings, companyName),
           to: customer_email,
+          replyTo: settings.notifyEmail,
           subject: `Tu reserva nº ${reservationId} — ${companyName}`,
           text: `Hola ${customer_name},\n\nHemos recibido tu reserva nº ${reservationId}.\n\nProductos:\n${itemsList}\n\n${totals}\n\n${addressBlock}${paymentText(payment)}\n\n— ${companyName}`,
         },

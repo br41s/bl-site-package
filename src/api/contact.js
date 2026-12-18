@@ -3,6 +3,7 @@ import db, { getConfig } from "../db/database.js";
 import { requireAuth, verifyRequestToken } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import {
+  fromHeader,
   getMailSettings,
   isSmtpConfigured,
   isNotifyEmailConfigured,
@@ -147,8 +148,9 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
       try {
         await sendMail(
           {
-            from: `"${name}" <${settings.user}>`,
+            from: fromHeader(settings, name),
             to: settings.notifyEmail,
+            replyTo: email,
             subject: `TEST: el formulario funciona — ${companyName}`,
             text: `${testIntro}\n${testHint}\n\nNombre: ${name}\nEmail: ${email}\n\nMensaje:\n${message}`,
             html: `<p>${escapeHtml(testIntro)}</p><p>${escapeHtml(testHint)}</p><hr><p><strong>Nombre:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><hr><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
@@ -172,8 +174,9 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
     try {
       await sendMail(
         {
-          from: `"${name}" <${settings.user}>`,
+          from: fromHeader(settings, name),
           to: settings.notifyEmail,
+          replyTo: email,
           subject: `Nuevo mensaje de contacto de ${name}`,
           text: `Nombre: ${name}\nEmail: ${email}\n\nMensaje:\n${message}`,
           html: `<p><strong>Nombre:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><hr><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
@@ -201,8 +204,9 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
       const companyName = getConfig("company_name") || "Web";
       await sendMail(
         {
-          from: `"${companyName}" <${settings.user}>`,
+          from: fromHeader(settings, companyName),
           to: email,
+          replyTo: settings.notifyEmail,
           subject: `Hemos recibido tu mensaje — ${companyName}`,
           text: `Hola ${name},\n\nHemos recibido tu mensaje y te responderemos lo antes posible.\n\nCopia de tu mensaje:\n${message}\n\n— ${companyName}`,
           html: `<p>Hola ${escapeHtml(name)},</p><p>Hemos recibido tu mensaje y te responderemos lo antes posible.</p><p><strong>Copia de tu mensaje:</strong></p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><p>— ${escapeHtml(companyName)}</p>`,

@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from
 import { Router } from "express";
 import jwt from "jsonwebtoken";
 import db, { getConfig, setConfig } from "../db/database.js";
-import { getMailSettings, isSmtpConfigured, sendMail } from "../mail/mailer.js";
+import { fromHeader, getMailSettings, isSmtpConfigured, sendMail } from "../mail/mailer.js";
 import { requireAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/async-handler.js";
 import { rateLimit } from "../middleware/rateLimit.js";
@@ -270,8 +270,9 @@ async function sendPasswordLink(account, base) {
   try {
     await sendMail(
       {
-        from: `"${companyName}" <${settings.user}>`,
+        from: fromHeader(settings, companyName),
         to: account.email,
+        replyTo: settings.notifyEmail,
         subject: `Acceso al área de profesionales — ${companyName}`,
         text:
           `Hola${account.contact_name ? ` ${account.contact_name}` : ""},\n\n` +
