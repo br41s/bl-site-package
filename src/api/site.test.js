@@ -568,3 +568,85 @@ describe("POST /api/site/logo", () => {
     await call("POST", "/api/site/texts", { token: TOKEN, body: { chat_widget_base_url: "", chat_widget_website_token: "" } });
   });
 });
+
+describe("POST /api/site/texts — business rules", () => {
+  const rules = {
+    rules_sells: "Material de oficina para empresas",
+    rules_takes_orders: "1",
+    rules_orders_how: "Solo productos del catálogo",
+    rules_payment: "Transferencia",
+    rules_handoff: "Presupuestos y quejas",
+    rules_never_promise: "Plazos de entrega",
+    rules_notes: "Atender en horario de oficina",
+  };
+
+  test("saves all 7 keys with the admin token", async () => {
+    const res = await call("POST", "/api/site/texts", { token: TOKEN, body: rules });
+    assert.equal(res.status, 200);
+    const cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    for (const [key, value] of Object.entries(rules)) {
+      assert.equal(cfg[key], value, key);
+    }
+  });
+
+  test("rejects rules_notes over 1500 characters and writes nothing", async () => {
+    let res = await call("POST", "/api/site/texts", { token: TOKEN, body: rules });
+    assert.equal(res.status, 200);
+
+    res = await call("POST", "/api/site/texts", {
+      token: TOKEN,
+      body: { rules_sells: "No se guarda", rules_notes: "x".repeat(1501) },
+    });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, "«Notas para el asistente» admite como máximo 1.500 caracteres");
+
+    const cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.rules_notes, rules.rules_notes);
+    assert.equal(cfg.rules_sells, rules.rules_sells);
+  });
+
+  test("accepts exactly 1500 characters, accents counted as one each", async () => {
+    const res = await call("POST", "/api/site/texts", {
+      token: TOKEN,
+      body: { rules_notes: "á".repeat(1500) },
+    });
+    assert.equal(res.status, 200);
+    const cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.rules_notes, "á".repeat(1500));
+  });
+
+  test("rejects an invalid rules_takes_orders value", async () => {
+    const res = await call("POST", "/api/site/texts", {
+      token: TOKEN,
+      body: { rules_takes_orders: "yes" },
+    });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, "Valor no válido para «¿Tomas pedidos?»");
+  });
+
+  test("rejects a rules key sent with lang and writes nothing", async () => {
+    setRawConfig("site_languages", "es,de");
+    setRawConfig("default_language", "es");
+
+    const res = await call("POST", "/api/site/texts", {
+      token: TOKEN,
+      body: { lang: "de", rules_sells: "Regeln" },
+    });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, "Campo no traducible: rules_sells");
+    assert.equal(
+      db.prepare("SELECT value FROM config_i18n WHERE key = 'rules_sells' AND lang = 'de'").get(),
+      undefined,
+    );
+  });
+
+  test("GET /api/site/config exposes the rules only with a panel token", async () => {
+    let res = await call("POST", "/api/site/texts", { token: TOKEN, body: rules });
+    assert.equal(res.status, 200);
+
+    const anon = await (await call("GET", "/api/site/config")).json();
+    assert.equal("rules_sells" in anon, false);
+    const cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.rules_sells, rules.rules_sells);
+  });
+});

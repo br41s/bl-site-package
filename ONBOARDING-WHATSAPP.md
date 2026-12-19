@@ -10,6 +10,8 @@ Este documento es para el equipo de BigLobster. No compartir con el cliente (sal
 
 El servicio WhatsApp de IA permite que los clientes reciban consultas directas en WhatsApp, respondidas automáticamente por un modelo de lenguaje (OpenRouter) que lee el contenido publicado en su sitio web (`GET /api/knowledge`: empresa, páginas, FAQ, artículos, una muestra del catálogo con nuestras fichas propias primero, todas las categorías y los hechos operativos — precios con IVA, forma de pago, envíos, horario). Un operador humano toma el control para cualquier consulta que el IA no pueda resolver de forma segura o para reservas y compras.
 
+El payload incluye además `business_rules`: las reglas que el cliente escribe en el panel (Mi sitio → Asistente de IA → Reglas de tu asistente) para que su asistente las siga.
+
 **Requiere:**
 - Cuenta de Meta Business verificada
 - Un número que el cliente controle para siempre y que no esté en la app de WhatsApp (ver paso 0)

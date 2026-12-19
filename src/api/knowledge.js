@@ -5,6 +5,7 @@ import db, { getConfig } from "../db/database.js";
 import { mdToPlain, buildFaqLd } from "../content/structured-data.js";
 import { toSlug } from "../sync/liderpapel/parse.js";
 import { isSmtpConfigured } from "../mail/mailer.js";
+import { buildBusinessRules } from "../business-rules.js";
 import { normalizeForSearch } from "../utils/text.js";
 import { pagePath, resolveLanguages } from "../i18n/languages.js";
 
@@ -245,8 +246,11 @@ export function buildKnowledge() {
   const articleRows = publishedArticles();
   const { total, categories } = catalogueStats();
   const products = buildProducts(sampleProducts());
+  const businessRules = buildBusinessRules();
   const payload = {
     business: buildBusiness(),
+    // Instructions the client wrote for its assistant; absent when nothing is filled.
+    ...(businessRules ? { business_rules: businessRules } : {}),
     operational_facts: buildOperationalFacts({
       productCount: total,
       categoryCount: categories.length,

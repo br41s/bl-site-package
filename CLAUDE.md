@@ -704,6 +704,14 @@ checklist: `ONBOARDING-WHATSAPP.md`.
   «lámparas» never found «Lámparas». Before
   it existed the model invented three pens with prices and 404 links on Shoroban's first
   day (2026-10-15); the bot now also strips any site URL that is not in its reference.
+- **`business_rules` (from 1.43.0)**: the client's own rules for its assistant (Mi sitio →
+  Asistente de IA → Reglas de tu asistente, or Hermes from the connect page): `sells`,
+  `takes_orders`, `orders_how`, `payment`, `handoff`, `never_promise`, `notes`, in
+  `src/business-rules.js`. Absent when nothing is filled. They are instructions from the
+  business, not site content: never public (only `GET /api/site/config` with a panel
+  token), never editable by the panel agent, not translated. The bot turns them into its
+  rules text (`hermes-sandbox/scripts/whatsapp-lead-bot/src/rules.js`); the chat and the
+  phone receptionist both follow them.
 - For a client whose prices are public (any catalogue client), set `answersPricing: true`
   on its entry in the bot's registry, or the bot escalates every price question.
 - `whatsapp_bot_enabled` is in `PUBLIC_CONFIG_KEYS` and gates the AI sections of

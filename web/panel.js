@@ -1527,6 +1527,20 @@ document.addEventListener("DOMContentLoaded", function () {
         if (chatUrlInput) chatUrlInput.value = cfg.chat_widget_base_url || "";
         if (chatTokenInput) chatTokenInput.value = cfg.chat_widget_website_token || "";
         if (assistantEnabledInput) assistantEnabledInput.checked = cfg.whatsapp_bot_enabled === "1";
+        var rulesSellsInput = document.getElementById("rules-sells-input");
+        var rulesTakesOrdersInput = document.getElementById("rules-takes-orders-input");
+        var rulesOrdersHowInput = document.getElementById("rules-orders-how-input");
+        var rulesPaymentInput = document.getElementById("rules-payment-input");
+        var rulesHandoffInput = document.getElementById("rules-handoff-input");
+        var rulesNeverPromiseInput = document.getElementById("rules-never-promise-input");
+        var rulesNotesInput = document.getElementById("rules-notes-input");
+        if (rulesSellsInput) rulesSellsInput.value = cfg.rules_sells || "";
+        if (rulesTakesOrdersInput) rulesTakesOrdersInput.checked = cfg.rules_takes_orders === "1";
+        if (rulesOrdersHowInput) rulesOrdersHowInput.value = cfg.rules_orders_how || "";
+        if (rulesPaymentInput) rulesPaymentInput.value = cfg.rules_payment || "";
+        if (rulesHandoffInput) rulesHandoffInput.value = cfg.rules_handoff || "";
+        if (rulesNeverPromiseInput) rulesNeverPromiseInput.value = cfg.rules_never_promise || "";
+        if (rulesNotesInput) rulesNotesInput.value = cfg.rules_notes || "";
         var turnstileSitekeyInput = document.getElementById(
           "turnstile-sitekey-input",
         );
@@ -1923,6 +1937,54 @@ document.addEventListener("DOMContentLoaded", function () {
             .getElementById("chat-widget-token-input")
             .value.trim(),
           whatsapp_bot_enabled: document.getElementById("assistant-enabled-input").checked ? "1" : "0",
+        };
+
+        try {
+          var res = await fetch("/api/site/texts", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify(payload),
+          });
+          var data = await res.json();
+          msg.textContent = data.success ? "✓ Guardado" : data.error || "Error";
+          msg.style.color = data.success ? "var(--accent)" : "var(--error)";
+          msg.style.display = "inline";
+          if (data.success) {
+            siteConfig = Object.assign(siteConfig, payload);
+          }
+          setTimeout(function () {
+            msg.style.display = "none";
+          }, 2500);
+        } catch {
+          msg.textContent = "Error de conexión";
+          msg.style.color = "var(--error)";
+          msg.style.display = "inline";
+        }
+      });
+    document
+      .getElementById("save-rules-btn")
+      .addEventListener("click", async function () {
+        var msg = document.getElementById("save-rules-msg");
+        var payload = {
+          rules_sells: document
+            .getElementById("rules-sells-input")
+            .value.trim(),
+          rules_takes_orders: document.getElementById("rules-takes-orders-input").checked ? "1" : "0",
+          rules_orders_how: document
+            .getElementById("rules-orders-how-input")
+            .value.trim(),
+          rules_payment: document
+            .getElementById("rules-payment-input")
+            .value.trim(),
+          rules_handoff: document
+            .getElementById("rules-handoff-input")
+            .value.trim(),
+          rules_never_promise: document
+            .getElementById("rules-never-promise-input")
+            .value.trim(),
+          rules_notes: document
+            .getElementById("rules-notes-input")
+            .value.trim(),
         };
 
         try {
