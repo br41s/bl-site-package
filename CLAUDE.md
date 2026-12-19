@@ -685,6 +685,11 @@ checklist: `ONBOARDING-WHATSAPP.md`.
   catalogue with counts and URLs for everything the sample lacks. URLs are the clean
   paths the server serves (`/productos/<slug>`, `/blog/<slug>`; a trailing slash 404s).
   The `etag` hashes the content, not the clock. Tests: `src/api/knowledge.test.js`.
+  Every product (sample and search) carries `price_eur` (public, VAT included) and
+  `price_eur_net` (v1.44.0): the same price less the product's own `vat_rate` (21, 10 or
+  4 %), computed with `b2bPriceCents` so it matches the B2B arithmetic. The assistant and
+  the phone agent quote it once the visitor says they are a company; they never divide by
+  1.21 themselves.
   **The sample is not the catalogue, so the payload advertises `catalogue.search_path`
   (`GET /api/knowledge/search?q=`, same Bearer)**: the bot calls it on every turn with the
   visitor's message and gets the real products (slug, price, owned name) and categories for

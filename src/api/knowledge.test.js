@@ -385,6 +385,25 @@ describe("GET /api/knowledge", () => {
     const body = await res.json();
 
     assert.equal(body.products[0].price_eur, 29.99);
+    assert.equal(body.products[0].price_eur_net, 24.79, "21 % by default");
+
+    delete process.env.KNOWLEDGE_API_TOKEN;
+  });
+
+  test("product price_eur_net takes off the product's own VAT rate", async () => {
+    process.env.KNOWLEDGE_API_TOKEN = "test-token-123";
+
+    const ins = db.prepare(
+      "INSERT INTO products (sku, slug, name, price_cents, vat_rate, active, feed_active) VALUES (?, ?, ?, ?, ?, 1, 1)"
+    );
+    ins.run("BOOK", "libro", "Libro", 1040, 0.04);
+    ins.run("FOOD", "galletas", "Galletas", 550, 0.1);
+
+    const res = await call("GET", "/api/knowledge", { token: "test-token-123" });
+    const bySku = Object.fromEntries((await res.json()).products.map((p) => [p.sku, p]));
+
+    assert.equal(bySku.BOOK.price_eur_net, 10);
+    assert.equal(bySku.FOOD.price_eur_net, 5);
 
     delete process.env.KNOWLEDGE_API_TOKEN;
   });
@@ -561,6 +580,7 @@ describe("GET /api/knowledge", () => {
     assert.equal(r.products[0].name, "Lamy Safari, pluma estilográfica azul");
     assert.equal(r.products[0].url, "/productos/pluma-lamy-safari-azul");
     assert.equal(r.products[0].price_eur, 29.95);
+    assert.equal(r.products[0].price_eur_net, 24.75);
 
     r = await (await call("GET", "/api/knowledge/search?q=" + encodeURIComponent("necesito una pluma de buena calidad"), { token: "test-token-123" })).json();
     assert.deepEqual(r.products.map((p) => p.sku), ["P1", "P2"], "any-word fallback, in stock first");

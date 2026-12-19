@@ -8,6 +8,7 @@ import { isSmtpConfigured } from "../mail/mailer.js";
 import { buildBusinessRules } from "../business-rules.js";
 import { normalizeForSearch } from "../utils/text.js";
 import { pagePath, resolveLanguages } from "../i18n/languages.js";
+import { b2bPriceCents } from "./b2b.js";
 
 // GET /api/knowledge — everything the WhatsApp / web-chat lead bot
 // (hermes-sandbox/scripts/whatsapp-lead-bot) may answer a visitor from. The
@@ -169,7 +170,7 @@ export function categoryUrl(category) {
 function sampleProducts() {
   return db
     .prepare(
-      `SELECT p.sku, p.slug, p.name, p.description, p.category, p.price_cents, p.stock_qty,
+      `SELECT p.sku, p.slug, p.name, p.description, p.category, p.price_cents, p.vat_rate, p.stock_qty,
               c.display_name AS owned_name, c.description_md AS owned_description
        FROM products p
        LEFT JOIN product_content c ON c.sku = p.sku AND c.status = 'owned'
@@ -188,6 +189,10 @@ export function buildProducts(rows) {
     category: p.category || "",
     category_url: p.category ? categoryUrl(p.category) : null,
     price_eur: p.price_cents / 100,
+    // What a business pays: the public price less the product's own VAT (21, 10
+    // or 4 %), the same arithmetic as the B2B prices. The assistant quotes it
+    // once the visitor says they are a company.
+    price_eur_net: b2bPriceCents(p.price_cents, 0, p.vat_rate) / 100,
     vat_included: true,
     in_stock: p.stock_qty > 0,
     url: `/productos/${p.slug}`,
@@ -225,7 +230,9 @@ export function buildOperationalFacts({ productCount, categoryCount, sampleSize,
     facts.push(
       `El catálogo online (/productos/) tiene ${productCount} productos en ${categoryCount} categorías; aquí solo aparece una muestra de ${sampleSize}, el resto se encuentra por categoría o con el buscador del catálogo.`
     );
-    facts.push("Los precios del catálogo son de venta al público con IVA incluido.");
+    facts.push(
+      "Los precios del catálogo son de venta al público con IVA incluido; cada producto trae también su precio sin IVA, el que se da a una empresa."
+    );
     facts.push(
       "Los pedidos se hacen desde el catálogo con nombre y email (el teléfono es opcional) y quedan confirmados cuando el negocio los acepta."
     );
@@ -419,7 +426,7 @@ export function searchCatalogue(q, limit = DEFAULT_SEARCH_LIMIT) {
   const nameScore = terms.map((_, i) => `(${nameHit(i)})`).join(" + ");
   const wordScore = terms.map((_, i) => `(${wordHit(i)})`).join(" + ");
   const nameWordScore = terms.map((_, i) => `(${nameWordHit(i)})`).join(" + ");
-  const select = `SELECT p.sku, p.slug, p.name, p.description, p.category, p.price_cents, p.stock_qty,
+  const select = `SELECT p.sku, p.slug, p.name, p.description, p.category, p.price_cents, p.vat_rate, p.stock_qty,
                          c.display_name AS owned_name, c.description_md AS owned_description,
                          (${score}) AS hits, (${nameScore}) AS name_hits,
                          (${wordScore}) AS word_hits, (${nameWordScore}) AS name_word_hits
