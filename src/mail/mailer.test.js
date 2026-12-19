@@ -10,7 +10,10 @@ process.env.DB_PATH = join(mkdtempSync(join(tmpdir(), "bl-mailer-")), "app.db");
 
 const db = (await import("../db/database.js")).default;
 const {
+  canMailVisitors,
+  fromHeader,
   getMailSettings,
+  isPlainAddress,
   isSmtpConfigured,
   isNotifyEmailConfigured,
   recordContactEmailResult,
@@ -28,7 +31,18 @@ function setRawConfig(key, value) {
   ).run(key, value);
 }
 
-const SMTP_ENV = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "NOTIFY_EMAIL"];
+const SMTP_ENV = [
+  "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "NOTIFY_EMAIL",
+  "RELAY_SMTP_HOST", "RELAY_SMTP_PORT", "RELAY_SMTP_USER", "RELAY_SMTP_PASS", "RELAY_SMTP_FROM",
+];
+
+function setRelayEnv() {
+  process.env.RELAY_SMTP_HOST = "smtp-relay.example.com";
+  process.env.RELAY_SMTP_PORT = "2525";
+  process.env.RELAY_SMTP_USER = "login@relay.example.com";
+  process.env.RELAY_SMTP_PASS = "relay-secret";
+  process.env.RELAY_SMTP_FROM = "web@pool.example.com";
+}
 
 beforeEach(() => {
   db.prepare("DELETE FROM config").run();
@@ -60,6 +74,101 @@ describe("mail settings resolution", () => {
 
   test("defaults to port 587 when unset", () => {
     assert.equal(getMailSettings().port, 587);
+  });
+});
+
+describe("shared relay fallback", () => {
+  test("used when the instance has no SMTP of its own", () => {
+    setRelayEnv();
+    const s = getMailSettings();
+    assert.equal(s.relayed, true);
+    assert.equal(s.host, "smtp-relay.example.com");
+    assert.equal(s.port, 2525);
+    assert.equal(s.from, "web@pool.example.com", "relay login is not a sender");
+    assert.equal(isSmtpConfigured(s), true);
+  });
+
+  test("the client's own panel SMTP wins over the relay", () => {
+    setRelayEnv();
+    setRawConfig("smtp_host", "smtp.client.example");
+    setRawConfig("smtp_user", "me@client.example");
+    setRawConfig("smtp_pass", "secret");
+    const s = getMailSettings();
+    assert.equal(s.relayed, false);
+    assert.equal(s.host, "smtp.client.example");
+    assert.equal(s.from, "me@client.example", "own SMTP keeps sending as its login");
+  });
+
+  test("an incomplete own SMTP falls back to the relay whole, never mixed", () => {
+    setRelayEnv();
+    setRawConfig("smtp_host", "smtp.client.example");
+    const s = getMailSettings();
+    assert.equal(s.relayed, true);
+    assert.equal(s.host, "smtp-relay.example.com");
+    assert.equal(s.user, "login@relay.example.com");
+  });
+
+  test("an incomplete relay is not a relay", () => {
+    setRelayEnv();
+    delete process.env.RELAY_SMTP_PASS;
+    assert.equal(getMailSettings().relayed, false);
+    assert.equal(isSmtpConfigured(), false);
+  });
+
+  test("SMTP_FROM overrides the sender of an env-level SMTP", () => {
+    process.env.SMTP_HOST = "smtp.example.com";
+    process.env.SMTP_USER = "login@example.com";
+    process.env.SMTP_PASS = "secret";
+    process.env.SMTP_FROM = "hola@example.com";
+    assert.equal(getMailSettings().from, "hola@example.com");
+  });
+});
+
+describe("visitor mail stays off the relay", () => {
+  test("the relay alone sends to the owner, never to a visitor", () => {
+    setRelayEnv();
+    assert.equal(isSmtpConfigured(), true);
+    assert.equal(canMailVisitors(), false);
+  });
+
+  test("the client's own SMTP mails visitors", () => {
+    setRelayEnv();
+    setRawConfig("smtp_host", "smtp.client.example");
+    setRawConfig("smtp_user", "me@client.example");
+    setRawConfig("smtp_pass", "secret");
+    assert.equal(canMailVisitors(), true);
+  });
+});
+
+describe("isPlainAddress (Reply-To)", () => {
+  test("one plain address passes", () => {
+    assert.equal(isPlainAddress("ana@example.com"), true);
+  });
+
+  test("lists, display names, newlines and junk do not", () => {
+    for (const bad of ["a@b.c, evil@x.y", "Ana <a@b.c>", "a@b.c\r\nBcc: x@y.z", "a@b.c;x@y.z", "", "nope", undefined]) {
+      assert.equal(isPlainAddress(bad), false, String(bad));
+    }
+  });
+});
+
+describe("fromHeader", () => {
+  test("display name over the sender address, as an object", () => {
+    assert.deepEqual(fromHeader({ from: "web@pool.example.com" }, "Ferretería Pepe"), {
+      name: "Ferretería Pepe",
+      address: "web@pool.example.com",
+    });
+  });
+
+  test("a visitor name cannot inject a header line", () => {
+    const h = fromHeader({ from: "a@b.c" }, "Eve\r\nBcc: x@evil.example");
+    assert.equal(h.name.includes("\n"), false);
+    assert.equal(h.name.includes("\r"), false);
+  });
+
+  test("empty name falls back to Web", () => {
+    assert.equal(fromHeader({ from: "a@b.c" }, "").name, "Web");
+    assert.equal(fromHeader({ from: "a@b.c" }, undefined).name, "Web");
   });
 });
 

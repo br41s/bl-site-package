@@ -26,6 +26,7 @@ import { formatContent } from "../content/format-content.js";
 import { translateFields, TRANSLATABLE_TEXT_KEYS } from "../content/translate.js";
 import { getAgentApiKey, getAgentModel } from "../ai/agent-config.js";
 import {
+  fromHeader,
   getMailSettings,
   isSmtpConfigured,
   isNotifyEmailConfigured,
@@ -616,6 +617,9 @@ router.get("/status", requireAuth, (req, res) => {
     built_at: build.at,
     last_build_ok: build.ok,
     smtp_configured: isSmtpConfigured(settings),
+    // True when mail goes out through the hosting pool's shared relay, not
+    // the client's own SMTP.
+    smtp_relayed: settings.relayed,
     notify_email_configured: isNotifyEmailConfigured(settings),
     turnstile_configured: isTurnstileConfigured(),
     posts: {
@@ -744,7 +748,7 @@ router.post("/notify", requireAuth, notifyLimiter, asyncHandler(async (req, res)
   try {
     await sendMail(
       {
-        from: `"${getConfig("company_name") || "Web"}" <${settings.user}>`,
+        from: fromHeader(settings, getConfig("company_name")),
         to: settings.notifyEmail,
         ...(operatorCopied ? { bcc: operatorEmail } : {}),
         subject,

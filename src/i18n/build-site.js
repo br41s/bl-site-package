@@ -6,7 +6,7 @@ import { splitCards } from "../content/content-cards.js";
 import { buildLocalBusinessLd, buildFaqLd } from "../content/structured-data.js";
 import { parseShippingZones } from "../shipping.js";
 import { shopPaymentLine, shopHeroLine } from "../content/shop-lines.js";
-import { isSmtpConfigured } from "../mail/mailer.js";
+import { canMailVisitors } from "../mail/mailer.js";
 import { isMoneiConfigured } from "../monei-config.js";
 import { getTurnstileSettings } from "../turnstile.js";
 import { getChatWidgetSettings } from "../chat-widget.js";
@@ -107,11 +107,12 @@ export function buildSite(lang) {
   // absolute url/image and the geo/address gating use the final values. Null
   // when there isn't enough business data — the template then emits nothing.
   config.local_business_ld = buildLocalBusinessLd(config);
-  // Whether the site can send email at all. The order summary and the contact
-  // form's copy are only emailed when it can (src/api/reservations.js,
+  // Whether the site mails visitors (its own SMTP; never the pool's relay, see
+  // canMailVisitors). The order summary and the contact form's copy are only
+  // emailed when it can (src/api/reservations.js,
   // src/api/contact.js), so the legal pages may only promise them then. A
   // boolean, never the SMTP settings themselves (those are secrets).
-  config.mail_configured = isSmtpConfigured();
+  config.mail_configured = canMailVisitors();
   // Whether the checkout offers card payment through MONEI (MONEI_API_KEY in the
   // environment and an https site_url). The terms, privacy and cookies pages say
   // the site takes no card payments unless this is true, so they read it here.
