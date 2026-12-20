@@ -239,6 +239,97 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("stat-posts").textContent = published;
       })
       .catch(function () {});
+
+    loadNotices();
+  }
+
+  // ── NOTICES ──────────────────────────────────────────────────────
+  // Notices BigLobster's automation leaves in the customer's panel ("your
+  // chat assistant is live"...), on the overview until dismissed. An older or
+  // broken server must never break the overview: any failure leaves the
+  // container hidden. Everything here is untrusted text from the server, so
+  // it is built with createElement and textContent only, never innerHTML.
+  function buildNotice(notice) {
+    var level = "info";
+    if (notice && (notice.level === "success" || notice.level === "warning")) {
+      level = notice.level;
+    }
+    var key = notice && typeof notice.key === "string" ? notice.key : "";
+
+    var el = document.createElement("div");
+    el.className = "panel-notice panel-notice--" + level;
+    el.setAttribute("role", "status");
+
+    var body = document.createElement("div");
+    body.className = "panel-notice__body";
+
+    var h4 = document.createElement("h4");
+    h4.className = "panel-notice__title";
+    h4.textContent = notice && typeof notice.title === "string" ? notice.title : "";
+    body.appendChild(h4);
+
+    var p = document.createElement("p");
+    p.className = "panel-notice__text";
+    p.textContent = notice && typeof notice.text === "string" ? notice.text : "";
+    body.appendChild(p);
+
+    if (
+      notice &&
+      typeof notice.link === "string" &&
+      notice.link.indexOf("https://") === 0
+    ) {
+      var a = document.createElement("a");
+      a.className = "panel-notice__link";
+      a.href = notice.link;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Abrir";
+      body.appendChild(a);
+    }
+
+    var dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.className = "panel-notice__dismiss";
+    dismiss.setAttribute("aria-label", "Descartar aviso");
+    dismiss.textContent = "×";
+    dismiss.addEventListener("click", function () {
+      fetch("/api/site/notices/" + encodeURIComponent(key) + "/dismiss", {
+        method: "POST",
+        headers: authHeaders(),
+      })
+        .then(function (r) {
+          if (!r.ok) return;
+          var container = el.parentNode;
+          if (!container) return;
+          container.removeChild(el);
+          if (container.children.length === 0) container.hidden = true;
+        })
+        .catch(function () {});
+    });
+
+    el.appendChild(body);
+    el.appendChild(dismiss);
+    return el;
+  }
+
+  function loadNotices() {
+    var container = document.getElementById("panel-notices");
+    if (!container) return;
+    fetch("/api/site/notices", { headers: authHeaders() })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data) return;
+        var notices = Array.isArray(data.notices) ? data.notices : [];
+        container.textContent = "";
+        for (var i = 0; i < notices.length; i++) {
+          container.appendChild(buildNotice(notices[i]));
+        }
+        container.hidden = notices.length === 0;
+      })
+      .catch(function () {});
   }
 
   // ── CHAT ─────────────────────────────────────────────────────────
