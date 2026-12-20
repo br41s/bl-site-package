@@ -46,4 +46,5 @@ test("a PR that edits one guide must edit the other", async () => {
   assert.equal(verdict(["INSTRUCCIONES-CLIENTE.md", "USER-GUIDE.md"]), null);
   assert.match(verdict(["INSTRUCCIONES-CLIENTE.md"]), /USER-GUIDE\.md no/);
   assert.match(verdict(["USER-GUIDE.md", "README.md"]), /INSTRUCCIONES-CLIENTE\.md no/);
+  assert.equal(verdict(["USER-GUIDE.md"], ["INSTRUCCIONES-CLIENTE.md"]), null, "the PR that adds a guide");
 });

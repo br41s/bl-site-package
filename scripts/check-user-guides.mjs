@@ -8,8 +8,10 @@ import { execFileSync } from "node:child_process";
 
 export const GUIDES = ["INSTRUCCIONES-CLIENTE.md", "USER-GUIDE.md"];
 
-// null when fine, else the message naming the file left behind.
-export function verdict(changedFiles) {
+// null when fine, else the message naming the file left behind. `onBase`: the guides main already
+// has; a PR that adds a guide (as the one that created USER-GUIDE.md did) has nothing to keep in step.
+export function verdict(changedFiles, onBase = GUIDES) {
+  if (!GUIDES.every((f) => onBase.includes(f))) return null;
   const changed = GUIDES.filter((f) => changedFiles.includes(f));
   if (changed.length !== 1) return null;
   const missing = GUIDES.find((f) => f !== changed[0]);
@@ -19,7 +21,15 @@ export function verdict(changedFiles) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const files = execFileSync("git", ["diff", "--name-only", "origin/main...HEAD"], { encoding: "utf8" })
     .split("\n").filter(Boolean);
-  const problem = verdict(files);
+  const onBase = GUIDES.filter((f) => {
+    try {
+      execFileSync("git", ["cat-file", "-e", `origin/main:${f}`], { stdio: "ignore" });
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const problem = verdict(files, onBase);
   if (problem) {
     console.error(problem);
     process.exit(1);
