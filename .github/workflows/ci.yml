@@ -76,3 +76,8 @@ jobs:
       # job stays a few seconds regardless of the dependency tree.
       - name: Check version bump
         run: node scripts/check-version-bump.mjs
+
+      # The customer guide is published in Spanish and English (USER-GUIDE.md):
+      # a PR that edits one must edit the other.
+      - name: Check user guides
+        run: node scripts/check-user-guides.mjs
