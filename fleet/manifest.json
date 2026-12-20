@@ -11,7 +11,8 @@
       "host": "coolify",
       "driver": "manual",
       "hermes_profile": "bl-canario",
-      "password_env": "FLEET_PASSWORD_BLCLIENTE"
+      "password_env": "FLEET_PASSWORD_BLCLIENTE",
+      "automation_key_env": "FLEET_AUTOMATION_KEY_BLCLIENTE"
     },
     {
       "id": "shoroban-prod",
