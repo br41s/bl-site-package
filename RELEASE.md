@@ -78,10 +78,14 @@ asumas que "cliente" == "Plesk": cada uno se verifica por separado.
    (instancia de pruebas, `https://cliente.biglobster.top`): el merge a `main` lo
    lanza solo. Antes del smoke test, confirma que ya corre la versión nueva:
    ```bash
-   FLEET_PASSWORD_BLCLIENTE=... node scripts/fleet-check.mjs
+   FLEET_PASSWORD_BLCLIENTE=... FLEET_AUTOMATION_KEY_BLCLIENTE=... node scripts/fleet-check.mjs
    ```
    `FLEET_PASSWORD_BLCLIENTE` es la contraseña del panel del canario (la del
    correo de alta de `canary-20261215`); el nombre de la variable se mantiene.
+   `FLEET_AUTOMATION_KEY_BLCLIENTE` es su clave de automatización: el canario
+   tiene Turnstile en el login y sin ella sale «estado ilegible». Las dos están
+   en el `.env` del perfil de Hermes `bl-canario` (`BL_SITE_PANEL_PASSWORD`,
+   `BL_SITE_AUTOMATION_KEY`); léelas de ahí en el mismo comando, sin pegarlas.
    Si sigue `DESACTUALIZADA` pasados unos minutos, el webhook no llegó:
    redespliega a mano desde Coolify. Sin esta comprobación, el smoke test podría
    estar mirando la versión anterior.
