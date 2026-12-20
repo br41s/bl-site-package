@@ -1518,6 +1518,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (smtpUserInput) {
           smtpUserInput.value = cfg.smtp_user || "";
         }
+        loadSmtpStatus();
         if (whatsappNumberInput) {
           whatsappNumberInput.value = cfg.whatsapp_number || "";
         }
@@ -1840,6 +1841,32 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       });
 
+    // Which SMTP actually sends: the empty fields alone read as "no e-mail"
+    // on a pool site, whose mail goes out through BigLobster's relay.
+    async function loadSmtpStatus() {
+      var el = document.getElementById("smtp-status");
+      if (!el) return;
+      try {
+        var res = await fetch("/api/site/status", { headers: authHeaders() });
+        if (!res.ok) return;
+        var st = await res.json();
+        el.hidden = false;
+        if (st.smtp_relayed) {
+          el.textContent =
+            "Los avisos te llegan a través del servidor de correo de BigLobster. " +
+            "Para enviar también copia a tus clientes (formulario y pedidos), " +
+            "configura tu propio SMTP.";
+        } else if (!st.smtp_configured) {
+          el.textContent =
+            "Sin SMTP configurado: no recibirás por email los mensajes del formulario.";
+        } else {
+          el.hidden = true;
+        }
+      } catch {
+        // Status is informative only; the form works without it.
+      }
+    }
+
     // Email notifications settings
     document
       .getElementById("save-email-settings")
@@ -1867,6 +1894,7 @@ document.addEventListener("DOMContentLoaded", function () {
           msg.style.display = "inline";
           if (data.success) {
             siteConfig = Object.assign(siteConfig, payload);
+            loadSmtpStatus();
           }
           setTimeout(function () {
             msg.style.display = "none";

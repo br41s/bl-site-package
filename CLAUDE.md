@@ -895,4 +895,5 @@ Reply-To to the visitor or customer, only when `isPlainAddress` (the forms do no
 contact form's copy and the order confirmation need the client's own SMTP, and
 `site.mail_configured` (what the legal pages promise) follows that. Otherwise the relay would
 mail any address and text a stranger submits, from our sender, on every pool site at once.
-`/api/site/status` adds `smtp_relayed`.
+`/api/site/status` adds `smtp_relayed`; the panel's Notificaciones tab reads it (with
+`smtp_configured`) to say whether mail goes out through the relay or not at all.
