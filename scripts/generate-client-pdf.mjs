@@ -11,6 +11,7 @@
 //   node scripts/generate-client-pdf.mjs INSTRUCCIONES-CLIENTE.md
 //   node scripts/generate-client-pdf.mjs INSTRUCCIONES-CLIENTE.md --out /ruta/salida.pdf
 //   node scripts/generate-client-pdf.mjs INSTRUCCIONES-CLIENTE.md --logo ruta/logo.png
+//   node scripts/generate-client-pdf.mjs USER-GUIDE.md --lang en
 //
 // Busca un navegador en, por orden: PDF_CHROME_PATH, el Chromium de
 // Playwright (PLAYWRIGHT_BROWSERS_PATH — el que ya trae este entorno) y los
@@ -69,12 +70,12 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;');
 }
 
-export function renderBodyHtml(markdownSource, { title } = {}) {
+export function renderBodyHtml(markdownSource, { title, lang = 'es' } = {}) {
   const body = marked.parse(markdownSource);
   const docTitle = docTitleOf(markdownSource, title);
 
   return `<!doctype html>
-<html lang="es">
+<html lang="${lang === 'en' ? 'en' : 'es'}">
 <head>
 <meta charset="utf-8">
 <title>${escapeHtml(docTitle)}</title>
@@ -139,11 +140,15 @@ export function renderHeaderTemplate({ logoDataUri } = {}) {
 </div>`;
 }
 
-export function renderFooterTemplate({ dateText } = {}) {
+// The footer's words, per --lang (USER-GUIDE.md is the English guide).
+const FOOTER_WORDS = { es: ['Página', 'de'], en: ['Page', 'of'] };
+
+export function renderFooterTemplate({ dateText, lang = 'es' } = {}) {
+  const [page, of] = FOOTER_WORDS[lang] || FOOTER_WORDS.es;
   return `
 <div style="width:100%; font-size:8px; font-family:Arial,Helvetica,sans-serif; color:${BRAND.muted}; border-top:1px solid ${BRAND.border}; padding:4px 18px; display:flex; align-items:center; justify-content:space-between; box-sizing:border-box;">
   <span>${BRAND.name} · <span class="title"></span></span>
-  <span>${dateText} · Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
+  <span>${dateText} · ${page} <span class="pageNumber"></span> ${of} <span class="totalPages"></span></span>
 </div>`;
 }
 
@@ -318,7 +323,7 @@ async function printToPdf(chrome, htmlPath, { headerTemplate, footerTemplate }) 
   }
 }
 
-const USAGE = 'Uso: node scripts/generate-client-pdf.mjs <doc.md> [--out salida.pdf] [--logo logo.png]';
+const USAGE = 'Uso: node scripts/generate-client-pdf.mjs <doc.md> [--out salida.pdf] [--logo logo.png] [--lang es|en]';
 
 // A flag with no following value (or one that swallows the next flag, e.g.
 // `--out --logo x.png`) used to silently fall through to the default output
@@ -327,13 +332,16 @@ const USAGE = 'Uso: node scripts/generate-client-pdf.mjs <doc.md> [--out salida.
 // reported as an error the caller has to see, not a guessed default.
 export function parseArgs(argv) {
   const [input, ...rest] = argv;
-  const opts = { input, out: null, logo: null };
+  const opts = { input, out: null, logo: null, lang: 'es' };
   for (let i = 0; i < rest.length; i++) {
-    if (rest[i] === '--out' || rest[i] === '--logo') {
-      const key = rest[i] === '--out' ? 'out' : 'logo';
+    if (rest[i] === '--out' || rest[i] === '--logo' || rest[i] === '--lang') {
+      const key = rest[i].slice(2);
       const value = rest[i + 1];
       if (value === undefined || value.startsWith('--')) {
         return { error: `Falta el valor de ${rest[i]}. ${USAGE}` };
+      }
+      if (key === 'lang' && !(value in FOOTER_WORDS)) {
+        return { error: `Idioma no admitido: ${value}. ${USAGE}` };
       }
       opts[key] = value;
       i++;
@@ -351,7 +359,7 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const { input, out, logo } = parsed;
+  const { input, out, logo, lang } = parsed;
   if (!input) {
     console.error(USAGE);
     process.exitCode = 1;
@@ -384,8 +392,8 @@ async function main() {
 
   const outPath = out ? path.resolve(out) : mdPath.replace(/\.md$/i, '.pdf');
   const markdown = readFileSync(mdPath, 'utf8');
-  const html = renderBodyHtml(markdown);
-  const dateText = new Date().toLocaleDateString('es-ES', {
+  const html = renderBodyHtml(markdown, { lang });
+  const dateText = new Date().toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -397,7 +405,7 @@ async function main() {
 
   const pdf = await printToPdf(chrome, htmlPath, {
     headerTemplate: renderHeaderTemplate({ logoDataUri }),
-    footerTemplate: renderFooterTemplate({ dateText }),
+    footerTemplate: renderFooterTemplate({ dateText, lang }),
   });
   writeFileSync(outPath, pdf);
   rmSync(tmpDir, { recursive: true, force: true });

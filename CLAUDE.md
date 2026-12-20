@@ -772,7 +772,8 @@ goes into the other in the same PR: CI fails a PR that edits only one
 (`scripts/check-user-guides.mjs`), and `scripts/user-guides.test.mjs` fails if their headings,
 tables, lists and steps stop matching. Nobody regenerates the PDFs by hand: br41s/biglobster's
 `user-guides.yml` workflow rebuilds both from this repo's `main` (daily and on demand) and
-publishes them as `https://biglobster.top/guia-uso.pdf` and `/user-guide.pdf`, which Hermes'
+publishes them as `https://biglobster.top/guia-uso.pdf` and `/user-guide.pdf` (the English one with
+`scripts/generate-client-pdf.mjs USER-GUIDE.md --lang en`), which Hermes'
 connect page and e-mails and the shop's welcome e-mail link.
 
 ## Language
