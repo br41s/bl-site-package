@@ -299,6 +299,16 @@ three lives. Idle, the same simulation plays itself behind the hero text.
   off-screen or the tab hidden (the Browser pane counts as hidden — override
   `document.hidden` to watch it there). Best score: `localStorage` `bl-game-best`.
 
+## Panel notices (`site_notices`)
+
+BigLobster's automation (Hermes) leaves notices in a customer's panel with `POST /api/site/notices`
+(panel token, `{key, level, title, text, link?}`, from 1.46.0). One row per key, upserted:
+identical content is a no-op, so a retry never brings back a notice the customer dismissed;
+changed content clears `dismissed_at` and shows it again. `link` must be an `https://` URL.
+The panel's overview lists the undismissed ones (`GET /api/site/notices`) and the customer
+dismisses one with `POST /api/site/notices/:key/dismiss`. The panel renders every text with
+`textContent` only (never `innerHTML`). Tests: `src/api/notices.test.js`.
+
 ## The catalogue
 
 Clients who sell from a distributor feed get a synced catalogue. Shoroban's is Liderpapel:

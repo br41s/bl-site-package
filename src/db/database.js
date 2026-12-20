@@ -398,6 +398,21 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_redirects_status ON redirects(status);
 
+  -- One notice per key; written by BigLobster's automation through
+  -- POST /api/site/notices, shown on the panel's overview until the customer
+  -- dismisses it. Identical content is a no-op (a retry never brings back a
+  -- dismissed notice); changed content clears dismissed_at and shows again.
+  CREATE TABLE IF NOT EXISTS site_notices (
+    key TEXT PRIMARY KEY,
+    level TEXT NOT NULL,
+    title TEXT NOT NULL,
+    text TEXT NOT NULL,
+    link TEXT,
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now')),
+    dismissed_at TEXT
+  );
+
   -- The state of an article immediately BEFORE a write replaced it.
   --
   -- Every other content agent on this site is additive: the gap hunter writes
