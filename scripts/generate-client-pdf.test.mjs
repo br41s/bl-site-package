@@ -130,3 +130,13 @@ test('needsNoSandbox without the override just reflects root, not forced true', 
     if (before !== undefined) process.env.PDF_NO_SANDBOX = before;
   }
 });
+
+test('--lang en gives an English page and footer (USER-GUIDE.md)', () => {
+  assert.equal(parseArgs(['doc.md']).lang, 'es');
+  assert.equal(parseArgs(['doc.md', '--lang', 'en']).lang, 'en');
+  assert.ok(parseArgs(['doc.md', '--lang', 'fr']).error);
+  assert.ok(parseArgs(['doc.md', '--lang']).error);
+  assert.match(renderBodyHtml('# Guide', { lang: 'en' }), /<html lang="en">/);
+  assert.match(renderFooterTemplate({ dateText: 'x', lang: 'en' }), /Page <span class="pageNumber"><\/span> of /);
+  assert.match(renderFooterTemplate({ dateText: 'x' }), /Página <span class="pageNumber"><\/span> de /);
+});

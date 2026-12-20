@@ -760,11 +760,21 @@ checklist: `ONBOARDING-WHATSAPP.md`.
 Read by customers or handed over at onboarding. Never let internal notes or debugging
 detail leak into them:
 
-`INSTRUCCIONES-CLIENTE.md` (and its generated PDF) · `FORMULARIO-CLIENTE.md` ·
+`INSTRUCCIONES-CLIENTE.md` and `USER-GUIDE.md` (and their PDFs) · `FORMULARIO-CLIENTE.md` ·
 `ONBOARDING-INTERNO.md` · `RELEASE.md` · `DEPLOY.md`
 
-If a change alters what a customer sees or does, say so explicitly — it may need the PDF
-regenerating.
+If a change alters what a customer sees or does, say so explicitly.
+
+**The user guide exists in two languages and is edited in both at once** (Brais, 2026-12-20):
+`INSTRUCCIONES-CLIENTE.md` (Spanish) and `USER-GUIDE.md` (English, which names panel buttons by
+their Spanish label with the English meaning, since the panel is Spanish only). A change to one
+goes into the other in the same PR: CI fails a PR that edits only one
+(`scripts/check-user-guides.mjs`), and `scripts/user-guides.test.mjs` fails if their headings,
+tables, lists and steps stop matching. Nobody regenerates the PDFs by hand: br41s/biglobster's
+`user-guides.yml` workflow rebuilds both from this repo's `main` (daily and on demand) and
+publishes them as `https://biglobster.top/guia-uso.pdf` and `/user-guide.pdf` (the English one with
+`scripts/generate-client-pdf.mjs USER-GUIDE.md --lang en`), which Hermes'
+connect page and e-mails and the shop's welcome e-mail link.
 
 ## Language
 
