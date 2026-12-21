@@ -184,7 +184,7 @@ export async function translateConfigTexts(keys, opts = {}) {
   const failed = [];
   for (const { lang, result } of results) {
     if (!result.ok) {
-      failed.push({ lang, error: result.error });
+      failed.push({ lang, error: result.error, ...(result.detail ? { detail: result.detail } : {}) });
       continue;
     }
     // Overwriting an older translation is intended: the default text it was

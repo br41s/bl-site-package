@@ -132,6 +132,19 @@ describe("translateFields", () => {
     broken.restore();
   });
 
+  test("keeps OpenRouter's own reason for a refusal", async () => {
+    const refused = stubOpenRouter(() => ({
+      ok: false,
+      status: 403,
+      text: async () => JSON.stringify({ error: { message: "prohibited due to a violation of provider Terms Of Service" } }),
+    }));
+    assert.deepEqual(
+      await translateFields({ ...baseArgs, fields: { title: "Guía" } }),
+      { ok: false, error: "upstream_403", detail: "prohibited due to a violation of provider Terms Of Service" },
+    );
+    refused.restore();
+  });
+
   test("sends model, a capped output and both FAQ headings in the system prompt", async () => {
     const stub = stubOpenRouter(() =>
       completion("<<<title>>>Einkaufsratgeber\n<<<END>>>"),

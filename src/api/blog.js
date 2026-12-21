@@ -380,7 +380,7 @@ export async function translateArticleGroup(articleId, { refresh = false } = {})
   for (const { job, result } of results) {
     const { lang } = job;
     if (!result.ok) {
-      failed.push({ lang, error: result.error });
+      failed.push({ lang, error: result.error, ...(result.detail ? { detail: result.detail } : {}) });
       continue;
     }
 

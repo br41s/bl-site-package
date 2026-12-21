@@ -15,6 +15,7 @@ import {
   ORDER_RETENTION_YEARS,
 } from "../privacy/retention-periods.js";
 import loadI18n from "./load-i18n.js";
+import { localizeLinks } from "./localize-links.js";
 import { pagePath, SUPPORTED_LANGUAGES } from "./languages.js";
 import { stringsFor } from "./strings/index.js";
 import { normalizeLayout, LAYOUTS } from "../content/layouts.js";
@@ -51,6 +52,10 @@ export function buildSite(lang) {
   config.page_quienes_desc_html = formatContent(config.page_quienes_desc);
   config.page_servicios_desc_html = formatContent(config.page_servicios_desc);
   config.page_contacto_desc_html = formatContent(config.page_contacto_desc);
+  // Links to the fixed pages, in this language's slugs (src/i18n/localize-links.js).
+  for (const k of ["index_body", "quienes_desc", "servicios_desc", "contacto_desc"]) {
+    config[`page_${k}_html`] = localizeLinks(config[`page_${k}_html`], lang, i18n);
+  }
   // Optional blocks above the Servicios body (src/content/servicios-blocks.js).
   // Anchors go on the sanitized HTML before any Cálida transform, and only when
   // an overview is configured, so every other deploy's HTML is untouched.

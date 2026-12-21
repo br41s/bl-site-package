@@ -84,6 +84,17 @@ function parseAnswer(raw, keys) {
 
 // Translate one object of field -> text in a single OpenRouter call. Pure
 // apart from fetch: it never throws, never logs and never touches the DB.
+// OpenRouter's error message, short; "" when the body has none. Never the request (it holds the key).
+async function upstreamMessage(response) {
+  try {
+    const body = JSON.parse(await response.text());
+    const msg = body?.error?.message;
+    return typeof msg === "string" ? msg.slice(0, 300) : "";
+  } catch {
+    return "";
+  }
+}
+
 export async function translateFields({
   fields,
   from,
@@ -128,7 +139,12 @@ export async function translateFields({
     return { ok: false, error: isTimeoutError(err) ? "timeout" : "network_error" };
   }
 
-  if (!response.ok) return { ok: false, error: `upstream_${response.status}` };
+  if (!response.ok) {
+    // OpenRouter's own words say why («Workspace daily budget … exceeded», «prohibited due to a
+    // violation of provider Terms Of Service»): without them a refused model reads like an outage.
+    const detail = await upstreamMessage(response);
+    return { ok: false, error: `upstream_${response.status}`, ...(detail ? { detail } : {}) };
+  }
 
   let data;
   try {
