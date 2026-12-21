@@ -152,6 +152,18 @@ describe("multi language (default de, site_languages de,es,en)", () => {
     // en privacy links to en cookies
     assert.ok(en.includes('href="/en/cookies"'));
   });
+
+  test("Spanish-only pages link the default language's legal and contact pages", () => {
+    // The cart and the sales terms exist in one language only; with German as the default,
+    // /privacidad, /aviso-legal and /contacto are not built (s-iwo6rc, 2026-12-21).
+    const cart = b.read("carrito/index.html");
+    const terms = b.read("condiciones.html");
+    assert.ok(cart.includes('href="/datenschutz"'), "cart links the privacy policy");
+    assert.ok(terms.includes('href="/impressum"'), "terms link the legal notice");
+    for (const html of [cart, terms]) {
+      assert.ok(!/href="\/(privacidad|aviso-legal|contacto)"/.test(html), html.match(/href="\/(privacidad|aviso-legal|contacto)"/)?.[0]);
+    }
+  });
 });
 
 describe("multi language without Spanish (default de, site_languages de,en)", () => {

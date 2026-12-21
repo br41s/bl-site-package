@@ -82,9 +82,9 @@ title: "Carrito"
       </fieldset>
       <label class="checkout-accept">
         <input type="checkbox" name="accept_terms" required>
-        <span>He leído y acepto las <a href="/condiciones" target="_blank">condiciones de venta</a> y la <a href="/privacidad" target="_blank">política de privacidad</a>.</span>
+        <span>He leído y acepto las <a href="/condiciones" target="_blank">condiciones de venta</a> y la <a href="{{ "privacidad" | pageUrl(i18n.default, i18n.default) }}" target="_blank">política de privacidad</a>.</span>
       </label>
-      <p class="form-privacy-note"><strong>Responsable:</strong> {{ titular }}<br>Usamos tus datos para gestionar tu pedido. Puedes acceder a ellos, rectificarlos, suprimirlos y ejercer tus demás derechos como explica la <a href="/privacidad">política de privacidad</a>.</p>
+      <p class="form-privacy-note"><strong>Responsable:</strong> {{ titular }}<br>Usamos tus datos para gestionar tu pedido. Puedes acceder a ellos, rectificarlos, suprimirlos y ejercer tus demás derechos como explica la <a href="{{ "privacidad" | pageUrl(i18n.default, i18n.default) }}">política de privacidad</a>.</p>
       <button type="submit" class="site-btn">Comprar ahora</button>
     </form>
 
