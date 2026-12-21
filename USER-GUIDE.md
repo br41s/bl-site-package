@@ -9,7 +9,7 @@ Welcome to your new website. This guide explains how to manage your site, publis
 Your admin panel is at:
 **https://yourdomain.com/panel**
 
-When your website is ready, the panel's address and password appear on the set-up page and are also e-mailed to you, at the address you gave in the form. Keep that e-mail: it is your access.
+You choose the panel password yourself in the first step of the set-up, and we don't e-mail it to you: keep it somewhere safe. When your website is ready, the panel's address appears on the set-up page and is also e-mailed to you, at the address you gave in the form. If you forget the password, reply to that e-mail and we'll help you.
 
 If you installed the website yourself with the set-up wizard, the password is the one you chose there.
 
