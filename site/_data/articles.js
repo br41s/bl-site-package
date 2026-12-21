@@ -8,6 +8,7 @@ import { toSlug } from "../../src/sync/liderpapel/parse.js";
 import { enrichProduct } from "./lib/enrichProduct.js";
 import { blogPostPath, resolveLanguages, SUPPORTED_LANGUAGES } from "../../src/i18n/languages.js";
 import loadI18n from "../../src/i18n/load-i18n.js";
+import { localizeLinks } from "../../src/i18n/localize-links.js";
 
 // The catalogue rows the published posts link to — only those, and including
 // products no longer sold, which is exactly what renderCatalogueLinks needs to
@@ -140,7 +141,7 @@ export default function () {
       alternates,
       cta_url: cta.url,
       cta_label: cta.label,
-      contentHtml: renderCatalogueLinks(formatContent(a.content, { catalogueImages }), lookup),
+      contentHtml: localizeLinks(renderCatalogueLinks(formatContent(a.content, { catalogueImages }), lookup), lang, i18n),
       dateEs: new Date(a.created_at).toLocaleDateString("es-ES"),
       dateLocal: new Date(a.created_at).toLocaleDateString(langMeta.locale),
       // BlogPosting + (when the post has a FAQ section) FAQPage JSON-LD, emitted
