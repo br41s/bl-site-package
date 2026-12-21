@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { localizeLinks } from "./localize-links.js";
+import { localizeLinks, localizePath } from "./localize-links.js";
 import { resolveI18n } from "./languages.js";
 
 const all = { index: true, quienes: true, servicios: true, contacto: true };
@@ -23,4 +23,15 @@ test("a single-language Spanish site and every other link are untouched", () => 
   const html = '<a href="/contacto">a</a><a href="/productos/x">b</a><a href="https://e.com/kontakt">c</a><a href="/contactos">d</a>';
   assert.equal(localizeLinks(html, "es", esOnly), html);
   assert.equal(localizeLinks('<a href="/kontakt">k</a>', "es", esOnly), '<a href="/contacto">k</a>');
+});
+
+test("a post's CTA URL follows the same rule as a body link (s-iwo6rc, 2026-12-21)", () => {
+  assert.equal(localizePath("/contacto", "de", deSite), "/kontakt");
+  assert.equal(localizePath("/contacto", "es", deSite), "/es/contacto");
+  assert.equal(localizePath("/contacto/?utm=x#f", "es", deSite), "/es/contacto?utm=x#f");
+  assert.equal(localizePath("/contacto", "en", deSite), "/kontakt");
+  for (const url of ["/productos/x", "https://e.com/contacto", "//e.com/contacto", "", null, undefined, "mailto:a@b.c"]) {
+    assert.equal(localizePath(url, "de", deSite), url);
+  }
+  assert.equal(localizePath("/contacto", "es", esOnly), "/contacto");
 });

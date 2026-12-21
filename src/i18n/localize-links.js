@@ -43,13 +43,33 @@ function liveIn(i18n, key, code) {
  */
 export function localizeLinks(html, lang, i18n) {
   if (!html || !i18n) return html;
-  const def = i18n.default;
   return String(html).replace(HREF, (match, attr, path, slash, rest) => {
-    const key = INDEX.get(path);
-    if (!key) return match;
-    const code = liveIn(i18n, key, lang) ? lang : def;
-    const target = pagePath(key, code, def);
-    if (target === path) return match;
+    const target = targetFor(path, lang, i18n);
+    if (target === null) return match;
     return `${attr}${target}${rest || ""}"`;
   });
+}
+
+// The page path `path` should be in `lang`, or null when it is not a fixed page or already right.
+function targetFor(path, lang, i18n) {
+  const key = INDEX.get(path);
+  if (!key) return null;
+  const def = i18n.default;
+  const code = liveIn(i18n, key, lang) ? lang : def;
+  const target = pagePath(key, code, def);
+  return target === path ? null : target;
+}
+
+const PATH = /^(\/[^?#]*?)(\/?)([?#].*)?$/;
+
+/**
+ * One site-relative URL (a post's `cta_url`) pointed at `lang`'s path for the fixed page it names,
+ * by the same rule as `localizeLinks`. Anything else, absolute URLs included, comes back unchanged.
+ */
+export function localizePath(url, lang, i18n) {
+  if (!url || !i18n || typeof url !== "string" || url.startsWith("//")) return url;
+  const m = PATH.exec(url);
+  if (!m) return url;
+  const target = targetFor(m[1], lang, i18n);
+  return target === null ? url : target + (m[3] || "");
 }
