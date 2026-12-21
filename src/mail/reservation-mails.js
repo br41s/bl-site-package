@@ -1,5 +1,5 @@
 import { getConfig } from "../db/database.js";
-import { canMailVisitors, fromHeader, getMailSettings, isNotifyEmailConfigured, isSmtpConfigured, sendMail } from "./mailer.js";
+import { canMailVisitors, fromHeader, getMailSettings, ownerNoticeName, isNotifyEmailConfigured, isSmtpConfigured, sendMail } from "./mailer.js";
 
 // The two emails a reservation sends (owner notification, customer copy).
 // Moved out of src/api/reservations.js so the MONEI callback can send them too:
@@ -81,13 +81,13 @@ export async function sendReservationMails({
       const companyName = getConfig("company_name") || "Web";
       const subject = test
         ? `TEST: el sistema de pedidos funciona — ${companyName}`
-        : `Nueva reserva #${reservationId}${b2bAccount ? ` (empresa: ${b2bAccount.company_name})` : ""}`;
+        : `Nueva reserva #${reservationId} de ${customer_name}${b2bAccount ? ` (empresa: ${b2bAccount.company_name})` : ""}`;
       const testIntro = test
         ? "Prueba automática diaria del mantenimiento de BigLobster: tu web ha validado, calculado y registrado este pedido de prueba correctamente. No se ha guardado, no se cobra y no se envía nada al cliente.\nNo requiere respuesta. Puedes filtrar estos correos por el asunto «TEST:».\n\n"
         : "";
       await sendMail(
         {
-          from: fromHeader(settings, customer_name),
+          from: fromHeader(settings, ownerNoticeName(companyName, "Pedidos")),
           to: settings.notifyEmail,
           replyTo: customer_email,
           subject,

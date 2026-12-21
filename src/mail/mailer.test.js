@@ -12,6 +12,7 @@ const db = (await import("../db/database.js")).default;
 const {
   canMailVisitors,
   fromHeader,
+  ownerNoticeName,
   getMailSettings,
   isPlainAddress,
   isSmtpConfigured,
@@ -238,5 +239,13 @@ describe("last visitor e-mail outcome", () => {
     assert.equal(getLastContactEmail().ok, true);
     assert.equal(getLastVisitorEmail().ok, false);
     assert.equal(getLastVisitorEmail().error, "ECONNRESET");
+  });
+});
+
+describe("ownerNoticeName", () => {
+  it("names the company and the kind of notice, never the visitor", () => {
+    assert.equal(ownerNoticeName("Bicicletas Ondina", "Formulario web"), "Bicicletas Ondina · Formulario web");
+    assert.equal(ownerNoticeName("", "Pedidos"), "Web · Pedidos");
+    assert.equal(ownerNoticeName(undefined, "Pedidos"), "Web · Pedidos");
   });
 });
