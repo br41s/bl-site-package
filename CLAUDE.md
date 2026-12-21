@@ -249,7 +249,7 @@ differs between checkouts of the same commit).
   and after `update_blog_post` only for the content-updater (link fixes and infographic SVGs
   stay on the original). A single-language site makes no extra call. `/uso-de-ia` (all three
   languages) says pages and posts are machine-translated, only when 2+ languages are live. Links to the fixed pages
-  in any body are rewritten at build time to the body's own language (`src/i18n/localize-links.js`:
+  in any body, and a post's CTA button (`localizePath`), are rewritten at build time to the body's own language (`src/i18n/localize-links.js`:
   `/contacto` in a German-default site's text becomes `/kontakt`, in an English translation
   `/en/contact`, or the default language's page when that one is not built; bl-prueba-smart2,
   2026-12-21), and a failed translation carries OpenRouter's own reason in `failed[].detail`.

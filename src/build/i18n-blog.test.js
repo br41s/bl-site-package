@@ -66,9 +66,17 @@ describe("i18n blog", () => {
     for (let i = 1; i <= 12; i++) {
       insertArticle({ title: `De post ${i}`, slug: `de-post-${i}`, content: `Inhalt ${i}`, lang: null });
     }
+    // The CTA button links a fixed page by its Spanish path, as the agents wrote it (s-iwo6rc).
+    db.prepare("UPDATE articles SET cta_url = '/contacto' WHERE slug IN ('steuern', 'impuestos')").run();
     const b = build();
 
     assert.equal(b.exists("blog/steuern.html"), true);
+    // German original and Spanish translation (whose contact page is not built) both go to /kontakt.
+    for (const file of ["blog/steuern.html", "es/blog/impuestos.html"]) {
+      const html = b.read(file);
+      assert.ok(html.includes('<a href="/kontakt" class="site-btn site-post-cta"'), file);
+      assert.ok(!html.includes('href="/contacto"'), file);
+    }
     assert.equal(b.exists("es/blog/impuestos.html"), true);
     assert.equal(b.exists("en/blog/taxes.html"), false);
 

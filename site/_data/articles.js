@@ -8,7 +8,7 @@ import { toSlug } from "../../src/sync/liderpapel/parse.js";
 import { enrichProduct } from "./lib/enrichProduct.js";
 import { blogPostPath, resolveLanguages, SUPPORTED_LANGUAGES } from "../../src/i18n/languages.js";
 import loadI18n from "../../src/i18n/load-i18n.js";
-import { localizeLinks } from "../../src/i18n/localize-links.js";
+import { localizeLinks, localizePath } from "../../src/i18n/localize-links.js";
 
 // The catalogue rows the published posts link to — only those, and including
 // products no longer sold, which is exactly what renderCatalogueLinks needs to
@@ -139,7 +139,8 @@ export default function () {
       lang,
       url,
       alternates,
-      cta_url: cta.url,
+      // The CTA button links a fixed page by path like a body link does (/contacto on a German site).
+      cta_url: localizePath(cta.url, lang, i18n),
       cta_label: cta.label,
       contentHtml: localizeLinks(renderCatalogueLinks(formatContent(a.content, { catalogueImages }), lookup), lang, i18n),
       dateEs: new Date(a.created_at).toLocaleDateString("es-ES"),
