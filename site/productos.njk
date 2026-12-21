@@ -39,9 +39,9 @@ eleventyComputed:
 
     <div class="b2b-banner reveal" id="b2b-banner">
       {%- if site.b2b_enabled == "1" %}
-      <p>¿Eres una empresa? <a href="/profesionales">Accede con tu cuenta</a> para ver tus precios profesionales, o <a href="/contacto">contacta con nosotros</a> para darte de alta.</p>
+      <p>¿Eres una empresa? <a href="/profesionales">Accede con tu cuenta</a> para ver tus precios profesionales, o <a href="{{ "contacto" | pageUrl(i18n.default, i18n.default) }}">contacta con nosotros</a> para darte de alta.</p>
       {%- else %}
-      <p>¿Eres una empresa? <a href="/contacto">Contacta con nosotros</a> para darte de alta y acceder a precios B2B.</p>
+      <p>¿Eres una empresa? <a href="{{ "contacto" | pageUrl(i18n.default, i18n.default) }}">Contacta con nosotros</a> para darte de alta y acceder a precios B2B.</p>
       {%- endif %}
     </div>
 
