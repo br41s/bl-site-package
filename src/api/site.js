@@ -40,6 +40,7 @@ import { BUSINESS_RULES_KEYS, BUSINESS_RULES_VALIDATORS, BUSINESS_RULES_ERRORS }
 import { isValidBic, isValidIban } from "../utils/iban.js";
 import { isValidShippingZones } from "../shipping.js";
 import { isValidServiciosBlocks } from "../content/servicios-blocks.js";
+import { SERVICE_PLAN_KEY, SERVICE_PLAN_ERROR, isValidServicePlan } from "../service-plan.js";
 import { asyncHandler } from "../middleware/async-handler.js";
 import { resolveLanguages, SUPPORTED_LANGUAGES } from "../i18n/languages.js";
 import { LAYOUTS } from "../content/layouts.js";
@@ -216,6 +217,7 @@ router.get("/config", (req, res) => {
   if (verifyRequestToken(req)) {
     for (const k of CHAT_WIDGET_KEYS) config[k] = getConfig(k) || "";
     for (const k of BUSINESS_RULES_KEYS) config[k] = getConfig(k) || "";
+    config[SERVICE_PLAN_KEY] = getConfig(SERVICE_PLAN_KEY) || "";
   }
   if (lang && lang !== def) {
     // Non-default language: expose translated values for translatable keys.
@@ -300,6 +302,7 @@ router.post("/texts", requireAuth, (req, res) => {
     "whatsapp_bot_enabled",
     ...CHAT_WIDGET_KEYS,
     ...BUSINESS_RULES_KEYS,
+    SERVICE_PLAN_KEY,
     "bank_holder",
     "bank_iban",
     "bank_bic",
@@ -332,6 +335,7 @@ router.post("/texts", requireAuth, (req, res) => {
     ...CHAT_WIDGET_VALIDATORS,
     ...BUSINESS_RULES_VALIDATORS,
     ...SHOP_BLOCK_VALIDATORS,
+    [SERVICE_PLAN_KEY]: isValidServicePlan,
   };
 
   const { default: def, codes } = currentLanguages();
@@ -364,7 +368,7 @@ router.post("/texts", requireAuth, (req, res) => {
   for (const key of keys) {
     const validator = APPEARANCE_VALIDATORS[key];
     if (validator && !validator(req.body[key])) {
-      return res.status(400).json({ error: CHAT_WIDGET_ERRORS[key] || BUSINESS_RULES_ERRORS[key] || `Valor no válido para ${key}` });
+      return res.status(400).json({ error: CHAT_WIDGET_ERRORS[key] || BUSINESS_RULES_ERRORS[key] || (key === SERVICE_PLAN_KEY && SERVICE_PLAN_ERROR) || `Valor no válido para ${key}` });
     }
   }
 
@@ -390,7 +394,8 @@ router.post("/texts", requireAuth, (req, res) => {
   if (isTranslation) {
     for (const key of keys) setConfigI18n(key, lang, req.body[key], { author });
   } else {
-    for (const key of keys) setConfig(key, req.body[key], { author });
+    // service_plan is read by the panel only: no page to rebuild for it.
+    for (const key of keys) setConfig(key, req.body[key], { author, rebuild: key !== SERVICE_PLAN_KEY });
   }
   res.json({ success: true });
 });

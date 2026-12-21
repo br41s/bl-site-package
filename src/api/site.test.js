@@ -650,3 +650,64 @@ describe("POST /api/site/texts — business rules", () => {
     assert.equal(cfg.rules_sells, rules.rules_sells);
   });
 });
+
+describe("POST /api/site/texts — service_plan (Mi servicio)", () => {
+  const plan = JSON.stringify({
+    billing: "annual",
+    website: true,
+    agents: [
+      { key: "maintenance", name: "Website Maintenance" },
+      { key: "gap-hunter", name: "Content Gap Hunter" },
+    ],
+  });
+
+  test("saves it with the admin token and returns it only with a panel session", async () => {
+    const res = await call("POST", "/api/site/texts", { token: TOKEN, body: { service_plan: plan } });
+    assert.equal(res.status, 200);
+    const cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.service_plan, plan);
+    for (const token of [undefined, "not-a-jwt"]) {
+      const pub = await (await call("GET", "/api/site/config", { token })).json();
+      assert.equal("service_plan" in pub, false);
+    }
+  });
+
+  test("refuses it without a token", async () => {
+    const res = await call("POST", "/api/site/texts", { body: { service_plan: plan } });
+    assert.equal(res.status, 401);
+  });
+
+  test("rejects malformed plans and writes nothing", async () => {
+    await call("POST", "/api/site/texts", { token: TOKEN, body: { service_plan: plan } });
+    const bad = [
+      "not json",
+      JSON.stringify([]),
+      JSON.stringify({ billing: "weekly" }),
+      JSON.stringify({ website: "yes" }),
+      JSON.stringify({ agents: [{ name: "" }] }),
+      JSON.stringify({ agents: [{ name: "x".repeat(81) }] }),
+      JSON.stringify({ agents: [{ name: "Ok", key: "Bad Key" }] }),
+      JSON.stringify({ agents: [{ name: "Ok", price: 5 }] }),
+      JSON.stringify({ agents: Array.from({ length: 21 }, (_, i) => ({ name: `A${i}` })) }),
+      JSON.stringify({ billing: "annual", extra: 1 }),
+    ];
+    for (const value of bad) {
+      const res = await call("POST", "/api/site/texts", {
+        token: TOKEN,
+        body: { service_plan: value, page_blog_title: "No se guarda" },
+      });
+      assert.equal(res.status, 400, value);
+      assert.equal((await res.json()).error, "Valor no válido para service_plan");
+    }
+    const cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.service_plan, plan);
+    assert.notEqual(cfg.page_blog_title, "No se guarda");
+  });
+
+  test("an empty string clears it", async () => {
+    const res = await call("POST", "/api/site/texts", { token: TOKEN, body: { service_plan: "" } });
+    assert.equal(res.status, 200);
+    const cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
+    assert.equal(cfg.service_plan, "");
+  });
+});

@@ -309,6 +309,19 @@ The panel's overview lists the undismissed ones (`GET /api/site/notices`) and th
 dismisses one with `POST /api/site/notices/:key/dismiss`. The panel renders every text with
 `textContent` only (never `innerHTML`). Tests: `src/api/notices.test.js`.
 
+## Mi servicio (`service_plan`)
+
+The panel's «Mi servicio» tab lists what the customer contracted, which only BigLobster knows.
+Hermes writes it with the panel token through `POST /api/site/texts` as one JSON value,
+`{billing: "annual"|"monthly"|"", website: bool, agents: [{key, name}]}`, validated strictly by
+`src/service-plan.js` (≤20 agents, names ≤80 characters, no other fields). Panel-only: never in
+`PUBLIC_CONFIG_KEYS`, returned by `GET /api/site/config` only with a panel session, written with
+`setConfig(..., {rebuild: false})` because no page reads it, rendered with `textContent`. Unset,
+the tab lists only what every site has and names no plan: never put a plan or a price there that
+the site cannot know. The panel has no image-model setting: rentals generate images through
+their own OpenRouter key with a model Hermes pins (FAL is gone); the `image_model` key is still
+accepted and read by nothing.
+
 ## The catalogue
 
 Clients who sell from a distributor feed get a synced catalogue. Shoroban's is Liderpapel:

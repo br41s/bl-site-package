@@ -938,43 +938,14 @@
               </div>
 
               <div class="misite-block">
-                <h3>Modelo de imágenes</h3>
+                <h3>Imágenes</h3>
                 <p class="misite-hint">
-                  Modelo usado para generar las imágenes de portada del blog y
-                  de las páginas. Los costes se cargan a tu cuenta de FAL. Si no
-                  estás seguro, deja el modelo por defecto (rápido y económico).
+                  Las imágenes de portada que crean tus agentes se generan con
+                  IA a través de tu cuenta de OpenRouter, la misma que usan los
+                  textos, y se cobran ahí (unos céntimos por imagen). El modelo
+                  de imagen lo elegimos y actualizamos nosotros: aquí no tienes
+                  que configurar nada.
                 </p>
-                <div class="model-search-wrap">
-                  <select id="image-model-select">
-                    <option value="fal-ai/flux-2/klein/9b">FLUX 2 Klein 9B — rápido, texto nítido (&lt;1s · $0.006/MP)</option>
-                    <option value="fal-ai/z-image/turbo">Z-Image Turbo — bilingüe EN/CN (~2s · $0.005/MP)</option>
-                    <option value="fal-ai/flux-2-pro">FLUX 2 Pro — fotorrealismo de estudio (~6s · $0.03/MP)</option>
-                    <option value="fal-ai/ideogram/v3">Ideogram V3 — mejor tipografía (~5s · $0.03-0.09/img)</option>
-                    <option value="fal-ai/qwen-image">Qwen Image — texto complejo (~12s · $0.02/MP)</option>
-                    <option value="fal-ai/recraft/v4/pro/text-to-image">Recraft V4 Pro — diseño y marca (~8s · $0.25/img)</option>
-                    <option value="fal-ai/nano-banana-pro">Nano Banana Pro (Gemini 3) — razonamiento y texto (~8s · $0.15/img)</option>
-                    <option value="fal-ai/gpt-image-1.5">GPT Image 1.5 — adherencia al prompt (~15s · $0.034/img)</option>
-                    <option value="fal-ai/gpt-image-2">GPT Image 2 — texto/CJK y fotorrealismo (~20s · $0.04-0.06/img)</option>
-                    <option value="fal-ai/krea/v2/medium/text-to-image">Krea 2 Medium — ilustración y estilos artísticos (~15-25s · $0.030/img)</option>
-                    <option value="fal-ai/krea/v2/large/text-to-image">Krea 2 Large — fotorrealismo con textura de film (~25-60s · $0.060/img)</option>
-                  </select>
-                </div>
-                <div
-                  style="
-                    margin-top: 1.5rem;
-                    display: flex;
-                    gap: 1rem;
-                    align-items: center;
-                  "
-                >
-                  <button class="btn-primary-sm" id="save-image-model-btn">
-                    Guardar modelo de imágenes
-                  </button>
-                  <span
-                    id="save-image-model-msg"
-                    style="font-size: 0.8125rem; display: none"
-                  ></span>
-                </div>
               </div>
             </div>
 
@@ -2028,14 +1999,13 @@
             <div class="section-header"><h2>Mi servicio</h2></div>
             <div class="servicio-cards">
               <div class="servicio-card featured">
-                <h3>Presencia Online</h3>
-                <div class="servicio-features">
-                  <p class="feature">✓ Web profesional</p>
-                  <p class="feature">✓ Agente de marketing IA</p>
-                  <p class="feature">✓ Blog con artículos</p>
-                  <p class="feature">✓ Soporte incluido</p>
+                <h3>Lo que tienes contratado</h3>
+                <div class="servicio-features" id="servicio-features">
+                  <p class="feature">✓ Tu web y este panel</p>
+                  <p class="feature">✓ Agente de marketing del panel</p>
+                  <p class="feature">✓ Blog</p>
                 </div>
-                <p class="servicio-period">Plan mensual</p>
+                <p class="servicio-period" id="servicio-period" hidden></p>
               </div>
               <div class="servicio-card">
                 <h3>Estado del servicio</h3>
