@@ -77,7 +77,6 @@ En el entorno de la app (variables de entorno):
 
 - [ ] Mi sitio web → Logo → subir logo del cliente
 - [ ] Mi sitio web → Páginas → rellenar textos de las 5 páginas (o usar el agente)
-- [ ] Mi sitio web → Modelo IA → **Modelo de imágenes** → elegir el modelo FAL para las portadas del blog y las imágenes de página (por defecto FLUX 2 Klein, rápido y barato). Las imágenes se facturan a la cuenta FAL del cliente (BYOK), como el modelo de texto
 - [ ] Mi sitio web → Notificaciones → configurar email del cliente
   - Las instancias del pool (Site Launch) ya envían por el relay de BigLobster (`RELAY_SMTP_*`, Brevo): al dueño le llegan los avisos de contacto y pedidos con solo tener el email de avisos. La copia al visitante y la confirmación del pedido al cliente solo salen con el SMTP propio del cliente (el relay no escribe a direcciones que teclea un desconocido): configúralo aquí si los quiere; en cuanto lo guarda completo, deja de usarse el relay.
   - Si la instancia corre en el servidor Netcup (Coolify), el puerto **no** puede ser 587 ni 465: ese servidor los bloquea de salida (2026-12-06). Usa `2525` con Brevo (`smtp-relay.brevo.com`) o `2587` con Resend (`smtp.resend.com`). Gmail no tiene puerto alternativo: no sirve desde ese servidor.
@@ -85,7 +84,7 @@ En el entorno de la app (variables de entorno):
 - [ ] Blog → crear 2-3 artículos iniciales con el agente
 - [ ] Verificar que la web pública muestra el contenido correctamente, incluidas `/aviso-legal`, `/privacidad`, `/cookies` y, si hay catálogo, `/condiciones` (con datos legales, o con el texto genérico si el cliente aún no los tiene)
 
-**Si el cliente contrató agentes adicionales** (Content Gap Hunter, SEO/GEO On-Site, Infographic Engineer, Off-Site GEO Scout, Product Sheet Writer): si los compró en biglobster.top, los conecta él mismo con el enlace del correo de bienvenida (ver [Altas por la web](#altas-por-la-web-web-de-biglobster)). Si no, o si el aviso dice que hay que activarlos a mano, el alta es manual vía un perfil de Hermes dedicado (ver `AGENT_RENTAL_SETUP.md` en el repo `hermes-sandbox`); contacta con quien gestione Hermes para darlo de alta caso por caso. Los agentes que generan imágenes (Content Gap Hunter y el Agente de Contenido Inicial) necesitan además la **clave FAL del cliente** (BYOK, para facturarle las imágenes) — pásasela a quien gestione Hermes junto con el resto de datos. Sin clave FAL publican solo texto, sin imágenes.
+**Si el cliente contrató agentes adicionales** (Content Gap Hunter, SEO/GEO On-Site, Infographic Engineer, Off-Site GEO Scout, Product Sheet Writer): si los compró en biglobster.top, los conecta él mismo con el enlace del correo de bienvenida (ver [Altas por la web](#altas-por-la-web-web-de-biglobster)). Si no, o si el aviso dice que hay que activarlos a mano, el alta es manual vía un perfil de Hermes dedicado (ver `AGENT_RENTAL_SETUP.md` en el repo `hermes-sandbox`); contacta con quien gestione Hermes para darlo de alta caso por caso. Los agentes que generan imágenes (Content Gap Hunter y el Agente de Contenido Inicial) las generan con la misma clave de OpenRouter del cliente (BYOK): no hace falta ninguna otra clave. FAL ya no se usa en los alquileres; el modelo de imagen lo fija Hermes. Sin clave propia de OpenRouter en su perfil, publican solo texto, sin imágenes.
 
 ### 5b. Catálogo del distribuidor (solo si el cliente vende de un feed)
 
@@ -152,7 +151,7 @@ panel y el contacto (Cloudflare Turnstile)* de [`DEPLOY.md`](DEPLOY.md).
 ## Entrega al cliente (30 minutos)
 
 - [ ] Confirmar que la API Key de OpenRouter configurada en **Modelo IA** es la del cliente, no una temporal de BigLobster
-- [ ] Si el cliente usa imágenes con IA: confirmar que la clave FAL en su perfil de Hermes es la suya (BYOK), y que el modelo de imágenes elegido en **Modelo IA → Modelo de imágenes** es el que quiere
+- [ ] Si el cliente usa imágenes con IA: confirmar que la clave de OpenRouter de su perfil de Hermes es la suya (BYOK): las imágenes se cobran ahí
 - [ ] Compartir URL del panel + contraseña
 - [ ] Mostrar cómo publicar un artículo
 - [ ] Mostrar cómo usar el agente de chat

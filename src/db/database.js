@@ -827,10 +827,12 @@ const writeConfig = db.transaction((key, value, opts) => {
 
 // opts.author: who made this write ("panel", "agente", "hermes:…", "revert"),
 // shown in the panel's history. opts.batch groups several writes into one
-// change that can be undone together. Returns the revision id or null.
+// change that can be undone together. opts.rebuild === false skips the
+// rebuild, for a key no built page reads (service_plan). Returns the revision
+// id or null.
 export function setConfig(key, value, opts = {}) {
   const revisionId = writeConfig(key, value, opts);
-  scheduleRebuild();
+  if (opts.rebuild !== false) scheduleRebuild();
   return revisionId;
 }
 
