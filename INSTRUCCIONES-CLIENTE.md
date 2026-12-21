@@ -7,7 +7,7 @@ Bienvenido a tu nuevo sitio web. Esta guía explica cómo gestionar tu web, publ
 Tu panel de administración está en:
 **https://tudominio.com/panel**
 
-Cuando tu web está lista, la dirección del panel y su contraseña aparecen en la página de alta y te llegan también por email, al email que diste en el formulario. Guarda ese email: es tu acceso.
+La contraseña del panel la eliges tú en el primer paso del alta, y no te la enviamos por email: guárdala en un lugar seguro. Cuando tu web está lista, la dirección del panel aparece en la página de alta y te llega también por email, al email que diste en el formulario. Si olvidas la contraseña, responde a ese email y te ayudamos.
 
 Si instalaste la web tú mismo con el asistente de configuración, la contraseña es la que elegiste en él.
 
