@@ -5,6 +5,7 @@ import { rateLimit } from "../middleware/rateLimit.js";
 import {
   canMailVisitors,
   fromHeader,
+  ownerNoticeName,
   getMailSettings,
   isSmtpConfigured,
   isNotifyEmailConfigured,
@@ -149,7 +150,7 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
       try {
         await sendMail(
           {
-            from: fromHeader(settings, name),
+            from: fromHeader(settings, ownerNoticeName(companyName, "Formulario web")),
             to: settings.notifyEmail,
             replyTo: email,
             subject: `TEST: el formulario funciona — ${companyName}`,
@@ -175,7 +176,7 @@ router.post("/", contactLimiter, asyncHandler(async (req, res) => {
     try {
       await sendMail(
         {
-          from: fromHeader(settings, name),
+          from: fromHeader(settings, ownerNoticeName(getConfig("company_name"), "Formulario web")),
           to: settings.notifyEmail,
           replyTo: email,
           subject: `Nuevo mensaje de contacto de ${name}`,

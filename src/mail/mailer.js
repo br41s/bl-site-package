@@ -43,13 +43,22 @@ export function getMailSettings() {
   };
 }
 
-// The From header for a send: a display name (the company, or the visitor on
-// an owner notification) over the instance's sender address. An object, not a
+// The From header for a send: a display name (always the company's, see
+// ownerNoticeName) over the instance's sender address. An object, not a
 // `"name" <addr>` string, so nodemailer does the quoting: the name can be
 // visitor input, and a stray quote must not turn into a second address.
 export function fromHeader(settings, displayName) {
   const name = String(displayName || "").replace(/[\r\n]/g, " ").trim() || "Web";
   return { name, address: settings.from };
+}
+
+// The display name of a notice to the site's owner (a contact message, an
+// order). Never the visitor's own name: one sender address under a different
+// name on every message is what Gmail reads as spoofing, and it put the owner
+// notices of every pool site in spam (2026-12-21). The visitor goes in the
+// subject and the Reply-To instead.
+export function ownerNoticeName(companyName, kind) {
+  return `${String(companyName || "").trim() || "Web"} · ${kind}`;
 }
 
 // Presence checks, deliberately split from the values. GET /api/site/status

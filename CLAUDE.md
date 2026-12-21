@@ -922,7 +922,9 @@ the Netcup server drops 587/465). A client who saves their own SMTP takes over w
 removing the relay; a half-filled panel falls back to the relay whole, never mixed.
 `settings.from` is the sender address (`RELAY_SMTP_FROM` / `SMTP_FROM`, else the login: a
 Brevo login is not a valid sender). Every send builds its From with `fromHeader(settings,
-name)` (an object, so nodemailer quotes visitor-typed names); an owner notification sets
+name)` (an object, so nodemailer quotes the name); an owner notification is named
+`ownerNoticeName(company, kind)` («Bicicletas Ondina · Formulario web»), never the visitor's
+name, which put every pool site's notices in Gmail spam (2026-12-21), and sets
 Reply-To to the visitor or customer, only when `isPlainAddress` (the forms do not validate it).
 **Mail to an address a visitor typed never goes through the relay** (`canMailVisitors`): the
 contact form's copy and the order confirmation need the client's own SMTP, and
