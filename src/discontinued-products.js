@@ -26,39 +26,35 @@ export function discontinuedProductHandler({ findCategory, categoryBuilt }) {
   };
 }
 
-// A brand or category page is built only while it has at least one active
-// product (site/_data/productBrandGroups.js). When the last one leaves the feed
-// the page stops being built and its indexed URL — already crawled — starts
-// answering 404, which Search Console reports as an error. If any product row
-// still carries that brand or category (hidden, or dropped for one sync) the
-// shop is the useful answer; 302, not 301, because the products may return and
-// the page should win again.
-const EMPTY_LISTING = /^\/productos\/(marca|categoria)\/([a-z0-9-]+)(?:\/(?:index\.html)?)?$/;
-// The shop's numbered pages (site/productos.njk, 60 products each) shrink with
-// the catalogue too: /productos/343/ exists after one sync and not the next.
-const SHOP_PAGE_N = /^\/productos\/\d+(?:\/(?:index\.html)?)?$/;
+// Listing pages are built only while they have a product, so their indexed URLs
+// start answering 404 when they empty, which Search Console reports as an error.
+// The shop is the useful answer; 302, not 301, because the page may return and
+// should win again. Two kinds go there whatever the slug: a numbered shop page
+// (site/productos.njk, 60 products each) past the end of a smaller catalogue,
+// and a brand page, because the feed renames brands and overwrites the old name
+// (Sprintjet became Evolution), so nothing in the database can recognise it.
+const GONE_PAGE = /^\/productos\/(?:\d+|marca\/[a-z0-9-]+)(?:\/(?:index\.html)?)?$/;
+// A category goes there only if some product row (hidden, or dropped for one
+// sync) still carries it.
+const EMPTY_CATEGORY = /^\/productos\/categoria\/([a-z0-9-]+)(?:\/(?:index\.html)?)?$/;
 
-// `findNames(kind)` → the raw brand names when kind is "marca", the raw
-// category names when it is "categoria".
-export function emptyListingHandler({ findNames, ttlMs = 60_000, now = Date.now }) {
+// `findCategoryNames()` → the raw category names of every product row.
+export function emptyListingHandler({ findCategoryNames, ttlMs = 60_000, now = Date.now }) {
   // Reading and slugging every name takes ~15 ms on a 20,000-product catalogue,
-  // synchronously, and anyone can request made-up slugs: keep each set a minute.
-  const cache = new Map();
-  function slugsOf(kind) {
-    const hit = cache.get(kind);
-    if (hit && now() < hit.until) return hit.slugs;
+  // synchronously, and anyone can request made-up slugs: keep the set a minute.
+  let cache;
+  function categorySlugs() {
+    if (cache && now() < cache.until) return cache.slugs;
     // The names are raw (with accents and capitals), the URL is a slug.
-    const slugs = new Set(findNames(kind).map((name) => toSlug(name)));
-    cache.set(kind, { slugs, until: now() + ttlMs });
+    const slugs = new Set(findCategoryNames().map((name) => toSlug(name)));
+    cache = { slugs, until: now() + ttlMs };
     return slugs;
   }
   return function emptyListing(req, res, next) {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
-    if (SHOP_PAGE_N.test(req.path)) return res.redirect(302, SHOP);
-    const listing = req.path.match(EMPTY_LISTING);
-    if (!listing) return next();
-    const [, kind, slug] = listing;
-    if (!slugsOf(kind).has(slug)) return next();
+    if (GONE_PAGE.test(req.path)) return res.redirect(302, SHOP);
+    const category = req.path.match(EMPTY_CATEGORY);
+    if (!category || !categorySlugs().has(category[1])) return next();
     res.redirect(302, SHOP);
   };
 }
