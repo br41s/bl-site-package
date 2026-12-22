@@ -14,6 +14,10 @@ const TEXT = {
     title: "Legal notice",
     description: "Legal notice: identifying details of the website owner, terms of use, intellectual property and applicable law.",
   },
+  fr: {
+    title: "Mentions légales",
+    description: "Mentions légales : identification du titulaire du site web, conditions d'utilisation, propriété intellectuelle et droit applicable.",
+  },
 };
 
 export default {

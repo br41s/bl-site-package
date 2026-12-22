@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', function () {
   var currentStep = 1;
-  var LANG_NAMES = { es: 'Español', de: 'Deutsch', en: 'English' };
-  var LANG_ORDER = ['es', 'de', 'en'];
+  var LANG_NAMES = { es: 'Español', de: 'Deutsch', en: 'English', fr: 'Français' };
+  var LANG_ORDER = ['es', 'de', 'en', 'fr'];
 
   fetch('/api/setup/status')
     .then(function (r) { return r.json(); })
@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('input[name="site-lang"]:checked').forEach(function (cb) {
       checked.push(cb.value);
     });
-    // Keep a stable display/order base (es,de,en) filtered by checked.
+    // Keep a stable display/order base (LANG_ORDER) filtered by checked.
     return LANG_ORDER.filter(function (code) { return checked.indexOf(code) !== -1; });
   }
 
@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     var defaultLang = document.getElementById('default-language').value;
     if (checkedLangs.indexOf(defaultLang) === -1) defaultLang = checkedLangs[0];
-    // Order: es,de,en filtered by checked, with principal moved first.
+    // Order: LANG_ORDER filtered by checked, with principal moved first.
     var languages = [defaultLang].concat(checkedLangs.filter(function (c) { return c !== defaultLang; }));
 
     var btn = document.getElementById('finish-btn');

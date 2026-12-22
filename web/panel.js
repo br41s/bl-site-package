@@ -1581,8 +1581,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var activeContentLang = ""; // "" = default language
   var langFetchToken = 0;
   var langConfigCache = {}; // { [lang]: configObject } separate from siteConfig
-  var LANG_NAMES = { es: "Español", de: "Deutsch", en: "English" };
-  var LANG_ORDER = ["es", "de", "en"];
+  var LANG_NAMES = { es: "Español", de: "Deutsch", en: "English", fr: "Français" };
+  var LANG_ORDER = ["es", "de", "en", "fr"];
 
   function normalizeDefaultLang(cfg) {
     return (cfg && cfg.default_language) ? String(cfg.default_language) : "es";

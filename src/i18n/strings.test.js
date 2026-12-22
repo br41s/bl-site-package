@@ -3,19 +3,21 @@ import assert from "node:assert/strict";
 import es from "./strings/es.js";
 import de from "./strings/de.js";
 import en from "./strings/en.js";
+import fr from "./strings/fr.js";
 import { stringsFor } from "./strings/index.js";
 
 describe("i18n strings", () => {
-  it("es/de/en have identical key sets", () => {
+  it("es/de/en/fr have identical key sets", () => {
     const esKeys = Object.keys(es).sort();
     const deKeys = Object.keys(de).sort();
     const enKeys = Object.keys(en).sort();
     assert.deepEqual(deKeys, esKeys);
     assert.deepEqual(enKeys, esKeys);
+    assert.deepEqual(Object.keys(fr).sort(), esKeys);
   });
 
   it("no empty value", () => {
-    for (const [lang, dict] of Object.entries({ es, de, en })) {
+    for (const [lang, dict] of Object.entries({ es, de, en, fr })) {
       for (const [key, value] of Object.entries(dict)) {
         assert.equal(typeof value, "string", `${lang}.${key} type`);
         assert.ok(value.length > 0, `${lang}.${key} empty`);
@@ -64,6 +66,7 @@ describe("i18n strings", () => {
   it("stringsFor falls back to es", () => {
     assert.equal(stringsFor("de").nav_about, "Über uns");
     assert.equal(stringsFor("en").nav_about, "About us");
+    assert.equal(stringsFor("fr").nav_about, "Qui sommes-nous");
     assert.equal(stringsFor("xx").nav_about, "Quiénes somos");
   });
 });

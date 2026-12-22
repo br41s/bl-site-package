@@ -1,0 +1,61 @@
+{#- Identity per art. 10 LSSI-CE. Every fact comes from the business's own
+    config (panel → Mi sitio → Notificaciones → Datos legales); nothing here
+    names the company that builds or hosts the site. -#}
+{%- set titular = site.legal_name or site.company_name or "Le titulaire de ce site web" %}
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Mentions légales</h1>
+{{ i18n.pages.legal | legalNotice("fr", "aviso_legal", i18n.default) | safe }}
+
+  <div class="site-page-desc legal-doc reveal">
+
+    <h2>1. Identification</h2>
+    <p>Conformément à l'article 10 de la loi espagnole 34/2002 relative aux services de la société de l'information et au commerce électronique (LSSI-CE), nous vous informons que ce site web appartient à :</p>
+    <ul>
+      <li><strong>Titulaire :</strong> {{ titular }}</li>
+      {%- if site.legal_id %}
+      <li><strong>Numéro d'identification fiscale (NIF) :</strong> {{ site.legal_id }}</li>
+      {%- endif %}
+      {%- if site.legal_address %}
+      <li><strong>Adresse :</strong> {{ site.legal_address }}</li>
+      {%- endif %}
+      {%- if site.legal_email %}
+      <li><strong>E-mail :</strong> <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a></li>
+      {%- endif %}
+      {%- if site.biz_phone %}
+      <li><strong>Téléphone :</strong> {{ site.biz_phone }}</li>
+      {%- endif %}
+      {%- if site.legal_registry %}
+      <li><strong>Immatriculation au registre :</strong> {{ site.legal_registry }}</li>
+      {%- endif %}
+    </ul>
+    {%- if not site.legal_email %}
+    <p>Vous pouvez nous écrire au moyen du <a href="{{ site.paths.contacto }}">formulaire de contact</a>.</p>
+    {%- endif %}
+
+    <h2>2. Objet et acceptation</h2>
+    <p>Ce site web présente l'activité de {{ titular }}{% if products.length %}, son catalogue de produits et la possibilité de passer des commandes{% endif %}. Sa consultation est libre et gratuite et implique l'acceptation des présentes mentions légales. {% if products.length %}Les achats sont en outre régis par les <a href="/condiciones">Conditions de vente</a>.{% endif %}</p>
+
+    <h2>3. Utilisation du site</h2>
+    <p>Vous vous engagez à utiliser le site de manière licite et à ne rien faire qui puisse l'endommager, le surcharger ou empêcher d'autres personnes de l'utiliser, comme introduire du code malveillant ou extraire son contenu de façon massive et automatisée.</p>
+
+    <h2>4. Propriété intellectuelle et industrielle</h2>
+    <p>Les textes, designs, logos et autres contenus propres au site appartiennent à {{ titular }} ou aux personnes qui en ont autorisé l'utilisation. Il est interdit de les reproduire, de les distribuer ou de les transformer sans autorisation, sauf pour un usage personnel et privé.</p>
+    {%- if products.length %}
+    <p>Les noms, marques, photographies et descriptions des produits appartiennent à leurs fabricants ou distributeurs et ne sont affichés que pour identifier les produits que nous proposons.</p>
+    {%- endif %}
+
+    <h2>5. Responsabilité</h2>
+    <p>Nous veillons à ce que les informations du site soient exactes et à jour, mais elles peuvent contenir des erreurs ou des omissions. {% if products.length %}Si un prix comporte une erreur manifeste, nous vous en informerons avant de donner suite à votre commande, comme l'expliquent les <a href="/condiciones">Conditions de vente</a>. {% endif %}Nous ne répondons pas des interruptions du service dues à des causes techniques, à la maintenance ou à des circonstances indépendantes de notre volonté.</p>
+
+    <h2>6. Liens vers d'autres sites</h2>
+    <p>Les liens vers des sites tiers sont fournis à titre indicatif uniquement. Nous ne contrôlons pas leur contenu et n'en sommes pas responsables ; si nous apprenons qu'un lien mène à un contenu illicite, nous le retirerons.</p>
+
+    <h2>7. Données personnelles et cookies</h2>
+    <p>Le traitement de vos données personnelles est expliqué dans la <a href="{{ site.paths.privacidad }}">Politique de confidentialité</a>, et ce que ce site enregistre dans votre navigateur, dans la <a href="{{ site.paths.cookies }}">Politique de cookies</a>.</p>
+
+    <h2>8. Droit applicable et juridiction</h2>
+    <p>Les présentes mentions légales sont régies par le droit espagnol. Si vous êtes un consommateur, vous pouvez saisir les tribunaux de votre domicile. Dans les autres cas, les parties se soumettent aux tribunaux du domicile du titulaire.</p>
+
+    <p class="legal-updated">Dernière mise à jour : 2 octobre 2026.</p>
+  </div>
+</div></main>

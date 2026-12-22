@@ -40,6 +40,7 @@ const DEFAULT_LANGUAGE_NAMES = {
   es: "español",
   de: "alemán",
   en: "inglés",
+  fr: "francés",
 };
 
 // OpenRouter's non-streaming completions endpoint can hold a connection open
