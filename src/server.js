@@ -194,19 +194,15 @@ app.use(
   }),
 );
 
-// Same place, same reason: a brand or category page is built only while it has
-// a product, so the URL of one that emptied stops answering (see
+// Same place, same reason: a listing page is built only while it has a product,
+// so the URL of one that emptied stops answering (see
 // src/discontinued-products.js).
-const brandNames = db.prepare(
-  "SELECT DISTINCT brand AS name FROM products WHERE brand IS NOT NULL AND brand != ''",
-);
 const categoryNames = db.prepare(
   "SELECT DISTINCT category AS name FROM products WHERE category IS NOT NULL AND category != ''",
 );
 app.use(
   emptyListingHandler({
-    findNames: (kind) =>
-      (kind === "marca" ? brandNames : categoryNames).all().map((row) => row.name),
+    findCategoryNames: () => categoryNames.all().map((row) => row.name),
   }),
 );
 

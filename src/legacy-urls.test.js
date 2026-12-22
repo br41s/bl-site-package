@@ -76,6 +76,13 @@ describe("legacy shop URLs", () => {
     await expectRedirect(get, "/searchcat/PStores?searchString&codCategory=29", "/productos/");
   });
 
+  test("the old legal page and the junk quoted link have somewhere to go", async () => {
+    const get = await serve();
+    await expectRedirect(get, "/legal-conditions.html", "/condiciones");
+    await expectRedirect(get, "/'https://www.hp.com/learn/ds/'", "/productos/");
+    await expectRedirect(get, "/%27https://www.hp.com/learn/ds/%27", "/productos/");
+  });
+
   test("this site's own URLs and non-GET requests are left alone", async () => {
     const get = await serve();
     for (const path of ["/productos/", "/productos/172667-bloc-musica-y-canto.html", "/producto", "/servicios"]) {

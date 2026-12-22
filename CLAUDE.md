@@ -409,7 +409,9 @@ reported ~1,000 of them as 404 (2026-10-20): `/product/<id>-….html` and any `P
 URL carrying `codProduct=<id>` go to `/productos/<slug>` (the feed id is the `sku`; the clean form, never `.html`), a
 `/cat/<n>-<slug>.html` or `/searchcat/…` category goes to `/productos/categoria/<slug>/`
 when that page is built, and everything else (filtered listings, products no longer sold,
-categories we do not have) goes to `/productos/`. Targets carry the trailing slash on
+categories we do not have) goes to `/productos/`. The old `/legal-conditions.html` goes to
+`/condiciones`, and a path that is a quoted link (`/'https://…'`, indexed from a broken
+feed description) to `/productos/`. Targets carry the trailing slash on
 purpose: the static mount adds a second 301 to a directory without one. Nothing else matches, so the site's own
 URLs are untouched. Use the `redirects` table for one-off dead paths, not for these.
 
@@ -430,12 +432,15 @@ crawled them while absent and Search Console failed the 404 validation on 229 of
 `/productos/categoria/<slug>/` if that page is built, else `/productos/`. A slug with no
 row stays a 404. The cause, a sync that drops those blocks intermittently, is not fixed here.
 
-**The same holds for brand and category pages** (`emptyListingHandler`, same file): one
-that lost its last active product is no longer built (`/productos/marca/sprintjet/` failed
-the next validation, 2026-11-28). If any product row still carries a brand or category
-with that slug it answers a 302 to `/productos/`; an unknown slug stays a 404. The slug
-sets are cached for a minute: building one costs ~15 ms of event loop on 20,000 products,
-and anyone can ask for a made-up brand. Hidden rows count on purpose (they are the point).
+**The same holds for listing pages** (`emptyListingHandler`, same file), which are built
+only while they have a product. An unbuilt **brand page** (`/productos/marca/<slug>/`) or
+**numbered shop page** (`/productos/343/`, past the end after the catalogue shrank; failed
+the validation on 2026-12-19) answers a 302 to `/productos/` whatever the slug: the feed
+renames brands and overwrites the old name (Sprintjet became Evolution), so no row can
+recognise it, and Google only knows the ones that existed (Brais, 2026-12-22). A
+**category** does so only while some product row, hidden ones included, carries it; an
+unknown one stays a 404. The category slug set is cached for a minute: building it costs
+~15 ms of event loop on 20,000 products.
 
 **A feed link wrapped in stray quotes is repaired at build time**
 (`src/content/product-description.js`, the sanitizer for product descriptions): an href
