@@ -64,6 +64,8 @@ export function buildManifest() {
       // Every PUT /api/blog/posts/:id stores the body it replaced (panel →
       // Blog → Historial) and honours base_hash.
       revisions: "native",
+      // PUT /api/blog/posts/:id takes google_noindex (hide a post from Google).
+      hide_from_google: true,
       // Every write to a page text or the Servicios blocks keeps the value it
       // replaced (panel → Mi sitio → Páginas → Historial de cambios). POST
       // /api/site/texts takes an optional `author` for that history.

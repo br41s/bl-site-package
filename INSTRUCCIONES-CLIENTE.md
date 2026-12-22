@@ -49,6 +49,7 @@ Gestiona los artículos de tu web:
 - **Editar** — modifica cualquier artículo existente
 - **Publicar / Despublicar** — controla qué artículos ven tus visitantes
 - **Historial** — mira cómo estaba un artículo antes de cada cambio, y vuelve atrás si hace falta
+- **Ocultar a Google** — el artículo sigue en tu web y en tu blog, pero Google deja de mostrarlo, también en sus traducciones. Úsalo con los artículos que no tratan de lo que vendes: ayuda a que Google entienda a qué te dedicas. Google puede tardar unas semanas en aplicarlo. Con **Mostrar en Google** vuelves atrás
 - **Eliminar** — borra artículos que ya no necesites
 
 #### Volver atrás en los textos de tus páginas

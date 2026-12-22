@@ -971,17 +971,26 @@ document.addEventListener("DOMContentLoaded", function () {
               var code = p.lang || normalizeDefaultLang(siteConfig);
               langBadge = '<span class="lang-badge">' + escapeHtml(code) + "</span>";
             }
+            var hidden = Boolean(p.google_noindex);
+            var googleBadge = hidden
+              ? '<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:20px;font-size:0.75rem;font-weight:600">Oculto a Google</span>'
+              : "";
             return (
               '<div class="article-row"><div class="article-row-info"><span class="article-row-title">' +
               escapeHtml(p.title) +
               "</span>" +
               langBadge +
               badge +
+              googleBadge +
               '</div><div class="article-row-actions"><button class="btn-ghost-sm" data-edit="' +
               p.id +
               '">Editar</button><button class="btn-ghost-sm" data-history="' +
               p.id +
-              '">Historial</button><button class="btn-ghost-sm btn-danger" data-delete="' +
+              '">Historial</button><button class="btn-ghost-sm" data-google="' +
+              p.id +
+              '">' +
+              (hidden ? "Mostrar en Google" : "Ocultar a Google") +
+              '</button><button class="btn-ghost-sm btn-danger" data-delete="' +
               p.id +
               '">Eliminar</button></div></div>'
             );
@@ -1017,6 +1026,35 @@ document.addEventListener("DOMContentLoaded", function () {
               return p.id == btn.dataset.history;
             });
             loadHistory(btn.dataset.history, post ? post.title : "");
+          });
+        });
+        list.querySelectorAll("[data-google]").forEach(function (btn) {
+          btn.addEventListener("click", async function () {
+            var post = posts.find(function (p) {
+              return p.id == btn.dataset.google;
+            });
+            if (!post) return;
+            var hide = !post.google_noindex;
+            if (
+              hide &&
+              !confirm(
+                "El artículo seguirá en tu web y en tu blog, pero Google dejará de mostrarlo, también en sus traducciones. Puede tardar unas semanas. ¿Ocultarlo a Google?",
+              )
+            )
+              return;
+            btn.disabled = true;
+            try {
+              var res = await fetch("/api/blog/posts/" + post.id, {
+                method: "PUT",
+                headers: authHeaders(),
+                body: JSON.stringify({ google_noindex: hide, author: "panel" }),
+              });
+              if (!res.ok) throw new Error("http " + res.status);
+              loadArticles();
+            } catch {
+              btn.disabled = false;
+              alert("No se pudo guardar el cambio. Inténtalo de nuevo.");
+            }
           });
         });
         list.querySelectorAll("[data-delete]").forEach(function (btn) {

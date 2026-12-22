@@ -51,6 +51,7 @@ Manage your website's posts:
 - **Editar** (Edit): change any existing post
 - **Publicar / Despublicar** (Publish / Unpublish): control which posts your visitors see
 - **Historial** (History): see how a post was before each change, and go back if needed
+- **Ocultar a Google** (Hide from Google): the post stays on your website and in your blog, but Google stops showing it, its translations included. Use it for posts that are not about what you sell: it helps Google understand what you do. Google can take a few weeks to apply it. **Mostrar en Google** (Show in Google) undoes it
 - **Eliminar** (Delete): remove posts you no longer need
 
 #### Going back in the texts of your pages

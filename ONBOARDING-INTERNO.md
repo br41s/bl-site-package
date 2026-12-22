@@ -36,6 +36,8 @@ Runbook del runner (instalación, tareas, avisos): [`ops/README.md`](https://git
 - [ ] Enviar formulario de recogida de datos al cliente (ver FORMULARIO-CLIENTE.md)
 - [ ] Confirmar plan de web, nivel de inteligencia y agentes adicionales elegidos (del formulario, o de su selección en biglobster.top/agentes-en-alquiler.html si vino por ahí)
 - [ ] Confirmar en qué plataforma está su web: una web de BigLobster sigue este checklist; **una web en WordPress no lleva instancia**, ver [Clientes con WordPress](#clientes-con-wordpress-sin-instancia); cualquier otra plataforma, todavía no (su camino es la oferta de web gratis o Site Launch)
+- [ ] Confirmar los 3-5 temas que venden y por los que quieren que se les encuentre (del formulario). Es la lista cerrada de los agentes que escriben: se pasa al alta de Hermes con `--topics`
+- [ ] Pedir acceso a Google Search Console: el cliente añade nuestra cuenta de servicio como usuario **Restringido** (Ajustes → Usuarios y permisos). La alta por la web muestra los pasos y la dirección al terminar. La primera revisión del lunes guarda los datos de partida
 - [ ] Confirmar si tienen dominio propio o necesitan uno
 - [ ] Confirmar email donde quieren recibir los mensajes de contacto
 - [ ] Confirmar que tienen logo en PNG, JPG o WebP de máx. 2 MB (mejor PNG con fondo transparente; el panel no acepta SVG)
