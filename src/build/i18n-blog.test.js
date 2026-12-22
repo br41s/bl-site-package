@@ -67,7 +67,9 @@ describe("i18n blog", () => {
       insertArticle({ title: `De post ${i}`, slug: `de-post-${i}`, content: `Inhalt ${i}`, lang: null });
     }
     // The CTA button links a fixed page by its Spanish path, as the agents wrote it (s-iwo6rc).
-    db.prepare("UPDATE articles SET cta_url = '/contacto' WHERE slug IN ('steuern', 'impuestos')").run();
+    // The German one as Site Launch stores it: an absolute URL on the site's own host.
+    db.prepare("UPDATE articles SET cta_url = 'https://x.example/contacto' WHERE slug = 'steuern'").run();
+    db.prepare("UPDATE articles SET cta_url = '/contacto' WHERE slug = 'impuestos'").run();
     const b = build();
 
     assert.equal(b.exists("blog/steuern.html"), true);
@@ -76,6 +78,7 @@ describe("i18n blog", () => {
       const html = b.read(file);
       assert.ok(html.includes('<a href="/kontakt" class="site-btn site-post-cta"'), file);
       assert.ok(!html.includes('href="/contacto"'), file);
+      assert.ok(!html.includes("x.example/contacto"), file);
     }
     assert.equal(b.exists("es/blog/impuestos.html"), true);
     assert.equal(b.exists("en/blog/taxes.html"), false);

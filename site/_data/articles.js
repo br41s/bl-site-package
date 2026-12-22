@@ -139,8 +139,9 @@ export default function () {
       lang,
       url,
       alternates,
-      // The CTA button links a fixed page by path like a body link does (/contacto on a German site).
-      cta_url: localizePath(cta.url, lang, i18n),
+      // The CTA button links a fixed page by path like a body link does (/contacto on a German site),
+      // also when the agent stored it as an absolute URL on this same site.
+      cta_url: localizePath(cta.url, lang, i18n, site.site_url),
       cta_label: cta.label,
       contentHtml: localizeLinks(renderCatalogueLinks(formatContent(a.content, { catalogueImages }), lookup), lang, i18n),
       dateEs: new Date(a.created_at).toLocaleDateString("es-ES"),
