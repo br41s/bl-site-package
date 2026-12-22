@@ -94,10 +94,10 @@ La especificación completa está en `DESIGN.md` (§2 y §11).
 
 ## Idiomas
 
-Opcional: español, alemán e inglés (`site_languages`, `default_language`). Sin ninguna de
+Opcional: español, alemán, inglés y francés (`site_languages`, `default_language`). Sin ninguna de
 las dos claves la web es la de siempre, solo en español y con las mismas URL.
 
-- El idioma principal va en la raíz; los demás en `/de/` y `/en/`, con las URL de las
+- El idioma principal va en la raíz; los demás en `/de/`, `/en/` y `/fr/`, con las URL de las
   páginas traducidas (`/de/ueber-uns`, `/en/about-us`…). Solo `/setup` elige el idioma
   principal: cambiarlo después movería todas las URL. El setup y el panel lo avisan
   con un «Importante».
@@ -115,7 +115,7 @@ las dos claves la web es la de siempre, solo en español y con las mismas URL.
 - Cada página lleva `<html lang>`, su canonical, `hreflang` recíprocos con `x-default` y
   un selector de idioma; el sitemap incluye todas las versiones.
 - El catálogo, el carrito, el área de profesionales, las condiciones de venta y el panel
-  siguen solo en español. Los textos legales están en los tres idiomas; cada uno que
+  siguen solo en español. Los textos legales están en los cuatro idiomas; cada uno que
   no está en el idioma principal remite a la versión del idioma
   principal como la que prevalece. Los textos legales son una plantilla básica para quien
   aún no tiene web: no son asesoramiento jurídico, y si el cliente tiene los suyos,

@@ -78,7 +78,7 @@ describe("renderFaqAccordions", () => {
   });
 
   test("German and English FAQ headings work like the Spanish one, in the accordion and the JSON-LD", () => {
-    for (const heading of ["Häufige Fragen", "Häufig gestellte Fragen", "Frequently asked questions"]) {
+    for (const heading of ["Häufige Fragen", "Häufig gestellte Fragen", "Frequently asked questions", "Questions fréquentes", "Foire aux questions"]) {
       const md = `## ${heading}\n\n### Q1?\n\nA1.\n\n### Q2?\n\nA2.`;
       const out = render(md);
       assert.equal((out.match(/<details/g) || []).length, 2, heading);

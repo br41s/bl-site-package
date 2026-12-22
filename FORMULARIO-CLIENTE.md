@@ -111,7 +111,7 @@ después desde el panel.
 - Estilo: Cálida (cercana, formas redondeadas) / Editorial (como una revista) /
   Studio (atrevido, bloques de color) / Despacho (profesional, contacto siempre a la
   vista) / Clásico (sobrio, fondo blanco)
-- Idiomas de la web: Español / Deutsch / English (marca todos los que quieras)
+- Idiomas de la web: Español / Deutsch / English / Français (marca todos los que quieras)
 - Idioma principal (el que se ve al entrar en tu dominio; no se puede cambiar después):
 
 Si eliges más de un idioma, envíanos los textos del punto 2 en cada idioma: una página

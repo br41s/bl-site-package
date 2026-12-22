@@ -2,6 +2,7 @@ export const SUPPORTED_LANGUAGES = {
   es: { label: "Español", locale: "es-ES", hreflang: "es" },
   de: { label: "Deutsch", locale: "de-DE", hreflang: "de" },
   en: { label: "English", locale: "en-GB", hreflang: "en" },
+  fr: { label: "Français", locale: "fr-FR", hreflang: "fr" },
 };
 
 export const PAGE_SLUGS = {
@@ -34,6 +35,16 @@ export const PAGE_SLUGS = {
     privacidad: "/privacy",
     cookies: "/cookies",
     uso_ia: "/ai-use",
+  },
+  fr: {
+    quienes: "/qui-sommes-nous",
+    servicios: "/services",
+    contacto: "/contact",
+    blog: "/blog",
+    aviso_legal: "/mentions-legales",
+    privacidad: "/confidentialite",
+    cookies: "/cookies",
+    uso_ia: "/usage-ia",
   },
 };
 

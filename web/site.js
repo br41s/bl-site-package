@@ -16,6 +16,9 @@ var SITE_I18N = {
     toc_title: "Contenido del artículo",
     contact_error: "No se pudo enviar el mensaje.",
     contact_sent: "Gracias. Hemos recibido tu mensaje.",
+    zoom_open: "Ampliar",
+    zoom_close: "Cerrar",
+    zoom_label: "Infografia ampliada",
   },
   de: {
     theme_light: "Zum hellen Modus wechseln",
@@ -24,6 +27,9 @@ var SITE_I18N = {
     toc_title: "Inhalt des Artikels",
     contact_error: "Die Nachricht konnte nicht gesendet werden.",
     contact_sent: "Vielen Dank. Wir haben Ihre Nachricht erhalten.",
+    zoom_open: "Vergrößern",
+    zoom_close: "Schließen",
+    zoom_label: "Vergrößerte Infografik",
   },
   en: {
     theme_light: "Switch to light mode",
@@ -32,6 +38,20 @@ var SITE_I18N = {
     toc_title: "Article contents",
     contact_error: "The message could not be sent.",
     contact_sent: "Thank you. We've received your message.",
+    zoom_open: "Enlarge",
+    zoom_close: "Close",
+    zoom_label: "Enlarged infographic",
+  },
+  fr: {
+    theme_light: "Passer en mode clair",
+    theme_dark: "Passer en mode sombre",
+    toc_label: "Table des matières",
+    toc_title: "Sommaire de l'article",
+    contact_error: "Le message n'a pas pu être envoyé.",
+    contact_sent: "Merci. Nous avons bien reçu votre message.",
+    zoom_open: "Agrandir",
+    zoom_close: "Fermer",
+    zoom_label: "Infographie agrandie",
   },
 };
 function siteT(key) {
@@ -239,10 +259,7 @@ function initProductGallery() {
 function initInfographicZoom() {
   var figures = document.querySelectorAll(".article-infographic");
   if (!figures.length) return;
-  var isEs = document.documentElement.lang !== "en";
-  var T = isEs
-    ? { open: "Ampliar", close: "Cerrar", label: "Infografia ampliada" }
-    : { open: "Enlarge", close: "Close", label: "Enlarged infographic" };
+  var T = { open: siteT("zoom_open"), close: siteT("zoom_close"), label: siteT("zoom_label") };
 
   Array.prototype.forEach.call(figures, function (fig) {
     // Una infografia poster son DOS nodos: la lamina <img> y la capa de datos
