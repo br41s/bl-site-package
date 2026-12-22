@@ -20,11 +20,18 @@ const SHOP_PAGE = /^\/(?:product\/|searchcat\/)?PStores(?:;[^?]*)?$/;
 // With the trailing slash: the static mount answers a directory without one
 // with a second 301, so a bare `/productos` made every redirect two hops.
 const SHOP = "/productos/";
+const LEGAL_PAGE = "/legal-conditions.html";
+// A feed description once linked `'https://…'` with the quotes in the href, so
+// Google indexed it as a path of this site (the link is repaired since 1.31.3).
+const QUOTED_LINK = /^\/(?:'|%27)https?:/;
 
 // `findSoldSlug(sku)` → slug of a product we still sell, else undefined.
 // `categoryExists(slug)` → whether /productos/categoria/<slug> is built.
 export function legacyTarget(url, { findSoldSlug, categoryExists }) {
   const { pathname, searchParams } = new URL(url, "http://x");
+
+  if (pathname === LEGAL_PAGE) return "/condiciones";
+  if (QUOTED_LINK.test(pathname)) return SHOP;
 
   const product = pathname.match(PRODUCT_PAGE);
   const shop = SHOP_PAGE.test(pathname);

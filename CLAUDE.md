@@ -409,7 +409,9 @@ reported ~1,000 of them as 404 (2026-10-20): `/product/<id>-….html` and any `P
 URL carrying `codProduct=<id>` go to `/productos/<slug>` (the feed id is the `sku`; the clean form, never `.html`), a
 `/cat/<n>-<slug>.html` or `/searchcat/…` category goes to `/productos/categoria/<slug>/`
 when that page is built, and everything else (filtered listings, products no longer sold,
-categories we do not have) goes to `/productos/`. Targets carry the trailing slash on
+categories we do not have) goes to `/productos/`. The old `/legal-conditions.html` goes to
+`/condiciones`, and a path that is a quoted link (`/'https://…'`, indexed from a broken
+feed description) to `/productos/`. Targets carry the trailing slash on
 purpose: the static mount adds a second 301 to a directory without one. Nothing else matches, so the site's own
 URLs are untouched. Use the `redirects` table for one-off dead paths, not for these.
 
