@@ -9,6 +9,7 @@
 // that page is not built in the body's language. Paths that already point at the right page, and
 // every other link, are left byte for byte: a single-language Spanish site sees no change.
 import { PAGE_SLUGS, SUPPORTED_LANGUAGES, pagePath } from "./languages.js";
+import { isSameSiteUrl } from "../content/same-site.js";
 
 // Which i18n.pages list says whether a page key is built in a language.
 const LIST_OF = {
@@ -66,9 +67,20 @@ const PATH = /^(\/[^?#]*?)(\/?)([?#].*)?$/;
  * One site-relative URL (a post's `cta_url`) pointed at `lang`'s path for the fixed page it names,
  * by the same rule as `localizeLinks`. Anything else, absolute URLs included, comes back unchanged.
  */
-export function localizePath(url, lang, i18n) {
+export function localizePath(url, lang, i18n, siteUrl) {
   if (!url || !i18n || typeof url !== "string" || url.startsWith("//")) return url;
-  const m = PATH.exec(url);
+  // The Site Launch agent stores a CTA as an absolute URL on the site's own host
+  // (https://<site>/contacto): read it by its path, and answer the localized path.
+  let path = url;
+  if (siteUrl && /^https?:\/\//i.test(url) && isSameSiteUrl(url, siteUrl)) {
+    try {
+      const u = new URL(url);
+      path = u.pathname + u.search + u.hash;
+    } catch {
+      return url;
+    }
+  }
+  const m = PATH.exec(path);
   if (!m) return url;
   const target = targetFor(m[1], lang, i18n);
   return target === null ? url : target + (m[3] || "");

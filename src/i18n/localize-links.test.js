@@ -34,4 +34,12 @@ test("a post's CTA URL follows the same rule as a body link (s-iwo6rc, 2026-12-2
     assert.equal(localizePath(url, "de", deSite), url);
   }
   assert.equal(localizePath("/contacto", "es", esOnly), "/contacto");
+  // An absolute URL on the site's own host (what Site Launch stores) is read by its path.
+  const own = "https://www.x.example";
+  assert.equal(localizePath("https://x.example/contacto", "de", deSite, own), "/kontakt");
+  assert.equal(localizePath("https://x.example/contacto?utm=x#f", "es", deSite, own), "/es/contacto?utm=x#f");
+  for (const url of ["https://e.com/contacto", "https://x.example/productos/x", "https://x.example/es/contacto"]) {
+    assert.equal(localizePath(url, "es", deSite, own), url);
+  }
+  assert.equal(localizePath("https://x.example/contacto", "es", esOnly, own), "https://x.example/contacto");
 });
