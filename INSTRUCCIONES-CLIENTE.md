@@ -7,7 +7,7 @@ Bienvenido a tu nuevo sitio web. Esta guía explica cómo gestionar tu web, publ
 Tu panel de administración está en:
 **https://tudominio.com/panel**
 
-La contraseña del panel la eliges tú en el primer paso del alta, y no te la enviamos por email: guárdala en un lugar seguro. Cuando tu web está lista, la dirección del panel aparece en la página de alta y te llega también por email, al email que diste en el formulario. Si olvidas la contraseña, responde a ese email y te ayudamos.
+La contraseña del panel la eliges tú en el primer paso del alta, y no te la enviamos por email: guárdala en un lugar seguro. Cuando tu web está lista, la dirección del panel aparece en la página de alta y te llega también por email, al email que diste en el formulario. Si olvidas la contraseña, ese email trae un enlace para crear una nueva: te enviamos a tu email un enlace que vale una hora, eliges la contraseña nueva y sirve desde ese momento en el panel y para tus agentes.
 
 Si instalaste la web tú mismo con el asistente de configuración, la contraseña es la que elegiste en él.
 
@@ -277,10 +277,10 @@ Los cambios de DNS tardan a veces unas horas en verse. Mientras tanto, y tambié
 ## Preguntas frecuentes
 
 **¿Olvidé mi contraseña, qué hago?**
-Contacta con tu proveedor de servicio para que restablezca la contraseña desde el servidor.
+Usa el enlace para crear una contraseña nueva del email con el que te llegó tu panel. Si tu web no se creó con ese alta, contacta con tu proveedor de servicio para que la restablezca.
 
 **¿Puedo cambiar la contraseña del panel?**
-Actualmente la contraseña se cambia desde el servidor. Próximamente estará disponible desde el propio panel.
+Sí, con ese mismo enlace, cuando quieras. El panel no tiene un campo para cambiarla porque tus agentes entran con la misma contraseña: el enlace la cambia en tu web y en tus agentes a la vez.
 
 **¿El agente de IA tiene coste?**
 El modelo por defecto (Claude Haiku 5.5, `anthropic/claude-haiku-5.5`) es de pago, con un coste muy bajo por uso (normalmente céntimos por artículo) que se carga a tu cuenta de OpenRouter, por lo que necesitas crédito en ella. Si tu web está en varios idiomas, cada idioma más es una consulta más por artículo, normalmente de una fracción de céntimo. En la sección Modelo IA puedes elegir otro modelo, también gratuito. Si tienes crédito en OpenRouter y está saturado, el agente sigue contestando con un modelo gratuito de reserva, pero ese no prepara cambios en tu web.

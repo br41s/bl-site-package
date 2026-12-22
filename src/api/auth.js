@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
-import { getConfig } from '../db/database.js';
+import { getConfig, setConfig } from '../db/database.js';
+import { requireAuth } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import {
   getTurnstileSettings,
@@ -65,5 +66,30 @@ router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
 
   res.json({ token, companyName });
 }));
+
+// The panel has one shared password, which BigLobster's agents also sign in with. Only a caller
+// already signed in can replace it: Hermes' password page (/conectar/contrasena, reached from the
+// welcome e-mail) signs in with the current one, saves the new one here and then in the agents'
+// profile, so the site and the agents never disagree. The panel offers no field for it, on
+// purpose: a customer changing it there would lock the agents out. A deploy whose password comes
+// from PANEL_PASSWORD cannot change it here (the environment would win at the next login).
+// Existing panel sessions stay valid until their token expires (24 h).
+export const PANEL_PASSWORD_MIN = 8; // the same floor as /api/setup
+export const PANEL_PASSWORD_MAX = 200;
+
+router.post('/password', requireAuth, (req, res) => {
+  if (process.env.PANEL_PASSWORD) {
+    return res.status(409).json({ error: 'password_from_env' });
+  }
+  const { password } = req.body || {};
+  if (typeof password !== 'string' || password.length > PANEL_PASSWORD_MAX
+      || password.length < PANEL_PASSWORD_MIN || !password.trim()) {
+    return res.status(400).json({
+      error: `La contraseña debe tener entre ${PANEL_PASSWORD_MIN} y ${PANEL_PASSWORD_MAX} caracteres`,
+    });
+  }
+  setConfig('panel_password', password, { rebuild: false }); // no page reads it
+  res.json({ success: true });
+});
 
 export default router;

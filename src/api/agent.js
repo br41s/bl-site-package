@@ -80,6 +80,8 @@ export function buildManifest() {
       // test:true on /api/contact and /api/reservations (daily maintenance).
       test_mode: true,
       publish_modes: ["live", "draft"],
+      // POST /api/auth/password, signed in: Hermes' password page replaces the panel password.
+      panel_password_change: true,
     },
     pages: PAGES.map((p) => ({
       key: p.key,

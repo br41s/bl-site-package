@@ -70,6 +70,7 @@ test("a plain single-language site without a catalogue", async () => {
   assert.equal(body.capabilities.buy_buttons, "none");
   assert.equal(body.capabilities.translations, "none");
   assert.deepEqual(body.capabilities.publish_modes, ["live", "draft"]);
+  assert.equal(body.capabilities.panel_password_change, true);
   assert.equal(body.routes.products, null);
   const pages = Object.fromEntries(body.pages.map((p) => [p.key, p.configured]));
   assert.deepEqual(pages, { index: true, quienes: false, servicios: false, contacto: false });
