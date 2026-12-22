@@ -82,12 +82,18 @@ check() {
 # Security gate: the path must NOT be downloadable. A 200 is a hard fail — it
 # means the web docroot is exposing an app-internal file (the Shoroban incident:
 # nginx served the app root, so GET /data/app.db returned the whole SQLite DB —
-# panel password, JWT secret, contact messages). Anything non-200 (404/403/000)
-# passes.
+# panel password, JWT secret, contact messages). Any other HTTP status passes;
+# no response at all fails, because it proves nothing about the file.
 check_absent() {
   desc="$1"; path="$2"
   url="$BASE$path"
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} "$url" 2>/dev/null || echo "000")
+  # curl writes 000 itself when nothing answers, so no `|| echo` here.
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} "$url" 2>/dev/null)
+  if [ "${code:-000}" = "000" ]; then
+    echo "FAIL  $desc — $path → no response (not verified)"
+    fails=$((fails + 1))
+    return
+  fi
   if [ "$code" = "200" ]; then
     echo "FAIL  $desc — $path → HTTP 200 (MUST NOT be downloadable — docroot is exposing app internals)"
     fails=$((fails + 1))
