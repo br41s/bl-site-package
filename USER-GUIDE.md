@@ -9,7 +9,7 @@ Welcome to your new website. This guide explains how to manage your site, publis
 Your admin panel is at:
 **https://yourdomain.com/panel**
 
-You choose the panel password yourself in the first step of the set-up, and we don't e-mail it to you: keep it somewhere safe. When your website is ready, the panel's address appears on the set-up page and is also e-mailed to you, at the address you gave in the form. If you forget the password, reply to that e-mail and we'll help you.
+You choose the panel password yourself in the first step of the set-up, and we don't e-mail it to you: keep it somewhere safe. When your website is ready, the panel's address appears on the set-up page and is also e-mailed to you, at the address you gave in the form. If you forget the password, that e-mail has a link to create a new one: we e-mail you a link that works for one hour, you choose the new password and it works from then on in the panel and for your agents.
 
 If you installed the website yourself with the set-up wizard, the password is the one you chose there.
 
@@ -279,10 +279,10 @@ DNS changes sometimes take a few hours to show. Meanwhile, and afterwards too, y
 ## Frequently asked questions
 
 **I forgot my password, what do I do?**
-Contact your service provider so they can reset the password from the server.
+Use the link to create a new password in the e-mail your panel came in. If your website was not created through that set-up, contact your service provider so they can reset it.
 
 **Can I change the panel password?**
-At the moment the password is changed from the server. It will soon be possible from the panel itself.
+Yes, with that same link, whenever you like. The panel has no field to change it because your agents sign in with the same password: the link changes it on your website and for your agents at once.
 
 **Does the AI agent cost anything?**
 The default model (Claude Haiku 5.5, `anthropic/claude-haiku-5.5`) is paid, with a very low cost per use (normally cents per post) charged to your OpenRouter account, so you need credit there. If your website is in several languages, each extra language is one more request per post, normally a fraction of a cent. In the Modelo IA section you can choose another model, including a free one. If you have credit on OpenRouter and the model is busy, the agent keeps answering with a free backup model, but that one does not prepare changes to your website.

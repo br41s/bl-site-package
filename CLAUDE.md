@@ -312,6 +312,18 @@ The panel's overview lists the undismissed ones (`GET /api/site/notices`) and th
 dismisses one with `POST /api/site/notices/:key/dismiss`. The panel renders every text with
 `textContent` only (never `innerHTML`). Tests: `src/api/notices.test.js`.
 
+## Panel password (`POST /api/auth/password`)
+
+One shared password, which BigLobster's agents also sign in with (`BL_SITE_PANEL_PASSWORD` in the
+Hermes profile), so the panel has no field to change it: a customer changing it there would lock
+every agent out. Since 1.49.0 a signed-in caller can replace it (`src/api/auth.js`, 8-200
+characters, `setConfig(..., {rebuild: false})`, 409 `password_from_env` while `PANEL_PASSWORD` is
+set). The caller is Hermes' `/conectar/contrasena` page, linked from a Site Launch customer's
+welcome e-mail: it e-mails a one-hour link to the customer's address, signs in with the current
+password, saves the new one here and then in the profile (and puts the old one back here if the
+profile write fails). The manifest says `panel_password_change: true`. Existing panel sessions
+stay valid until their 24 h token expires. Tests: `src/api/auth.test.js`.
+
 ## Mi servicio (`service_plan`)
 
 The panel's «Mi servicio» tab lists what the customer contracted, which only BigLobster knows.

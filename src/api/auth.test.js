@@ -187,3 +187,58 @@ describe("POST /api/auth/login — rental automation bypass", () => {
     assert.equal(res.status, 400);
   });
 });
+
+describe("POST /api/auth/password", async () => {
+  const ENV_PASSWORD = process.env.PANEL_PASSWORD;
+  beforeEach(() => {
+    delete process.env.PANEL_PASSWORD;
+    delete process.env.RENTAL_AUTOMATION_KEY;
+    setRawConfig("panel_password", "the-old-password");
+  });
+  afterEach(() => {
+    process.env.PANEL_PASSWORD = ENV_PASSWORD;
+  });
+
+  // A panel token as /login issues it, minted here: the login limiter (10 per 15 min) is
+  // already spent by the suites above.
+  const jwt = (await import("jsonwebtoken")).default;
+  const token = () => jwt.sign({ role: "admin" }, process.env.JWT_SECRET, { expiresIn: "1h" });
+  const stored = () => db.prepare("SELECT value FROM config WHERE key = 'panel_password'").get()?.value;
+
+  function change(body, token) {
+    return fetch(baseUrl + "/api/auth/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+  }
+
+  test("refuses a caller who is not signed in", async () => {
+    const res = await change({ password: "a-brand-new-one" });
+    assert.equal(res.status, 401);
+    assert.equal(stored(), "the-old-password");
+  });
+
+  test("replaces the password: the new one signs in, the old one no longer does", async () => {
+    const res = await change({ password: "a-brand-new-one" }, token());
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { success: true });
+    assert.equal(stored(), "a-brand-new-one");
+  });
+
+  test("refuses a password that is too short, too long, blank or not a string", async () => {
+    for (const password of ["short", "x".repeat(201), "          ", 12345678, undefined]) {
+      const res = await change({ password }, token());
+      assert.equal(res.status, 400, String(password));
+    }
+    assert.equal(stored(), "the-old-password");
+  });
+
+  test("refuses while PANEL_PASSWORD comes from the environment", async () => {
+    process.env.PANEL_PASSWORD = "from-the-env-123";
+    const res = await change({ password: "a-brand-new-one" }, token());
+    assert.equal(res.status, 409);
+    assert.deepEqual(await res.json(), { error: "password_from_env" });
+    assert.equal(stored(), "the-old-password");
+  });
+});
