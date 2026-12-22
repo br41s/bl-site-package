@@ -150,6 +150,14 @@ describe("empty brand and category pages", () => {
     assert.equal(reads, 2);
   });
 
+  test("a numbered shop page past the end of the catalogue goes to the shop", async () => {
+    const { get, calls } = await serveEmptyListings();
+    for (const path of ["/productos/343", "/productos/343/", "/productos/343/index.html"]) {
+      await expectRedirect(get, path, "/productos/");
+    }
+    assert.deepEqual(calls, []);
+  });
+
   test("paths that are not a brand or category page never ask for the names", async () => {
     const { get, calls } = await serveEmptyListings();
     for (const path of ["/productos/", "/productos/123-algo", "/servicios"]) {

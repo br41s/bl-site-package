@@ -34,6 +34,9 @@ export function discontinuedProductHandler({ findCategory, categoryBuilt }) {
 // shop is the useful answer; 302, not 301, because the products may return and
 // the page should win again.
 const EMPTY_LISTING = /^\/productos\/(marca|categoria)\/([a-z0-9-]+)(?:\/(?:index\.html)?)?$/;
+// The shop's numbered pages (site/productos.njk, 60 products each) shrink with
+// the catalogue too: /productos/343/ exists after one sync and not the next.
+const SHOP_PAGE_N = /^\/productos\/\d+(?:\/(?:index\.html)?)?$/;
 
 // `findNames(kind)` → the raw brand names when kind is "marca", the raw
 // category names when it is "categoria".
@@ -51,6 +54,7 @@ export function emptyListingHandler({ findNames, ttlMs = 60_000, now = Date.now 
   }
   return function emptyListing(req, res, next) {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
+    if (SHOP_PAGE_N.test(req.path)) return res.redirect(302, SHOP);
     const listing = req.path.match(EMPTY_LISTING);
     if (!listing) return next();
     const [, kind, slug] = listing;

@@ -436,6 +436,8 @@ the next validation, 2026-11-28). If any product row still carries a brand or ca
 with that slug it answers a 302 to `/productos/`; an unknown slug stays a 404. The slug
 sets are cached for a minute: building one costs ~15 ms of event loop on 20,000 products,
 and anyone can ask for a made-up brand. Hidden rows count on purpose (they are the point).
+The same handler sends a numbered shop page that is not built (`/productos/343/`, past the
+end after the catalogue shrank; failed the validation again, 2026-12-19) to `/productos/`.
 
 **A feed link wrapped in stray quotes is repaired at build time**
 (`src/content/product-description.js`, the sanitizer for product descriptions): an href
