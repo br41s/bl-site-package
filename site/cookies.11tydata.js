@@ -14,6 +14,10 @@ const TEXT = {
     title: "Cookie policy",
     description: "What this website stores in your browser, for what purpose and for how long. We do not use analytics, advertising or third-party cookies.",
   },
+  fr: {
+    title: "Politique de cookies",
+    description: "Ce que ce site web enregistre dans votre navigateur, dans quel but et pendant combien de temps. Nous n'utilisons pas de cookies d'analyse, de publicité ni de tiers.",
+  },
 };
 
 export default {

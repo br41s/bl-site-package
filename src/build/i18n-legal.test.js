@@ -184,12 +184,15 @@ describe("multi language without Spanish (default de, site_languages de,en)", ()
 });
 
 describe("legal partials keep same Nunjucks logic across languages", () => {
-  test("de and en partials have same number of {% if and {% for tags as es", () => {
+  test("de, en and fr partials have same number of {% if and {% for tags as es", () => {
     const pages = ["aviso-legal", "privacidad", "cookies", "uso-de-ia"];
     for (const page of pages) {
       const es = readFileSync(join(root, "site/_includes/legal", `${page}.es.njk`), "utf8");
       const de = readFileSync(join(root, "site/_includes/legal", `${page}.de.njk`), "utf8");
       const en = readFileSync(join(root, "site/_includes/legal", `${page}.en.njk`), "utf8");
+      const fr = readFileSync(join(root, "site/_includes/legal", `${page}.fr.njk`), "utf8");
+      assert.equal(countTag(fr, "if"), countTag(es, "if"), `${page} fr if count`);
+      assert.equal(countTag(fr, "for"), countTag(es, "for"), `${page} fr for count`);
       assert.equal(countTag(de, "if"), countTag(es, "if"), `${page} de if count`);
       assert.equal(countTag(en, "if"), countTag(es, "if"), `${page} en if count`);
       assert.equal(countTag(de, "for"), countTag(es, "for"), `${page} de for count`);
@@ -225,5 +228,39 @@ describe("multi language (default es) — J2 listKey alternates", () => {
   test("sitemap has a <loc> for /de/datenschutz", () => {
     const xml = b.read("sitemap.xml");
     assert.ok(xml.includes("<loc>https://taller.example/de/datenschutz</loc>"), xml);
+  });
+});
+
+describe("French", () => {
+  test("as an extra language: home and legal pages under /fr/, with their notice", () => {
+    seedBase("");
+    setConfig("default_language", "de");
+    setConfig("site_languages", "de,fr");
+    setConfig("page_index_title", "Start DE");
+    setConfigI18n("page_index_title", "fr", "Accueil FR");
+    setConfigI18n("page_contacto_title", "fr", "Contact FR");
+    const b = build();
+    const home = b.read("fr/index.html");
+    assert.ok(home.includes('<html lang="fr"') && home.includes("Accueil FR"), home.slice(0, 200));
+    assert.ok(b.read("index.html").includes('hreflang="fr" href="https://taller.example/fr/"'));
+    assert.ok(b.read("fr/contact.html").includes("Envoyer"));
+    for (const file of ["fr/mentions-legales.html", "fr/confidentialite.html", "fr/cookies.html", "fr/usage-ia.html"]) {
+      const html = b.read(file);
+      assert.ok(html.includes('<html lang="fr"'), file);
+      assert.ok(html.includes("version allemande</a>"), file);
+    }
+    assert.ok(b.read("impressum.html").includes('hreflang="fr"'));
+  });
+
+  test("as the main language: French slugs at the root, and the other languages defer to it", () => {
+    seedBase("");
+    setConfig("default_language", "fr");
+    setConfig("site_languages", "fr,es");
+    setConfig("page_index_title", "Accueil FR");
+    setConfigI18n("page_index_title", "es", "Inicio ES");
+    const b = build();
+    assert.ok(b.read("index.html").includes('<html lang="fr"'));
+    assert.ok(!b.read("confidentialite.html").includes("legal-translation-note"));
+    assert.ok(b.read("es/privacidad.html").includes('<a href="/confidentialite">versión en francés</a>'));
   });
 });

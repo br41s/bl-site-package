@@ -2,11 +2,12 @@ import { TRANSLATABLE_CONFIG_KEYS } from "../db/database.js";
 import { SUPPORTED_LANGUAGES } from "../i18n/languages.js";
 
 // The FAQ heading convention the content agents follow, per language. The
-// translation prompt keeps it in sync; structured-data.js recognises all three.
+// translation prompt keeps it in sync; structured-data.js recognises them all.
 export const FAQ_HEADINGS = {
   es: "Preguntas frecuentes",
   de: "Häufige Fragen",
   en: "Frequently asked questions",
+  fr: "Questions fréquentes",
 };
 
 // Page texts an agent may have translated: every translatable key except the

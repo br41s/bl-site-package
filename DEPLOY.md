@@ -55,7 +55,7 @@ Una vez propagado el DNS (puede tardar hasta 24h, normalmente menos de 1h):
 - `https://tudominio.com/setup` → debe cargar el wizard
 - `https://tudominio.com/panel` → debe cargar el panel
 - El certificado HTTPS debe aparecer válido en el navegador
-- Si la web tiene más de un idioma: `https://tudominio.com/de/` o `/en/` debe cargar la
+- Si la web tiene más de un idioma: `https://tudominio.com/de/`, `/en/` o `/fr/` debe cargar la
   portada traducida (solo existe cuando esa portada tiene título)
 
 ## Variables de entorno recomendadas con dominio propio

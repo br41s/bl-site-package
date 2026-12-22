@@ -204,7 +204,7 @@ How it is wired, and what must stay true:
 
 ## Languages (`site_languages`, `default_language`)
 
-Opt-in: es, de, en. **A deploy with neither key set is the single-language Spanish site
+Opt-in: es, de, en, fr (French since 1.50.0). **A deploy with neither key set is the single-language Spanish site
 of before, byte for byte** — `src/build/single-language-snapshot.test.js` builds a
 Shoroban-shaped fixture (`src/build/fixtures/shoroban-like.js`, invented data) and
 compares every page with a snapshot taken on main. A change that moves one of those
@@ -247,7 +247,7 @@ differs between checkouts of the same commit).
   (`src/api/chat.js`) calls both after its own write and names failed languages in its reply;
   Hermes' `bl_site_publish` calls the endpoints after `create_blog_post` / `update_page_text`,
   and after `update_blog_post` only for the content-updater (link fixes and infographic SVGs
-  stay on the original). A single-language site makes no extra call. `/uso-de-ia` (all three
+  stay on the original). A single-language site makes no extra call. `/uso-de-ia` (all four
   languages) says pages and posts are machine-translated, only when 2+ languages are live. Links to the fixed pages
   in any body, and a post's CTA button (`localizePath`, also when stored as an absolute URL on the site's own host, as Site Launch does), are rewritten at build time to the body's own language (`src/i18n/localize-links.js`:
   `/contacto` in a German-default site's text becomes `/kontakt`, in an English translation
@@ -263,10 +263,10 @@ differs between checkouts of the same commit).
   probed `/blog/<slug>` for every translation and reported all 8 on the reference instance
   as publish drift (2026-12-09).
 - **The FAQ heading is per language.** `FAQ_HEADING_TEXT` (`src/content/structured-data.js`)
-  matches «Preguntas frecuentes», «Häufige Fragen» (or «Häufig gestellte Fragen») and «Frequently asked questions»
-  (and «FAQ»); the translation prompt maps one to the other (`FAQ_HEADINGS`), so a translated
+  matches «Preguntas frecuentes», «Häufige Fragen» (or «Häufig gestellte Fragen»), «Frequently asked questions»
+  (and «FAQ») and «Questions fréquentes» (or «Foire aux questions»); the translation prompt maps one to the other (`FAQ_HEADINGS`), so a translated
   guide keeps its FAQPage JSON-LD and the Cálida accordion.
-- **UI strings** come from `src/i18n/strings/{es,de,en}.js` (`site.t.*`); the browser's
+- **UI strings** come from `src/i18n/strings/{es,de,en,fr}.js` (`site.t.*`); the browser's
   few strings from `SITE_I18N` in `web/site.js`, keyed by `<html lang>`.
 - **Spanish only, on purpose:** the catalogue, cart, B2B area, `/condiciones`, the hero
   game and the panel. A translated page links the catalogue only when the site has one.
@@ -604,9 +604,9 @@ on them (only as "proveedor de alojamiento y mantenimiento técnico"). Every fac
 comes from config (`legal_*`, `biz_phone`, `bank_iban`, `sales_shipping_text`,
 `legal_adr`), and each section renders only when its feature is on.
 
-Each page's body lives in `site/_includes/legal/<page>.{es,de,en}.njk`, with the same
+Each page's body lives in `site/_includes/legal/<page>.{es,de,en,fr}.njk`, with the same
 `{% if %}` / `{% for %}` logic in every language (`src/build/i18n-legal.test.js` counts
-them). **A fact changed in one changes in all three**; the text in the site's default
+them). **A fact changed in one changes in all four**; the text in the site's default
 language is the binding one (Spanish unless `/setup` chose another). `/condiciones` stays
 Spanish only.
 

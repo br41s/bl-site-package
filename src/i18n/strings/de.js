@@ -25,6 +25,7 @@ export default {
   legal_language_es: "spanische",
   legal_language_de: "deutsche",
   legal_language_en: "englische",
+  legal_language_fr: "französische",
   footer_ai_notice: "Teile der Inhalte dieser Website werden mit Unterstützung von künstlicher Intelligenz erstellt.",
   footer_ai_more: "Mehr erfahren",
 

@@ -1,0 +1,61 @@
+{#- Lists every cookie and browser-storage key the public site writes. If code
+    adds one (web/site.js, web/cart.js, web/game/, src/api/b2b.js), it goes
+    here too — this page is the reason the site needs no consent banner. -#}
+{%- set titular = site.legal_name or site.company_name or "Le titulaire de ce site web" %}
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Politique de cookies</h1>
+{{ i18n.pages.legal | legalNotice("fr", "cookies", i18n.default) | safe }}
+
+  <div class="site-page-desc legal-doc reveal">
+
+    <p><strong>En bref :</strong> ce site n'utilise pas de cookies d'analyse, de publicité ni de tiers. Il n'enregistre dans votre navigateur que ce qui est indispensable au fonctionnement de ce que vous utilisez vous-même, comme le panier{% if site.b2b_enabled == "1" %} ou l'espace professionnels{% endif %}. C'est pourquoi nous ne vous demandons pas d'accepter des cookies.</p>
+
+    <h2>1. De quoi s'agit-il ?</h2>
+    <p>Les cookies sont de petits fichiers qu'un site web enregistre dans votre navigateur. Le <em>stockage local</em> (<em>localStorage</em>) est une technique similaire : des données que le navigateur conserve sur votre appareil et qui ne sont envoyées d'elles-mêmes à aucun serveur. La loi traite les deux de la même façon (article 22.2 de la LSSI-CE).</p>
+
+    <h2>2. Ce que nous enregistrons</h2>
+    <ul>
+      {%- if site.b2b_enabled == "1" %}
+      <li><strong><code>bl_b2b</code></strong> — cookie propre au site et strictement nécessaire. Maintient votre session ouverte dans l'espace professionnels. Il dure 30 jours ou jusqu'à votre déconnexion. Il n'est créé que si vous vous connectez avec un compte d'entreprise.</li>
+      <li><strong><code>bl_b2b_v1</code></strong> — stockage local. Retient que vous avez une session professionnelle ouverte, pour vous afficher vos prix. Il est supprimé à la déconnexion.</li>
+      {%- endif %}
+      {%- if products.length %}
+      <li><strong><code>bl_cart_v1</code></strong> — stockage local. Conserve les produits de votre panier pendant votre navigation. Il est supprimé une fois la commande passée.</li>
+      {%- endif %}
+      <li><strong><code>bl-theme</code></strong> — stockage local. Retient si vous avez choisi le mode clair ou le mode sombre. Il n'est enregistré que si vous appuyez sur le bouton de changement de mode.</li>
+      {%- if site.hero_game == "1" %}
+      <li><strong><code>bl-game-best</code></strong> — stockage local. Enregistre votre meilleur score au mini-jeu de la page d'accueil. Il n'est enregistré que si vous jouez.</li>
+      {%- endif %}
+      {%- if site.chat_widget_base_url and site.chat_widget_website_token %}
+      <li><strong><code>cw_conversation</code></strong> — stockage local, utilisé par le chat du site. Enregistre un identifiant de votre conversation pour que vous puissiez la reprendre si vous revenez. Il n'est créé que si vous ouvrez le chat et écrivez.</li>
+      {%- endif %}
+    </ul>
+    <p>Tous sont nécessaires pour vous fournir un service que vous demandez (le panier, votre session, votre préférence de mode) ; la loi n'exige donc pas votre consentement. Aucun ne sert à vous suivre sur d'autres sites ni à établir des profils.</p>
+
+    <h2>3. Contenus provenant d'autres serveurs</h2>
+    <ul>
+      {%- if products.length %}
+      <li><strong>Images de produits.</strong> Certaines photographies de produits sont chargées directement depuis les serveurs de notre fournisseur de catalogue. Comme pour toute image sur Internet, votre navigateur se connecte à ce serveur, qui reçoit votre adresse IP et des données techniques du navigateur et applique sa propre politique. Nous ne lui transmettons aucune autre donnée.</li>
+      {%- endif %}
+      {%- if site.chat_widget_base_url and site.chat_widget_website_token %}
+      <li><strong>Chat du site.</strong> Le bouton de chat et la fenêtre de conversation sont chargés depuis la plateforme de conversations de notre prestataire d'hébergement et de maintenance technique, sur des serveurs situés dans l'Union européenne. Lorsque vous ouvrez le chat, votre navigateur se connecte à ce serveur, qui reçoit votre adresse IP et des données techniques du navigateur. Aucun traceur ni aucune publicité ne sont chargés.</li>
+      {%- endif %}
+      {%- if site.card_payments %}
+      <li><strong>Paiement par carte.</strong> Si vous choisissez de payer par carte, en cliquant sur « Comprar ahora » (« Acheter maintenant ») vous quittez ce site et accédez à la page de paiement de notre prestataire, MONEI. Cette page appartient à MONEI et est régie par sa propre politique de cookies et de confidentialité ; ce site ne charge rien de MONEI dans votre navigateur pendant votre navigation.</li>
+      {%- endif %}
+      {%- if site.turnstile_site_key %}
+      <li><strong>Vérification anti-spam du formulaire de contact.</strong> La page de contact charge Cloudflare Turnstile (Cloudflare, Inc.), qui vérifie que le formulaire est envoyé par une personne. Pour cela, il analyse des données techniques de votre navigateur et de votre connexion. Consultez la <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">politique de confidentialité de Turnstile</a>.</li>
+      {%- endif %}
+      <li>Les polices de caractères et les autres ressources du site sont servies depuis ce même serveur.</li>
+    </ul>
+
+    <h2>4. Comment les supprimer</h2>
+    <p>Vous pouvez supprimer les cookies et le stockage local à tout moment dans les paramètres de votre navigateur (généralement sous « Confidentialité » ou « Données de sites »). Dans ce cas, votre panier sera vidé et vous devrez vous reconnecter.</p>
+
+    <h2>5. Modifications</h2>
+    <p>Si nous utilisons à l'avenir des cookies nécessitant votre consentement, nous vous le demanderons avant de les installer et nous mettrons cette page à jour.</p>
+
+    <p><strong>Responsable :</strong> {{ titular }}<br>Plus d'informations dans la <a href="{{ site.paths.privacidad }}">Politique de confidentialité</a>.</p>
+    <p class="legal-updated">Dernière mise à jour : {% if site.card_payments %}12 novembre 2026{% else %}2 octobre 2026{% endif %}.</p>
+  </div>
+</div></main>

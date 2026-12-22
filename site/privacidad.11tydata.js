@@ -14,6 +14,10 @@ const TEXT = {
     title: "Privacy policy",
     description: "What personal data we process, for what purpose, on what legal basis, who we share it with, how long we keep it and how to exercise your rights.",
   },
+  fr: {
+    title: "Politique de confidentialité",
+    description: "Quelles données personnelles nous traitons, dans quel but, sur quelle base juridique, à qui nous les communiquons, combien de temps nous les conservons et comment exercer vos droits.",
+  },
 };
 
 export default {

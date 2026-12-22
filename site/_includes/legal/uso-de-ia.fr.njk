@@ -1,0 +1,54 @@
+<main class="site-page"><div class="site-page-inner">
+  <h1 class="reveal">Usage de l'intelligence artificielle</h1>
+{{ i18n.pages.legal | legalNotice("fr", "uso_ia", i18n.default) | safe }}
+
+  {#- Says only what the code does: agents can publish blog posts and product
+      sheets directly (src/api/blog.js, src/api/product-content.js), so this
+      page must not promise review before publication. -#}
+  <div class="site-page-desc legal-doc reveal">
+
+    <p><strong>Avis de transparence.</strong> Une partie des contenus de ce site web est générée avec l'aide de systèmes d'intelligence artificielle. {{ site.company_name or "L'entreprise" }} est responsable de tout ce qu'elle publie et le corrige lorsqu'une erreur est détectée ou signalée.</p>
+
+    <h2>1. Pourquoi nous publions cet avis</h2>
+    <p>Depuis le <strong>2 août 2026</strong>, les obligations de transparence de l'<strong>article 50 du règlement (UE) 2024/1689</strong>, le règlement européen sur l'intelligence artificielle, sont applicables. Il exige notamment d'informer les personnes lorsqu'elles interagissent avec un système d'IA et de signaler les contenus générés ou manipulés artificiellement.</p>
+    <p>{{ site.company_name or "Cette entreprise" }} publie cet avis pour satisfaire à cette obligation de façon claire et accessible depuis n'importe quelle page du site.</p>
+
+    <h2>2. Où l'IA est utilisée sur ce site</h2>
+    <ul>
+      <li><strong>Textes des pages et articles du blog.</strong> Ils sont rédigés avec l'aide d'un modèle de langage{% if site.ai_model %} ({{ site.ai_model }}){% endif %} à partir des indications et des données fournies par l'entreprise.</li>
+      {%- if i18n.languages.length > 1 %}
+      <li><strong>Traductions.</strong> Les versions des pages et des articles du blog dans d'autres langues peuvent être traduites automatiquement par un modèle de langage à partir du texte original de l'entreprise.</li>
+      {%- endif %}
+      {%- if products.length %}
+      <li><strong>Fiches produits.</strong> Certains titres et descriptions de produits sont rédigés par un assistant d'IA à partir des données techniques du fabricant ou du distributeur. Ces données, le prix et la disponibilité ne sont pas générés par l'IA.</li>
+      {%- endif %}
+      <li><strong>Images d'illustration.</strong> Certaines images du site sont générées artificiellement{% if site.image_model %} avec {{ site.image_model }}{% endif %}. Elles ne représentent pas des personnes, des lieux ni des faits réels et ne doivent pas être interprétées comme des photographies documentaires.</li>
+      {%- if site.whatsapp_bot_enabled == "1" %}
+      <li><strong>Conversations par WhatsApp{% if site.chat_widget_base_url and site.chat_widget_website_token %} et par le chat du site{% endif %}.</strong> Les conversations sont traitées par un système d'intelligence artificielle (OpenRouter) qui génère des réponses automatiques à partir des informations publiées sur ce site web. Le système d'IA se présente au début de la conversation et transmettra automatiquement la demande à une personne pour répondre aux questions qu'il ne peut pas résoudre de façon sûre ou aux demandes d'achat ou de réservation.</li>
+      {%- endif %}
+      <li><strong>Formulaire de contact et commandes.</strong> Aucun système d'IA n'intervient : les messages sont reçus et traités par une personne.</li>
+    </ul>
+
+    <h2>3. Supervision humaine</h2>
+    <p>L'IA aide à la rédaction et à la génération d'images ; elle ne décide de rien par elle-même.</p>
+    <ul>
+      <li>Les personnes de l'entreprise décident de ce que chaque assistant peut écrire, relisent ce qui est publié et le corrigent ou le retirent si nécessaire. Certains contenus peuvent être publiés avant cette relecture.</li>
+      <li>Les prix, la disponibilité, les données techniques des produits et les conditions commerciales sont fixés par l'entreprise ou proviennent du catalogue de son fournisseur, jamais de l'IA.</li>
+      <li>Les commandes et les réclamations sont traitées par une personne.</li>
+    </ul>
+    <p>Aucune décision fondée exclusivement sur un traitement automatisé produisant des effets juridiques sur les personnes ou les affectant de manière significative de façon similaire n'est prise, au sens de l'article 22 du règlement (UE) 2016/679. Le traitement des données personnelles est régi par la <a href="{{ site.paths.privacidad }}">Politique de confidentialité</a>.</p>
+
+    <h2>4. Ce que nous ne faisons pas</h2>
+    <ul>
+      <li>Nous ne générons pas de contenus usurpant l'identité de personnes réelles ni d'images pouvant être confondues avec des faits réels (<em>deepfakes</em>).</li>
+      <li>Nous n'utilisons pas l'IA pour la catégorisation biométrique, l'évaluation de la solvabilité, le tri de candidatures ni aucun autre usage visé à l'annexe III du règlement.</li>
+      <li>Nous n'utilisons pas les données des clients ni le contenu des messages reçus pour entraîner des modèles.</li>
+    </ul>
+
+    <h2>5. Contact</h2>
+    <p>Si vous souhaitez savoir si un contenu précis de ce site a été généré avec l'aide de l'IA, ou demander sa révision, écrivez-nous{% if site.legal_email %} à l'adresse <a href="mailto:{{ site.legal_email }}">{{ site.legal_email }}</a>{% else %} au moyen du <a href="{{ site.paths.contacto }}">formulaire de contact</a>{% endif %}.</p>
+
+    <p style="margin-top:2rem;"><a href="{{ site.paths.aviso_legal }}">Mentions légales</a> · <a href="{{ site.paths.privacidad }}">Politique de confidentialité</a> · <a href="{{ site.paths.cookies }}">Politique de cookies</a></p>
+
+  </div>
+</div></main>
