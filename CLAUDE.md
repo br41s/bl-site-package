@@ -266,6 +266,14 @@ differs between checkouts of the same commit).
   matches «Preguntas frecuentes», «Häufige Fragen» (or «Häufig gestellte Fragen»), «Frequently asked questions»
   (and «FAQ») and «Questions fréquentes» (or «Foire aux questions»); the translation prompt maps one to the other (`FAQ_HEADINGS`), so a translated
   guide keeps its FAQPage JSON-LD and the Cálida accordion.
+- **«Ocultar a Google» (`articles.google_noindex`, 1.52.0).** `PUT /api/blog/posts/:id`
+  with a strict boolean `google_noindex` sets it on the post **and every translation of
+  it** (one flag per group; a new translation inherits it). The page gets
+  `<meta name="googlebot" content="noindex, follow">`, no `hreflang`, and no sitemap
+  entry; it stays in the blog index, the language switcher and `/api/knowledge`.
+  Googlebot only, like biglobster's `googleNoindex`: Bing feeds the AI searches. A PUT
+  that changes only this leaves no revision. Default 0, so no existing page changes.
+  Tests: `src/api/blog-google-noindex.test.js`, `src/build/google-noindex.test.js`.
 - **UI strings** come from `src/i18n/strings/{es,de,en,fr}.js` (`site.t.*`); the browser's
   few strings from `SITE_I18N` in `web/site.js`, keyed by `<html lang>`.
 - **Spanish only, on purpose:** the catalogue, cart, B2B area, `/condiciones`, the hero

@@ -17,6 +17,8 @@ Puedes responder a este documento y enviárnoslo por email o WhatsApp.
 - Nombre de la empresa:
 - Sector o tipo de negocio (ej: fontanería, gestoría, clínica dental):
 - Descripción breve de lo que hacéis (2-3 frases):
+- De 3 a 5 cosas que vendes y por las que quieres que te encuentren en Google (ej: «reparación de bicicletas», «bicicletas eléctricas»). Si contratas agentes que escriben artículos, solo escribirán sobre estos temas:
+- ¿Tu web actual está en Google Search Console? (sí / no / no lo sé). Si está, te diremos cómo darnos permiso de solo lectura, para avisarte si tus visitas de Google caen:
 
 ---
 

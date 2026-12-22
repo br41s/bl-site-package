@@ -262,6 +262,29 @@ router.get("/posts/:slug", (req, res) => {
   res.json(withPublicUrl([article])[0]);
 });
 
+// "Hide from Google" belongs to the post, not to one language of it: hiding the
+// Spanish original and leaving its English translation indexed would leave the
+// same content in Google. So the original and its translations share the flag.
+function setGoogleNoindex(articleId, hidden) {
+  const { group } = db
+    .prepare("SELECT COALESCE(translation_of, id) AS \"group\" FROM articles WHERE id = ?")
+    .get(articleId);
+  db.prepare("UPDATE articles SET google_noindex = ? WHERE id = ? OR translation_of = ?").run(
+    hidden ? 1 : 0,
+    group,
+    group,
+  );
+}
+
+// A post that has just joined a translation group takes the original's flag.
+function inheritGoogleNoindex(articleId) {
+  db.prepare(
+    `UPDATE articles SET google_noindex =
+       (SELECT o.google_noindex FROM articles o WHERE o.id = articles.translation_of)
+     WHERE id = ? AND translation_of IS NOT NULL`,
+  ).run(articleId);
+}
+
 // POST /api/blog/posts — create
 router.post("/posts", verifyJWT, (req, res) => {
   const { title, content, excerpt, status = "draft", cta_url, cta_label, image_url, image_alt, badges } = req.body;
@@ -302,6 +325,7 @@ router.post("/posts", verifyJWT, (req, res) => {
       langResult.lang,
       trResult.value,
     );
+  inheritGoogleNoindex(result.lastInsertRowid);
 
   const article = db
     .prepare("SELECT * FROM articles WHERE id = ?")
@@ -449,6 +473,7 @@ export async function translateArticleGroup(articleId, { refresh = false } = {})
         rowLang,
         article.id,
       );
+    inheritGoogleNoindex(result2.lastInsertRowid);
     created.push({ lang, id: result2.lastInsertRowid, slug });
   }
 
@@ -516,6 +541,10 @@ router.put("/posts/:id", verifyJWT, (req, res) => {
     .get(req.params.id);
   if (!article)
     return res.status(404).json({ error: "Artículo no encontrado" });
+  const { google_noindex: googleNoindex } = req.body;
+  if (googleNoindex !== undefined && typeof googleNoindex !== "boolean") {
+    return res.status(400).json({ error: "google_noindex debe ser true o false" });
+  }
   if (cta_url) {
     try {
       new URL(cta_url);
@@ -572,7 +601,16 @@ router.put("/posts/:id", verifyJWT, (req, res) => {
   const nextTranslationOf = trResult.provided ? trResult.value : article.translation_of;
 
   const author = readAuthor(req);
+  // Hiding a post from Google changes none of its text, so on its own it leaves
+  // no revision: the client would find identical versions in the history.
+  const onlyVisibility =
+    googleNoindex !== undefined &&
+    Object.keys(req.body).every((key) => ["google_noindex", "author", "base_hash"].includes(key));
   const apply = db.transaction(() => {
+    if (onlyVisibility) {
+      setGoogleNoindex(article.id, googleNoindex);
+      return;
+    }
     snapshotRevision(article.id, author);
     db.prepare(
       `UPDATE articles SET
@@ -611,6 +649,8 @@ router.put("/posts/:id", verifyJWT, (req, res) => {
       hashContent(after.content),
       req.params.id,
     );
+    if (trResult.provided) inheritGoogleNoindex(article.id);
+    if (googleNoindex !== undefined) setGoogleNoindex(article.id, googleNoindex);
   });
   apply();
 

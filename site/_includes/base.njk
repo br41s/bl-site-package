@@ -38,7 +38,10 @@
   {%- if site.site_url %}
   <link rel="canonical" href="{{ canonicalUrl }}">
   {%- endif %}
-  {%- if i18n.multi and alternates and alternates.length > 1 and site.site_url %}
+  {%- if googleNoindex %}
+  <meta name="googlebot" content="noindex, follow">
+  {%- endif %}
+  {%- if not googleNoindex and i18n.multi and alternates and alternates.length > 1 and site.site_url %}
   {%- for a in alternates %}
   <link rel="alternate" hreflang="{{ a.hreflang }}" href="{{ a.url | absoluteUrl(site.site_url) }}">
   {%- endfor %}

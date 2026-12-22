@@ -568,6 +568,10 @@ ensureColumn("articles", "translation_of", "INTEGER"); // id of the post this on
 // before this column the last agent to write in a night simply erased what
 // the earlier ones had done, with nothing anywhere to show it had happened.
 ensureColumn("articles", "content_hash", "TEXT");
+// 1 = the post is published but Google is asked not to index it (panel → Blog →
+// «Ocultar a Google»). One value for a post and its translations: see
+// setGoogleNoindex in src/api/blog.js.
+ensureColumn("articles", "google_noindex", "INTEGER NOT NULL DEFAULT 0");
 // Accent- and case-normalized "name category" used for LIKE search (see
 // GET /api/products in src/api/products.js). Kept in sync by the Liderpapel
 // upsert (the only writer of name/category); backfilled once below for rows

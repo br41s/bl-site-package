@@ -6,7 +6,7 @@ eleventyExcludeFromCollections: true
 {%- if i18n.multi %}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 {%- if site.site_url and not site.staging %}
-{%- for item in collections.all %}
+{%- for item in collections.all %}{% if not item.data.googleNoindex %}
   <url>
     <loc>{{ item.url | absoluteUrl(site.site_url) }}</loc>
     {%- if item.data.alternates and item.data.alternates.length > 1 %}
@@ -18,15 +18,15 @@ eleventyExcludeFromCollections: true
     {%- endif %}{% endfor %}
     {%- endif %}
   </url>
-{%- endfor %}
+{%- endif %}{% endfor %}
 {%- endif %}
 </urlset>
 {%- else %}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {%- if site.site_url and not site.staging %}
-{%- for item in collections.all %}
+{%- for item in collections.all %}{% if not item.data.googleNoindex %}
   <url><loc>{{ item.url | absoluteUrl(site.site_url) }}</loc></url>
-{%- endfor %}
+{%- endif %}{% endfor %}
 {%- endif %}
 </urlset>
 {%- endif %}
