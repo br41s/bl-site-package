@@ -394,6 +394,10 @@ Three consequences worth holding on to:
   sheet is how we notice the distributor changed something underneath it, and the same
   comparison decides when a `skipped` product becomes writable again. It is derived at read
   time, never stored as a flag.
+- **The sheet queue goes by price, after a priority list.** `PUT /api/product-content/priority`
+  (`{"skus": [...]}`, config key `product_sheet_priority`, 200 at most) puts chosen products
+  first, in list order. A listed product keeps its place only until someone writes, skips or
+  drafts it, so a finished list needs no clean-up. It is client data: never put SKUs in the code.
 - **Writes are partial.** An absent field means leave alone; present-but-empty means clear.
   Sending a field the caller never meant to change used to erase it.
 - **The distributor's figures never leave the server unauthenticated.** `cost_ex_vat`

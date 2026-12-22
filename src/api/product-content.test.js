@@ -477,6 +477,75 @@ describe("product content API — queue ordering", () => {
   });
 });
 
+describe("product content API — the priority list", () => {
+  const queueSkus = async () =>
+    (await (await api("/queue")).json()).pending.map((p) => p.sku);
+  const setPriority = (skus) => api("/priority", { method: "PUT", body: { skus } });
+
+  beforeEach(() => db.prepare("DELETE FROM config WHERE key = 'product_sheet_priority'").run());
+  after(() => db.prepare("DELETE FROM config WHERE key = 'product_sheet_priority'").run());
+
+  test("requires a session", async () => {
+    assert.equal((await api("/priority", { auth: false })).status, 401);
+    const put = await api("/priority", { method: "PUT", auth: false, body: { skus: [] } });
+    assert.equal(put.status, 401);
+  });
+
+  test("listed products come first in list order, the rest stay by price", async () => {
+    seedProduct("dear", { price_cents: 90000 });
+    seedProduct("middle", { price_cents: 5000 });
+    seedProduct("map-a", { price_cents: 26 });
+    seedProduct("map-b", { price_cents: 37 });
+
+    const res = await setPriority(["map-a", "map-b", "map-a"]);
+    assert.deepEqual(await res.json(), { success: true, skus: ["map-a", "map-b"], waiting: 2 });
+    assert.deepEqual(await queueSkus(), ["map-a", "map-b", "dear", "middle"]);
+
+    await setPriority([]);
+    assert.deepEqual(await queueSkus(), ["dear", "middle", "map-b", "map-a"]);
+  });
+
+  test("a listed product gives up its place once written, skipped or drafted", async () => {
+    seedProduct("dear", { price_cents: 90000 });
+    for (const sku of ["written", "skipped", "draft"]) seedProduct(sku, { price_cents: 30 });
+    await setPriority(["written", "skipped", "draft"]);
+
+    await api("/written", { method: "PUT", body: VALID });
+    await api("/skipped", { method: "PUT", body: { status: "skipped", skip_reason: "sin datos" } });
+    await api("/draft", { method: "PUT", body: { ...VALID, status: "enriched" } });
+
+    // The draft is still pending, but behind untouched products: at the head it
+    // would be handed out on every call.
+    assert.deepEqual(await queueSkus(), ["dear", "draft"]);
+  });
+
+  test("out-of-stock products are not offered, and are not counted as waiting", async () => {
+    seedProduct("dear", { price_cents: 90000 });
+    seedProduct("gone", { stock_qty: 0 });
+    assert.equal((await (await setPriority(["gone"])).json()).waiting, 0);
+    assert.deepEqual(await queueSkus(), ["dear"]);
+  });
+
+  test("a bad list is refused and the previous one stays", async () => {
+    seedProduct("100");
+    await setPriority(["100"]);
+
+    const unknown = await setPriority(["100", "nope"]);
+    assert.equal(unknown.status, 400);
+    assert.deepEqual((await unknown.json()).unknown, ["nope"]);
+    assert.equal((await setPriority("100")).status, 400);
+    assert.equal((await setPriority(Array.from({ length: 201 }, (_, i) => i))).status, 400);
+
+    assert.deepEqual((await (await api("/priority")).json()).skus, ["100"]);
+  });
+
+  test("a corrupt stored value falls back to price order", async () => {
+    seedProduct("100");
+    db.prepare("INSERT INTO config (key, value) VALUES ('product_sheet_priority', '{oops')").run();
+    assert.deepEqual(await queueSkus(), ["100"]);
+  });
+});
+
 describe("product content API — the activity log", () => {
   // The queue answers "what is left". Without this, the panel can say ten
   // sheets are owned and not say which ten, and yesterday's work becomes

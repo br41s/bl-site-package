@@ -1,5 +1,5 @@
 import { Router } from "express";
-import db from "../db/database.js";
+import db, { getConfig } from "../db/database.js";
 import { normalizeForSearch } from "../utils/text.js";
 import { requireAuth } from "../middleware/auth.js";
 import { scheduleRebuild } from "../build/rebuild.js";
@@ -12,6 +12,19 @@ const router = Router();
 const MAX_DISPLAY_NAME = 200;
 const MAX_DESCRIPTION = 20000;
 const MAX_EVIDENCE = 20;
+const MAX_PRIORITY = 200;
+const PRIORITY_KEY = "product_sheet_priority";
+
+// Products to write first, chosen by a person (typically the sheets Google
+// already shows). Client data, so it lives in config and never in this repo.
+function priorityList() {
+  try {
+    const skus = JSON.parse(getConfig(PRIORITY_KEY) || "[]");
+    return Array.isArray(skus) ? skus.map(String) : [];
+  } catch {
+    return [];
+  }
+}
 
 // A sheet may be published once it carries the things a good sheet has. This
 // is the stop rule, and it is deliberately code rather than the model's own
@@ -72,6 +85,10 @@ router.get("/queue", requireAuth, (req, res) => {
 
   // Ordered by what a wrong answer costs and a right one earns: in stock
   // first (we cannot sell what we do not have), then by price.
+  //
+  // The priority list goes ahead of that, in its own order, but only for
+  // products nobody has touched: the agent always takes the head of the queue,
+  // so a draft held there by the list would be handed out again and again.
   const pending = db
     .prepare(
       `SELECT p.sku, p.name, p.category, p.price_cents, p.stock_qty, p.gtin, p.mpn, p.brand,
@@ -80,6 +97,9 @@ router.get("/queue", requireAuth, (req, res) => {
               c.status AS content_status
          FROM products p
          LEFT JOIN product_content c ON c.sku = p.sku
+         LEFT JOIN (SELECT value AS sku, MIN(key) AS position
+                      FROM json_each(@priority) GROUP BY value) pr
+                ON pr.sku = p.sku AND c.sku IS NULL
         WHERE p.active = 1 AND p.feed_active = 1
           AND p.stock_qty > 0
           AND (c.status IS NULL
@@ -95,10 +115,11 @@ router.get("/queue", requireAuth, (req, res) => {
         -- Never-touched products first, then by value. Anything already seen —
         -- a draft, or a skip the feed has since made writable — waits behind
         -- ground nobody has covered yet.
-        ORDER BY (c.sku IS NOT NULL), p.price_cents DESC
-        LIMIT ?`,
+        ORDER BY (pr.position IS NULL), pr.position,
+                 (c.sku IS NOT NULL), p.price_cents DESC
+        LIMIT @limit`,
     )
-    .all(limit);
+    .all({ limit, priority: JSON.stringify(priorityList()) });
 
   const review = db
     .prepare(
@@ -123,6 +144,47 @@ router.get("/queue", requireAuth, (req, res) => {
     .get();
 
   res.json({ pending, review, totals });
+});
+
+// PUT /api/product-content/priority — which products to write first.
+//
+// Body: { skus: ["24600", ...] }, in the order to write them. Replaces the
+// whole list; [] goes back to price order. Unknown SKUs are refused by name, so
+// a typo is not silently ignored. `waiting` is how many the agent can take now:
+// a product that is already written, seen, or out of stock is not among them.
+//
+// MUST stay above the /:sku routes (Express matches in definition order).
+router.get("/priority", requireAuth, (req, res) => {
+  res.json({ skus: priorityList() });
+});
+
+router.put("/priority", requireAuth, (req, res) => {
+  const { skus } = req.body || {};
+  if (!Array.isArray(skus) || skus.some((s) => !["string", "number"].includes(typeof s))) {
+    return res.status(400).json({ error: "skus debe ser una lista de códigos de producto" });
+  }
+  const list = [...new Set(skus.map((s) => String(s).trim()).filter(Boolean))];
+  if (list.length > MAX_PRIORITY) {
+    return res.status(400).json({ error: `La lista supera ${MAX_PRIORITY} productos` });
+  }
+
+  const find = db.prepare(
+    `SELECT (p.active = 1 AND p.feed_active = 1 AND p.stock_qty > 0 AND c.sku IS NULL) AS waiting
+       FROM products p
+       LEFT JOIN product_content c ON c.sku = p.sku
+      WHERE p.sku = ?`,
+  );
+  const found = list.map((sku) => find.get(sku));
+  const unknown = list.filter((_, i) => !found[i]);
+  if (unknown.length > 0) {
+    return res.status(400).json({ error: "Hay productos que no existen en el catálogo", unknown });
+  }
+
+  // No rebuild: no page reads this key.
+  db.prepare(
+    "INSERT OR REPLACE INTO config (key, value, updated_at) VALUES (?, ?, datetime('now'))",
+  ).run(PRIORITY_KEY, JSON.stringify(list));
+  res.json({ success: true, skus: list, waiting: found.filter((row) => row.waiting).length });
 });
 
 // GET /api/product-content/log — what has been done to product sheets, newest first.
