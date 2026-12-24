@@ -131,7 +131,8 @@ export function formatContent(text, { catalogueImages } = {}) {
       // so it cannot become a bypass.
       title: ["id"],
       desc: ["id"],
-      g: SVG_COMMON_ATTRS,
+      // Texto plano de las partes interactivas: web/site.js lo pinta con textContent.
+      g: [...SVG_COMMON_ATTRS, "data-title", "data-detail"],
       path: [...SVG_COMMON_ATTRS, "d"],
       rect: [...SVG_COMMON_ATTRS, "x", "y", "width", "height", "rx", "ry"],
       circle: [...SVG_COMMON_ATTRS, "cx", "cy", "r"],

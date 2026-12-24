@@ -19,6 +19,7 @@ var SITE_I18N = {
     zoom_open: "Ampliar",
     zoom_close: "Cerrar",
     zoom_label: "Infografia ampliada",
+    part_hint: "Toca cualquier parte del gráfico para ver el detalle.",
   },
   de: {
     theme_light: "Zum hellen Modus wechseln",
@@ -30,6 +31,7 @@ var SITE_I18N = {
     zoom_open: "Vergrößern",
     zoom_close: "Schließen",
     zoom_label: "Vergrößerte Infografik",
+    part_hint: "Tippen Sie auf einen Teil der Grafik, um Details zu sehen.",
   },
   en: {
     theme_light: "Switch to light mode",
@@ -41,6 +43,7 @@ var SITE_I18N = {
     zoom_open: "Enlarge",
     zoom_close: "Close",
     zoom_label: "Enlarged infographic",
+    part_hint: "Tap any part of the graphic to see the detail.",
   },
   fr: {
     theme_light: "Passer en mode clair",
@@ -52,6 +55,7 @@ var SITE_I18N = {
     zoom_open: "Agrandir",
     zoom_close: "Fermer",
     zoom_label: "Infographie agrandie",
+    part_hint: "Touchez une partie du graphique pour voir le détail.",
   },
 };
 function siteT(key) {
@@ -352,3 +356,87 @@ document.addEventListener("DOMContentLoaded", function () {
   initProductGallery();
   initInfographicZoom();
 });
+
+// Partes interactivas de una infografía: cada <g class="infographic-part" data-title data-detail> del SVG se puede
+// pulsar (ratón, dedo o teclado) y su detalle sale en un recuadro bajo el gráfico, a tamaño de texto normal.
+// Es un añadido: sin JS el gráfico se ve entero, así que data-detail nunca lleva algo que el artículo no diga.
+// Mismo código que web/main.js de biglobster. Los clics van delegados en document porque el visor de "Ampliar" clona el SVG, y un clon pierde sus listeners.
+(function () {
+  var PARTE = ".infographic-part[data-detail]";
+  var AYUDA = siteT("part_hint");
+  var MARGEN = 8;
+
+  function medir(parte) {
+    var zona = parte.querySelector(".infographic-part__hit");
+    if (zona) zona.remove();
+    var caja = parte.getBBox();
+    zona = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    zona.setAttribute("class", "infographic-part__hit");
+    zona.setAttribute("x", caja.x - MARGEN);
+    zona.setAttribute("y", caja.y - MARGEN);
+    zona.setAttribute("width", caja.width + 2 * MARGEN);
+    zona.setAttribute("height", caja.height + 2 * MARGEN);
+    zona.setAttribute("rx", 8);
+    parte.insertBefore(zona, parte.firstChild);
+  }
+
+  function crearPanel() {
+    var panel = document.createElement("div");
+    panel.className = "infographic-detail";
+    panel.setAttribute("aria-live", "polite");
+    panel.textContent = AYUDA;
+    return panel;
+  }
+
+  function pulsar(parte) {
+    var svg = parte.closest("svg");
+    var visor = parte.closest(".infographic-lightbox");
+    var marco = visor || parte.closest(".article-infographic");
+    if (!marco) return;
+    var panel = marco.querySelector(".infographic-detail");
+    if (!panel) panel = marco.appendChild(crearPanel());
+    var quitar = parte.getAttribute("aria-pressed") === "true";
+    svg.querySelectorAll(PARTE).forEach(function (p) { p.setAttribute("aria-pressed", "false"); });
+    svg.classList.toggle("has-selection", !quitar);
+    if (quitar) {
+      panel.textContent = AYUDA;
+      return;
+    }
+    parte.setAttribute("aria-pressed", "true");
+    var titulo = document.createElement("strong");
+    titulo.textContent = parte.getAttribute("data-title") || "";
+    var detalle = document.createElement("span");
+    detalle.textContent = parte.getAttribute("data-detail");
+    panel.replaceChildren(titulo, detalle);
+    if (!visor) panel.scrollIntoView({ block: "nearest" });
+  }
+
+  document.querySelectorAll(".article-infographic").forEach(function (fig) {
+    var svg = fig.querySelector(":scope > svg");
+    var partes = svg ? svg.querySelectorAll(PARTE) : [];
+    if (!partes.length) return;
+    // role="img" esconde a los lectores de pantalla todo lo que hay dentro, botones incluidos.
+    svg.setAttribute("role", "group");
+    partes.forEach(function (parte) {
+      parte.setAttribute("role", "button");
+      parte.setAttribute("tabindex", "0");
+      parte.setAttribute("aria-pressed", "false");
+      parte.setAttribute("aria-label", parte.getAttribute("data-title") || "");
+      medir(parte);
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { partes.forEach(medir); });
+    svg.insertAdjacentElement("afterend", crearPanel());
+  });
+
+  document.addEventListener("click", function (e) {
+    var parte = e.target.closest && e.target.closest(PARTE);
+    if (parte) pulsar(parte);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var parte = e.target.closest && e.target.closest(PARTE);
+    if (!parte) return;
+    e.preventDefault();
+    pulsar(parte);
+  });
+})();

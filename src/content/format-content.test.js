@@ -169,6 +169,17 @@ describe("formatContent — legitimate infographics survive", () => {
     assert.ok(out.includes("<figcaption>Pie</figcaption>"), `figcaption dropped: ${out}`);
   });
 
+  test("interactive parts keep their title and detail, and nothing executable", () => {
+    const out = formatContent(
+      '<figure class="article-infographic"><svg viewBox="0 0 800 300">' +
+        '<g class="infographic-part" data-title="Paso 1" data-detail="Tus &lt;b&gt;datos&lt;/b&gt;" onclick="alert(1)">' +
+        '<text x="10" y="30" font-size="15">Paso 1</text></g></svg></figure>',
+    );
+    assert.ok(out.includes('class="infographic-part" data-title="Paso 1"'), out);
+    assert.ok(out.includes('data-detail="Tus &lt;b&gt;datos&lt;/b&gt;"'), out);
+    assert.ok(!out.includes("onclick"), out);
+  });
+
   test("an infographic embedded in an article leaves the prose untouched", () => {
     const md = [
       "## Antes",
