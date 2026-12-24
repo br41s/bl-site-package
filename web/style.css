@@ -747,7 +747,8 @@ body {
   padding: 1rem;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  /* safe: con center a secas, lo que sobra por la izquierda queda fuera del scroll. */
+  justify-content: safe center;
 }
 
 /* Una infografia poster son DOS nodos (lamina + capa de datos). El visor
@@ -756,6 +757,8 @@ body {
 .infographic-lightbox__stack {
   position: relative;
   width: 100%;
+  min-width: 800px;
+  max-width: 1100px;
 }
 .infographic-lightbox__stack > img {
   display: block;
@@ -775,6 +778,66 @@ body {
   min-width: 900px;
   max-width: 1400px;
   height: auto;
+}
+/* Partes interactivas de una infografia (final de web/site.js). */
+.infographic-part[role="button"] {
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease;
+}
+
+.infographic-part__hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2;
+  pointer-events: all;
+}
+
+.infographic-part:hover .infographic-part__hit,
+.infographic-part[aria-pressed="true"] .infographic-part__hit {
+  fill: var(--accent);
+  fill-opacity: 0.12;
+}
+
+.infographic-part:focus-visible .infographic-part__hit,
+.infographic-part[aria-pressed="true"] .infographic-part__hit {
+  stroke: var(--accent);
+}
+
+svg.has-selection .infographic-part[aria-pressed="false"] {
+  opacity: 0.4;
+}
+
+.infographic-detail {
+  margin-top: 0.75rem;
+  padding: 0.875rem 1.1rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  text-align: left;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.infographic-detail strong {
+  display: block;
+  color: var(--text-primary);
+}
+
+.infographic-lightbox > .infographic-detail {
+  flex-shrink: 0;
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .infographic-part[role="button"] {
+    transition: none;
+  }
 }
 body.infographic-lightbox-open {
   overflow: hidden;
