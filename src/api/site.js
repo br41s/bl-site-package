@@ -36,6 +36,7 @@ import {
 } from "../mail/mailer.js";
 import { isTurnstileConfigured } from "../turnstile.js";
 import { CHAT_WIDGET_KEYS, CHAT_WIDGET_VALIDATORS, CHAT_WIDGET_ERRORS } from "../chat-widget.js";
+import { KNOWLEDGE_TOKEN_KEY, KNOWLEDGE_TOKEN_ERROR, isValidKnowledgeToken } from "../knowledge-token.js";
 import { BUSINESS_RULES_KEYS, BUSINESS_RULES_VALIDATORS, BUSINESS_RULES_ERRORS } from "../business-rules.js";
 import { isValidBic, isValidIban } from "../utils/iban.js";
 import { isValidShippingZones } from "../shipping.js";
@@ -301,6 +302,7 @@ router.post("/texts", requireAuth, (req, res) => {
     "turnstile_secret_key",
     "whatsapp_bot_enabled",
     ...CHAT_WIDGET_KEYS,
+    KNOWLEDGE_TOKEN_KEY,
     ...BUSINESS_RULES_KEYS,
     SERVICE_PLAN_KEY,
     "bank_holder",
@@ -333,6 +335,7 @@ router.post("/texts", requireAuth, (req, res) => {
     whatsapp_bot_enabled: (v) => ["", "0", "1"].includes(v),
     // Interpolated into every page and the CSP header (src/chat-widget.js).
     ...CHAT_WIDGET_VALIDATORS,
+    [KNOWLEDGE_TOKEN_KEY]: isValidKnowledgeToken,
     ...BUSINESS_RULES_VALIDATORS,
     ...SHOP_BLOCK_VALIDATORS,
     [SERVICE_PLAN_KEY]: isValidServicePlan,
@@ -368,7 +371,7 @@ router.post("/texts", requireAuth, (req, res) => {
   for (const key of keys) {
     const validator = APPEARANCE_VALIDATORS[key];
     if (validator && !validator(req.body[key])) {
-      return res.status(400).json({ error: CHAT_WIDGET_ERRORS[key] || BUSINESS_RULES_ERRORS[key] || (key === SERVICE_PLAN_KEY && SERVICE_PLAN_ERROR) || `Valor no válido para ${key}` });
+      return res.status(400).json({ error: CHAT_WIDGET_ERRORS[key] || BUSINESS_RULES_ERRORS[key] || (key === SERVICE_PLAN_KEY && SERVICE_PLAN_ERROR) || (key === KNOWLEDGE_TOKEN_KEY && KNOWLEDGE_TOKEN_ERROR) || `Valor no válido para ${key}` });
     }
   }
 
@@ -394,8 +397,9 @@ router.post("/texts", requireAuth, (req, res) => {
   if (isTranslation) {
     for (const key of keys) setConfigI18n(key, lang, req.body[key], { author });
   } else {
-    // service_plan is read by the panel only: no page to rebuild for it.
-    for (const key of keys) setConfig(key, req.body[key], { author, rebuild: key !== SERVICE_PLAN_KEY });
+    // Neither is read by any page: no rebuild for them.
+    const unbuilt = [SERVICE_PLAN_KEY, KNOWLEDGE_TOKEN_KEY];
+    for (const key of keys) setConfig(key, req.body[key], { author, rebuild: !unbuilt.includes(key) });
   }
   res.json({ success: true });
 });
