@@ -9,6 +9,7 @@ import { buildBusinessRules } from "../business-rules.js";
 import { normalizeForSearch } from "../utils/text.js";
 import { pagePath, resolveLanguages } from "../i18n/languages.js";
 import { b2bPriceCents } from "./b2b.js";
+import { getKnowledgeToken } from "../knowledge-token.js";
 
 // GET /api/knowledge — everything the WhatsApp / web-chat lead bot
 // (hermes-sandbox/scripts/whatsapp-lead-bot) may answer a visitor from. The
@@ -282,7 +283,7 @@ export function buildKnowledge() {
 }
 
 function authorize(req, res) {
-  const configured = (process.env.KNOWLEDGE_API_TOKEN || "").trim();
+  const configured = getKnowledgeToken();
   // If no token is configured, the feature is off — return 404 to keep it invisible
   if (!configured) {
     res.status(404).json({ error: "not_found" });
