@@ -20,6 +20,7 @@ const jwt = (await import("jsonwebtoken")).default;
 const nodemailer = (await import("nodemailer")).default;
 const db = (await import("../db/database.js")).default;
 const siteRouter = (await import("./site.js")).default;
+const knowledgeRouter = (await import("./knowledge.js")).default;
 const { _resetLastContactEmail, recordContactEmailResult } = await import(
   "../mail/mailer.js"
 );
@@ -49,6 +50,7 @@ before(async () => {
   const app = express();
   app.use(express.json());
   app.use("/api/site", siteRouter);
+  app.use("/api/knowledge", knowledgeRouter);
   await new Promise((resolve) => {
     server = app.listen(0, resolve);
   });
@@ -709,5 +711,41 @@ describe("POST /api/site/texts — service_plan (Mi servicio)", () => {
     assert.equal(res.status, 200);
     const cfg = await (await call("GET", "/api/site/config", { token: TOKEN })).json();
     assert.equal(cfg.service_plan, "");
+  });
+
+  test("the assistant's reading key opens /api/knowledge, is validated and is never read back", async () => {
+    const key = "a1".repeat(32);
+    const saved = process.env.KNOWLEDGE_API_TOKEN;
+    delete process.env.KNOWLEDGE_API_TOKEN;
+    try {
+      assert.equal((await call("GET", "/api/knowledge", { token: key })).status, 404);
+      let res = await call("POST", "/api/site/texts", { body: { knowledge_api_token: key } });
+      assert.equal(res.status, 401);
+      for (const bad of ["short", "a".repeat(129), "with space ".repeat(4), 12345]) {
+        res = await call("POST", "/api/site/texts", { token: TOKEN, body: { knowledge_api_token: bad } });
+        assert.equal(res.status, 400, String(bad));
+      }
+      res = await call("POST", "/api/site/texts", { token: TOKEN, body: { knowledge_api_token: key } });
+      assert.equal(res.status, 200);
+      assert.equal((await call("GET", "/api/knowledge", { token: key })).status, 200);
+      assert.equal((await call("GET", "/api/knowledge/search?q=a", { token: key })).status, 200);
+      assert.equal((await call("GET", "/api/knowledge", { token: "b".repeat(64) })).status, 401);
+      for (const token of [undefined, TOKEN]) {
+        const text = await (await call("GET", "/api/site/config", { token })).text();
+        assert.equal(text.includes("knowledge_api_token"), false);
+        assert.equal(text.includes(key), false);
+      }
+      // The environment wins.
+      process.env.KNOWLEDGE_API_TOKEN = "from-the-environment";
+      assert.equal((await call("GET", "/api/knowledge", { token: key })).status, 401);
+      assert.equal((await call("GET", "/api/knowledge", { token: "from-the-environment" })).status, 200);
+      delete process.env.KNOWLEDGE_API_TOKEN;
+      // Cleared, the route is off again.
+      await call("POST", "/api/site/texts", { token: TOKEN, body: { knowledge_api_token: "" } });
+      assert.equal((await call("GET", "/api/knowledge", { token: key })).status, 404);
+    } finally {
+      if (saved === undefined) delete process.env.KNOWLEDGE_API_TOKEN;
+      else process.env.KNOWLEDGE_API_TOKEN = saved;
+    }
   });
 });
