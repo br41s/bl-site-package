@@ -38,6 +38,9 @@
         {%- if site.paths.contacto %}
         <li><a href="{{ site.paths.contacto }}">{{ site.t.nav_contact }}</a></li>
         {%- endif %}
+        {%- if whatsappUrl and chatOn %}
+        <li>{% include "whatsapp-link.njk" %}</li>
+        {%- endif %}
         <li><a href="{{ site.paths.blog }}">{{ site.t.nav_blog }}</a></li>
         {%- if site.lang == "es" or products.length %}
         <li><a href="/productos">{{ site.t.nav_catalogue }}</a></li>

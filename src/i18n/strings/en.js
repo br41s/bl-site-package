@@ -29,6 +29,7 @@ export default {
   footer_ai_notice: "Some of the content on this site is created with the assistance of artificial intelligence.",
   footer_ai_more: "Learn more",
 
+  chat_launcher: "Chat with us",
   whatsapp_label: "Contact via WhatsApp",
   whatsapp_from_page: 'Hi, I\'m coming from the "{page}" page and I\'m interested in {company}',
   whatsapp_generic: "Hi, I'm interested in {company}",
