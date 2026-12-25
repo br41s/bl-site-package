@@ -223,6 +223,8 @@ Lo configuramos por ti:
 2. Nosotros creamos tu bandeja de chat y te llega un email de la plataforma de chat (Chatwoot) para que elijas tu contraseña. Los avisos de conversación van al email de tu pedido.
 3. El chat aparece en tu web en unos minutos, sin que tengas que hacer nada. En el panel → **Mi sitio web** → pestaña **Integraciones** → bloque **Asistente de IA: chat en tu web** verás los dos datos ya rellenos. El icono **?** del bloque explica el funcionamiento con detalle.
 
+Con el chat en marcha, su botón es el único flotante de tu web: si has puesto tu número de WhatsApp, queda como enlace en el pie de página. Sin chat, WhatsApp vuelve a tener su botón flotante.
+
 Para quitar el chat de tu web, vacía cualquiera de los dos campos de ese bloque y pulsa **Guardar chat**.
 
 Respondes a las conversaciones en la plataforma de chat o desde la pestaña **WhatsApp** de **Mensajes**. Con la casilla marcada, tu Política de privacidad, la Política de cookies y la página de Uso de IA describen el chat tal como funciona.

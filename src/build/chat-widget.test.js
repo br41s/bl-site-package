@@ -122,6 +122,27 @@ describe("the built site", () => {
     assert.doesNotMatch(read("index.html"), /chatwootSDK/);
   });
 
+  test("has one floating contact button: the chat, or WhatsApp without it", () => {
+    setConfig("whatsapp_number", "34600000000");
+    setConfig("chat_widget_base_url", URL_);
+    const links = (html) => html.match(/<a [^>]*href="https:\/\/wa\.me\/34600000000\?text=[^"]+"[^>]*>/g) ?? [];
+    for (const layout of ["clasico", "calida", "despacho", "editorial", "studio"]) {
+      setConfig("site_style", layout);
+      setConfig("chat_widget_website_token", TOKEN);
+      let html = build()("contacto.html");
+      assert.ok(html.includes('launcherTitle: "Chatea con nosotros"'), layout);
+      assert.doesNotMatch(html, /class="whatsapp-float"/, layout);
+      assert.equal(links(html).length, 1, `${layout}: WhatsApp stays in the footer`);
+      assert.ok(html.indexOf("wa.me/") > html.indexOf("<footer"), layout);
+
+      setConfig("chat_widget_website_token", "");
+      html = build()("contacto.html");
+      assert.equal(links(html).length, 1, layout);
+      assert.match(html, /class="whatsapp-float"/, layout);
+    }
+    db.exec("DELETE FROM config WHERE key IN ('site_style', 'whatsapp_number')");
+  });
+
   test("renders the env values over the panel's", () => {
     setConfig("chat_widget_base_url", URL_);
     setConfig("chat_widget_website_token", TOKEN);
