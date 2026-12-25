@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import nodemailer from "nodemailer";
 import { getConfig } from "../db/database.js";
 
@@ -93,7 +94,28 @@ export function isPlainAddress(value) {
   return typeof value === "string" && /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(value);
 }
 
-export async function sendMail({ from, to, bcc, replyTo, subject, text, html }, settings = getMailSettings()) {
+// A connection refused or unroutable at once is tried again: on 2026-12-24 the
+// route to the relay was down for seconds and an owner notice was lost. Only
+// syscall "connect" counts, which is before any SMTP dialogue, so a retry can
+// never send a message twice. nodemailer reports a reset in mid-session as
+// ESOCKET too, but with syscall "read" or "write". Its connection timeout has no
+// syscall and is not retried: it already took 10 s. The pauses stay short
+// because a visitor's form, or Hermes' 15 s request, is waiting.
+const CONNECT_RETRY_PAUSES_MS = [1000, 3000];
+
+async function sendWithRetry(transporter, message, pauses) {
+  for (const pause of pauses) {
+    try {
+      return await transporter.sendMail(message);
+    } catch (err) {
+      if (err?.syscall !== "connect") throw err;
+      await sleep(pause);
+    }
+  }
+  return transporter.sendMail(message);
+}
+
+export async function sendMail({ from, to, bcc, replyTo, subject, text, html }, settings = getMailSettings(), retryPauses = CONNECT_RETRY_PAUSES_MS) {
   const transporter = nodemailer.createTransport({
     host: settings.host,
     port: settings.port,
@@ -104,7 +126,8 @@ export async function sendMail({ from, to, bcc, replyTo, subject, text, html }, 
     connectionTimeout: 10_000,
   });
 
-  await transporter.sendMail({ from, to, subject, text, html, bcc, ...(isPlainAddress(replyTo) ? { replyTo } : {}) });
+  const message = { from, to, subject, text, html, bcc, ...(isPlainAddress(replyTo) ? { replyTo } : {}) };
+  await sendWithRetry(transporter, message, retryPauses);
 }
 
 // Outcome of the most recent contact-form notification attempt.

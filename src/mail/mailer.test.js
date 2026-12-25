@@ -1,8 +1,10 @@
-import { test, describe, beforeEach, after } from "node:test";
+import { test, describe, beforeEach, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import net from "node:net";
+import nodemailer from "nodemailer";
 
 // database.js resolves DB_PATH at import time, so this has to be set before
 // mailer.js (which imports it) is loaded.
@@ -14,6 +16,7 @@ const {
   fromHeader,
   ownerNoticeName,
   getMailSettings,
+  sendMail,
   isPlainAddress,
   isSmtpConfigured,
   isNotifyEmailConfigured,
@@ -243,9 +246,75 @@ describe("last visitor e-mail outcome", () => {
 });
 
 describe("ownerNoticeName", () => {
-  it("names the company and the kind of notice, never the visitor", () => {
+  test("names the company and the kind of notice, never the visitor", () => {
     assert.equal(ownerNoticeName("Bicicletas Ondina", "Formulario web"), "Bicicletas Ondina · Formulario web");
     assert.equal(ownerNoticeName("", "Pedidos"), "Web · Pedidos");
     assert.equal(ownerNoticeName(undefined, "Pedidos"), "Web · Pedidos");
+  });
+});
+
+describe("sendMail retries", () => {
+  const settings = { host: "127.0.0.1", port: 1, user: "u", pass: "p" };
+  const message = { from: "a@example.com", to: "b@example.com", subject: "s", text: "t" };
+
+  // Fails with each of `errors` in turn, then sends.
+  async function attempts(errors) {
+    const left = [...errors];
+    let calls = 0;
+    const m = mock.method(nodemailer, "createTransport", () => ({
+      sendMail: async () => {
+        calls += 1;
+        if (left.length) throw left.shift();
+      },
+    }));
+    try {
+      await sendMail(message, settings, [0, 0]);
+      return { calls, error: null };
+    } catch (error) {
+      return { calls, error };
+    } finally {
+      m.mock.restore();
+    }
+  }
+  const failure = (fields) => Object.assign(new Error("x"), fields);
+  const cut = failure({ code: "ESOCKET", syscall: "connect" });
+
+  test("a connection cut for a moment still sends", async () => {
+    assert.deepEqual(await attempts([cut, cut]), { calls: 3, error: null });
+  });
+
+  test("gives up after three tries with the original error", async () => {
+    assert.deepEqual(await attempts([cut, cut, cut]), { calls: 3, error: cut });
+  });
+
+  test("a reset in mid-session, a timeout or a rejection is not tried again", async () => {
+    for (const fields of [
+      { code: "ESOCKET", syscall: "read" },
+      { code: "ETIMEDOUT", command: "CONN" },
+      { code: "EAUTH", responseCode: 535 },
+    ]) {
+      const { calls, error } = await attempts([failure(fields)]);
+      assert.equal(calls, 1);
+      assert.equal(error.code, fields.code);
+    }
+  });
+
+  // The rule rests on what the real nodemailer puts in the error.
+  test("the installed nodemailer tells a failed connection from a cut session", async () => {
+    await assert.rejects(sendMail(message, settings, []), { code: "ESOCKET", syscall: "connect" });
+    let sessions = 0;
+    const server = net.createServer((socket) => {
+      sessions += 1;
+      socket.on("error", () => {});
+      socket.on("data", () => socket.resetAndDestroy());
+      socket.write("220 fake\r\n");
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      await assert.rejects(sendMail(message, { ...settings, port: server.address().port }, [0, 0]));
+      assert.equal(sessions, 1);
+    } finally {
+      server.close();
+    }
   });
 });
