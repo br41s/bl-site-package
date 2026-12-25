@@ -61,10 +61,10 @@ async function check([name, width, height], arg) {
     // Scroll through, or .reveal sections stay invisible in the screenshot.
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 400) {
-        window.scrollTo(0, y);
+        window.scrollTo({ top: y, behavior: "instant" });
         await new Promise((r) => setTimeout(r, 60));
       }
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: "instant" });
     });
     await page.waitForTimeout(700);
     await page.screenshot({ path: file, fullPage: true });
