@@ -9,6 +9,7 @@ test("docs-only detection", () => {
   // Fleet metadata and dev tooling never run on an instance.
   assert.equal(isDocsOnly(["fleet/manifest.json", "RELEASE.md"]), true);
   assert.equal(isDocsOnly(["scripts/fleet-check.mjs", "scripts/smoke-test.sh"]), true);
+  assert.equal(isDocsOnly([".claude/skills/verify/serve.mjs"]), true);
   // One runtime file is enough to require a bump.
   assert.equal(isDocsOnly(["fleet/manifest.json", "web/style.css"]), false);
 });
