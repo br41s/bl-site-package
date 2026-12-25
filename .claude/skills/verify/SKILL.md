@@ -15,7 +15,7 @@ This ships to paying customers: a green `npm test` is not enough. Run from the r
    One instance at a time: every one repoints the same `_site`.
 2. **Look at it.** `node .claude/skills/verify/browse.mjs http://localhost:4173 <scratch dir> / /productos/ /no-existe=404`
    with the pages you changed. It reports HTTP and script errors and sideways scroll, at phone and
-   desktop width. Then open the screenshots: it cannot see something ugly. Needs Playwright.
+   desktop width and at the widths between where layouts break. Then open the screenshots: it cannot see something ugly. Needs Playwright.
    Changed a shared template or `style.css`? Repeat per affected `site_style`.
 3. **Try to break it.** Do what the change is for, end to end (curl for the API, a short
    Playwright script for clicks), then the cases that fit:

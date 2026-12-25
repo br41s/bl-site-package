@@ -24,6 +24,18 @@ const browser = await chromium.launch();
 let bad = 0;
 const PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#9ab"/></svg>`;
 
+// Runs in the page.
+function sideways() {
+  const limit = document.documentElement.clientWidth;
+  const over = document.documentElement.scrollWidth - limit;
+  if (over <= 0) return null;
+  const culprits = [...document.querySelectorAll("body *")]
+    .filter((el) => el.getBoundingClientRect().right > limit + 0.5)
+    .slice(0, 5)
+    .map((el) => [el.tagName.toLowerCase() + (el.id && `#${el.id}`), ...el.classList].join("."));
+  return `the page scrolls sideways by ${over}px: ${culprits.join(", ")}`;
+}
+
 async function check([name, width, height], arg) {
   const [path, expected = "200"] = arg.split("=");
   const page = await browser.newPage({ viewport: { width, height } });
@@ -55,18 +67,15 @@ async function check([name, width, height], arg) {
       window.scrollTo(0, 0);
     });
     await page.waitForTimeout(700);
-    const wide = await page.evaluate(() => {
-      const limit = document.documentElement.clientWidth;
-      const over = document.documentElement.scrollWidth - limit;
-      if (over <= 0) return null;
-      const culprits = [...document.querySelectorAll("body *")]
-        .filter((el) => el.getBoundingClientRect().right > limit + 0.5)
-        .slice(0, 5)
-        .map((el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${[...el.classList].join(".")}`);
-      return `page scrolls sideways by ${over}px: ${culprits.join(", ")}`;
-    });
-    if (wide) problems.push(wide);
     await page.screenshot({ path: file, fullPage: true });
+    // Overflow hides between the usual sizes: 320 is the narrowest phone, 769
+    // the first width that gets the desktop styles.
+    for (const w of name === "phone" ? [width, 320] : [width, 769, 1024]) {
+      await page.setViewportSize({ width: w, height });
+      await page.waitForTimeout(100);
+      const wide = await page.evaluate(sideways);
+      if (wide) problems.push(`at ${w}px ${wide}`);
+    }
   } catch (e) {
     problems.push(e.message.split("\n")[0]);
   }
