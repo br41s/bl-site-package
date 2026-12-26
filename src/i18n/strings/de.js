@@ -29,6 +29,7 @@ export default {
   footer_ai_notice: "Teile der Inhalte dieser Website werden mit Unterstützung von künstlicher Intelligenz erstellt.",
   footer_ai_more: "Mehr erfahren",
 
+  chat_launcher: "Chatten Sie mit uns",
   whatsapp_label: "Per WhatsApp kontaktieren",
   whatsapp_from_page: 'Guten Tag, ich komme von der Seite „{page}“ und interessiere mich für {company}',
   whatsapp_generic: "Guten Tag, ich interessiere mich für {company}",

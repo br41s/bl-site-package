@@ -225,6 +225,8 @@ We set it up for you:
 2. We create your chat inbox and you receive an e-mail from the chat platform (Chatwoot) to choose your password. Conversation notices go to the e-mail of your order.
 3. The chat appears on your website within minutes, without you doing anything. In the panel → **Mi sitio web** → **Integraciones** tab → **Asistente de IA: chat en tu web** block you will see the two fields already filled in. The block's **?** icon explains how it works in detail.
 
+While the chat is on, its button is the only floating one on your website: if you have set your WhatsApp number, it is a link in the footer. Without the chat, WhatsApp gets its floating button back.
+
 To remove the chat from your website, empty either of the two fields of that block and press **Guardar chat** (Save chat).
 
 You answer conversations on the chat platform or from the **WhatsApp** tab of **Mensajes**. With the box ticked, your Privacy policy, Cookie policy and AI use page describe the chat as it works.

@@ -718,7 +718,8 @@ changes the unit economics of every deployment.
 ## WhatsApp add-on (`whatsapp_bot_enabled`)
 
 Opt-in per deploy, off by default. The site's own part is small: `GET /api/knowledge`
-(`src/api/knowledge.js`, Bearer `KNOWLEDGE_API_TOKEN`, 404 while unset) feeds the central
+(`src/api/knowledge.js`; Bearer `KNOWLEDGE_API_TOKEN`, else the write-only config key
+`knowledge_api_token` that Hermes saves, `src/knowledge-token.js`; 404 with neither) feeds the central
 bot, and `src/api/conversations.js` proxies Chatwoot for the WhatsApp tab in Mensajes
 (`CHATWOOT_BASE_URL` / `CHATWOOT_ACCOUNT_ID` / `CHATWOOT_API_TOKEN`, 404 while unset). The
 browser never sees the Chatwoot token, and a reply is refused server-side unless the
