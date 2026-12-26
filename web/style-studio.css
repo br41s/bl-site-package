@@ -227,6 +227,8 @@
 [data-style="studio"] .s-band-a { background: var(--bg); }
 [data-style="studio"] .s-band-b { background: var(--bg-subtle); }
 [data-style="studio"] .site-page-inner { max-width: var(--max-w); margin: 0 auto; padding: 0 1.25rem; }
+/* The strip bleeds exactly to this gutter; more and the page scrolls sideways. */
+[data-style="studio"] .product-strip { margin-inline: -1.25rem; padding-inline: 1.25rem; }
 [data-style="studio"] .s-section-head {
   display: flex; align-items: flex-start; gap: 1.25rem; margin-bottom: 2rem; flex-wrap: wrap;
 }

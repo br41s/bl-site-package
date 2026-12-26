@@ -1973,6 +1973,12 @@ main .reveal {
   .site-page {
     padding: 2rem 1rem;
   }
+  /* The page gutter is 1rem here: the strip's bleed has to match it, or the
+     whole page scrolls sideways. */
+  .product-strip {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
   .site-page-inner {
     padding: 0;
   }

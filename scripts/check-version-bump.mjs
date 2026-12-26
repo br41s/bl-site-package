@@ -10,7 +10,8 @@
 // without a bump: CI was green, and nothing forced the script.
 // Changes that never run on an instance are exempt: docs (*.md), .github/*,
 // fleet/ (the manifest is read by fleet-check.mjs on a developer's machine),
-// scripts/ (dev tooling — the smoke test, fleet-check, this gate) and
+// scripts/ (dev tooling — the smoke test, fleet-check, this gate), .claude/
+// (Claude Code skills, kept out of the image by .dockerignore) and
 // .env.example (a template nobody loads; dotenv reads .env).
 // Bumping for those made fleet-check report every instance as out of date
 // until it redeployed a change that could not affect it.
@@ -39,6 +40,7 @@ export function isDocsOnly(files) {
       f.startsWith(".github/") ||
       f.startsWith("fleet/") ||
       f.startsWith("scripts/") ||
+      f.startsWith(".claude/") ||
       f === ".env.example",
   );
 }
@@ -107,7 +109,7 @@ export function run() {
   const result = verdict({ changedFiles, baseVersion, headVersion });
   const messages = {
     no_changes: "Sin cambios respecto a origin/main.",
-    docs_only: "Solo cambian documentos o herramientas de desarrollo (.md, .github/, fleet/, scripts/, .env.example) — no hace falta bump.",
+    docs_only: "Solo cambian documentos o herramientas de desarrollo (.md, .github/, fleet/, scripts/, .claude/, .env.example) — no hace falta bump.",
     bumped: `Bump presente: v${baseVersion} → v${headVersion}.`,
     not_bumped:
       `package.json sigue en v${headVersion} con cambios de código respecto a ` +

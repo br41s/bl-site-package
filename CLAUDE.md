@@ -828,6 +828,8 @@ Customer-facing content and docs are in **Spanish**. Match the surrounding langu
 
 ## Before declaring done
 
+- The `verify` skill (`.claude/skills/verify/`) ran on any change to behaviour: the real site on a
+  throwaway database, looked at and pushed until it breaks. A bug it missed goes into it
 - `npm run build` passes
 - The affected page renders in `_site/`
 - No customer-facing document contradicts the change
